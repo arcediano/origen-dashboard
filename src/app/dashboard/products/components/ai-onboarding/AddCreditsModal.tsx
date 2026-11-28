@@ -4,8 +4,8 @@
  * 2026-10-04): cuando el productor agota el cupo gratis, puede comprar más
  * con cobro REAL de tarjeta vía Stripe (Payment Element), igual que el modal
  * "Añadir créditos" de referencia — tarjetas de cantidad con descuento,
- * resumen del pedido y botón de pago. 1 crédito = 1,20 €; 10% de descuento
- * desde 5 créditos, 20% desde 10 (el backend es la autoridad de precio;
+ * resumen del pedido y botón de pago. 1 crédito = 0,50 €; 10% de descuento
+ * desde 10 créditos, 20% desde 20 (el backend es la autoridad de precio;
  * aquí solo se muestran los importes que él calcula, ver
  * ai-credits.pricing.ts). Cantidades fijas (1/5/10): sin cantidad libre
  * (petición del humano, 2026-10-04).
@@ -591,7 +591,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
               // Genérico (petición del humano, 2026-11-08): "1 crédito" ya no es
               // solo "1 producto más" -- este mismo modal se reutiliza también
               // para revisar el perfil comercial con IA.
-              : 'Cada crédito te permite un uso más del asistente de IA.'}
+              : 'Una foto cuesta 1 crédito, revisar tu perfil 2 y crear un producto 3.'}
           </DialogDescription>
         </DialogHeader>
 

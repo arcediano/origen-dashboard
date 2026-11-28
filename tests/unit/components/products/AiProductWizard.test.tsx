@@ -55,11 +55,11 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
   });
 
   it('abre con una introducción que explica qué hará la IA, el coste y que no inventa datos', () => {
-    render(<AiProductWizard quota={{ used: 1, total: 3 }} onManual={onManual} />);
+    render(<AiProductWizard quota={{ used: 1, total: 5 }} onManual={onManual} />);
 
     expect(screen.getByText(/Crea tu producto con ayuda de la IA/)).toBeTruthy();
-    expect(screen.getByText(/1 crédito = 1 producto/)).toBeTruthy();
-    expect(screen.getByText(/Ahora te quedan 2/)).toBeTruthy();
+    expect(screen.getByText(/3 créditos = 1 producto/)).toBeTruthy();
+    expect(screen.getByText(/Ahora te quedan 4/)).toBeTruthy();
     expect(screen.getByText(/La IA solo usa lo que tú le cuentas/)).toBeTruthy();
     // No es un chat: no hay campo de texto libre ni botón de enviar
     expect(screen.queryByRole('button', { name: 'Enviar mensaje' })).toBeNull();

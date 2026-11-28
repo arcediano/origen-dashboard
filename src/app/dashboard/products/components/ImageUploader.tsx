@@ -21,6 +21,7 @@ import { type ProductImage } from '@/types/product';
 import { AiAssistError, adaptPhotoWithAi, getAiAssistQuota } from '@/lib/api/ai-assist';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
 import { AddCreditsModal } from './ai-onboarding/AddCreditsModal';
+import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 // ============================================================================
 // TIPOS
@@ -192,7 +193,7 @@ export function ImageUploader({
 
   const handleAdaptWithAi = async () => {
     if (!adaptable || adapting) return;
-    if (quota && quota.total - quota.used <= 0) {
+    if (quota && quota.total - quota.used < AI_CREDIT_COST.PHOTO) {
       setShowCredits(true);
       return;
     }
@@ -305,7 +306,7 @@ export function ImageUploader({
                   ) : (
                     <Sparkles className="h-4 w-4" aria-hidden />
                   )}
-                  {adapting ? 'Adaptando…' : 'Adaptar con IA (1 crédito)'}
+                  {adapting ? 'Adaptando…' : 'Adaptar con IA (' + creditsLabel(AI_CREDIT_COST.PHOTO) + ')'}
                 </button>
                 <span className="text-xs text-muted-foreground">
                   La dejamos cuadrada, a buena resolución y con fondo blanco. Solo se cobra si la foto resultante es válida

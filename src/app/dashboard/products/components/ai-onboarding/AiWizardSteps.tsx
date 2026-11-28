@@ -34,6 +34,7 @@ import { NET_CONTENT_UNIT_LABELS } from '@/types/product';
 import { NetContentField } from '../steps/NetContentField';
 import { AiPhotoField } from './AiPhotoField';
 import type { PhotoKey, PickedPhoto } from './useAssistedProductForm';
+import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 // ─── Piezas comunes ───────────────────────────────────────────────────────────
 
@@ -175,7 +176,7 @@ export function IntroStep({ remainingCredits }: { remainingCredits: number | nul
       <div className="grid gap-4 md:grid-cols-2">
         <Disclaimer>
           <p className="flex items-center gap-1.5 font-semibold">
-            <Coins className="h-4 w-4" aria-hidden="true" /> 1 crédito = 1 producto
+            <Coins className="h-4 w-4" aria-hidden="true" /> {AI_CREDIT_COST.PRODUCT} créditos = 1 producto
           </p>
           <p>
             {remainingCredits !== null && <>Ahora te quedan {remainingCredits}. </>}
@@ -590,7 +591,7 @@ export function ReviewStep({
         <p className="font-semibold">Al pulsar «Crear mi producto con IA»</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4 lg:columns-2 lg:gap-8">
           <li>
-            Se usará 1 crédito
+            Se usarán {creditsLabel(AI_CREDIT_COST.PRODUCT)}
             {remainingCredits !== null ? ` (te quedan ${remainingCredits})` : ''}, solo si la ficha se crea.
           </li>
           <li>
