@@ -48,6 +48,7 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     vi.clearAllMocks();
     statusMock.mockReset();
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -63,6 +64,18 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     expect(screen.getByText(/La IA solo usa lo que tú le cuentas/)).toBeTruthy();
     // No es un chat: no hay campo de texto libre ni botón de enviar
     expect(screen.queryByRole('button', { name: 'Enviar mensaje' })).toBeNull();
+  });
+
+  it('a quien ya lo ha usado le muestra la introducción corta (sin repetir el cómo funciona)', () => {
+    const first = render(<AiProductWizard quota={{ used: 1, total: 5 }} onManual={onManual} />);
+    expect(screen.getByText(/1 · Cuéntanos tu producto/)).toBeTruthy();
+    first.unmount();
+
+    render(<AiProductWizard quota={{ used: 1, total: 5 }} onManual={onManual} />);
+    expect(screen.getByText(/Crear otro producto con el asistente/)).toBeTruthy();
+    expect(screen.queryByText(/1 · Cuéntanos tu producto/)).toBeNull();
+    // El coste y la garantía siguen a la vista
+    expect(screen.getByText(/3 créditos = 1 producto/)).toBeTruthy();
   });
 
   it('no deja avanzar del paso de fotos sin la del producto, y muestra el progreso al avanzar', async () => {

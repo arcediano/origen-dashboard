@@ -13,6 +13,7 @@ import { Camera, FileText, Sparkles } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
 import { AiCreditsPanel } from './AiCreditsPanel';
+import { AiCreditsBalance } from './AiCreditsBalance';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 const COLLAPSED_STORAGE_KEY = 'origen-ai-assist-banner-collapsed';
@@ -151,17 +152,12 @@ export function AiAssistBanner({ quota, onStart, onRecharge, className }: AiAssi
           </Button>
         </div>
 
-        <p className="text-xs text-text-subtle" data-testid="ai-assist-banner-credits">
-          Te {remaining === 1 ? 'queda' : 'quedan'} <strong className="text-origen-bosque">{remaining}</strong>{' '}
-          {remaining === 1 ? 'crédito' : 'créditos'} · un producto cuesta {creditsLabel(AI_CREDIT_COST.PRODUCT)}, solo se usan si la ficha se crea.{' '}
-          <button
-            type="button"
-            onClick={onRecharge}
-            className="font-semibold text-origen-bosque underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
-          >
-            Recargar créditos
-          </button>
-        </p>
+        <div className="space-y-1">
+          <AiCreditsBalance remaining={remaining} onRecharge={onRecharge} testId="ai-assist-banner-credits" />
+          <p className="text-sm text-text-subtle">
+            Crear un producto cuesta {creditsLabel(AI_CREDIT_COST.PRODUCT)} y solo se descuentan si la ficha se crea.
+          </p>
+        </div>
       </div>
     </section>
   );
