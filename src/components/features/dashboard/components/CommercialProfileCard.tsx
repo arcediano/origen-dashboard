@@ -99,11 +99,11 @@ export function CommercialProfileCard({ enabled = true }: { enabled?: boolean })
           <Button asChild variant="primary" className="min-h-[44px] sm:w-auto">
             <Link href={BUSINESS_URL}>
               {aiHelps ? <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" /> : null}
-              {aiHelps ? 'Mejorar con IA' : 'Completar mi perfil'}
+              {aiHelps ? (score.percent < 40 ? 'Redactar mi perfil con IA' : 'Mejorar con IA') : 'Completar mi perfil'}
               <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
-          {aiHelps && aiUses && <p data-testid="ai-uses" className="text-xs text-text-subtle">{aiUses}</p>}
+          {aiHelps && aiUses && <p data-testid="ai-uses" className="text-sm text-text-subtle">{aiUses}</p>}
         </div>
       </CardContent>
     </Card>

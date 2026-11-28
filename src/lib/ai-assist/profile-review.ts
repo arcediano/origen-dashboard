@@ -64,3 +64,61 @@ export const PROFILE_PHOTO_COLLECTION_LABELS: Record<ProfilePhotoCollection, str
   locationImages: 'Entorno y obrador',
   teamPhotos: 'Equipo',
 };
+
+/** Entrada de "Redactar mi perfil con IA" (desde cero): lo que el productor cuenta al asistente. */
+export interface ProfileDraftAnswers {
+  whatYouDo?: string;
+  story?: string;
+  howYouProduce?: string;
+  values?: string;
+  animals?: string;
+}
+
+export interface ProfileDraftPhoto {
+  mediaType: 'image/jpeg';
+  /** Base64 sin prefijo `data:`. */
+  imageBase64: string;
+}
+
+export interface ProfileDraftInput {
+  answers?: ProfileDraftAnswers;
+  notes?: string;
+  urls?: string[];
+  photos?: ProfileDraftPhoto[];
+}
+
+/** Preguntas guiadas: con 1 o 2 respuestas basta; ninguna es obligatoria por separado. */
+export const PROFILE_DRAFT_QUESTIONS: {
+  key: keyof ProfileDraftAnswers;
+  label: string;
+  placeholder: string;
+}[] = [
+  {
+    key: 'whatYouDo',
+    label: '¿Qué elaboras o cultivas?',
+    placeholder: 'Ej.: Miel de azahar y de romero, y panales, de nuestras propias colmenas.',
+  },
+  {
+    key: 'story',
+    label: '¿Cuál es tu historia?',
+    placeholder: 'Ej.: Empecé con 5 colmenas de mi abuelo en 1998; hoy somos una familia de tres.',
+  },
+  {
+    key: 'howYouProduce',
+    label: '¿Cómo lo haces?',
+    placeholder: 'Ej.: Extraemos a mano, sin calentar ni mezclar, y envasamos en el día.',
+  },
+  {
+    key: 'values',
+    label: '¿Qué es importante para ti?',
+    placeholder: 'Ej.: Respetar a las abejas, el entorno y la tradición de nuestro pueblo.',
+  },
+  {
+    key: 'animals',
+    label: '¿Tienes animales? ¿Cómo los cuidas? (solo si aplica)',
+    placeholder: 'Ej.: Las ovejas pastan al aire libre todo el año.',
+  },
+];
+
+export const PROFILE_DRAFT_MAX_URLS = 3;
+export const PROFILE_DRAFT_MAX_PHOTOS = 3;

@@ -20,6 +20,7 @@ import type {
   CreateAssistedProductInput,
 } from '@/lib/ai-assist/assisted-product';
 import type {
+  ProfileDraftInput,
   ProfilePhotoCollection,
   ProfileReviewFields,
   ProfileReviewResult,
@@ -200,6 +201,21 @@ export async function adaptPhotoWithAi(file: File): Promise<File> {
     const bytes = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
     const baseName = file.name.replace(/\.[^.]+$/, '') || 'foto';
     return new File([bytes], `${baseName}-ia.jpg`, { type: 'image/jpeg' });
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
+/**
+ * "Redactar mi perfil con IA" desde cero: a partir de respuestas, texto pegado, páginas web públicas y fotos de
+ * contexto, el asistente propone eslogan, historia, filosofía y bienestar animal. Mismo formato que la revisión
+ * (se revisa y acepta campo a campo) y mismo coste; solo se cobra si se entrega algún texto.
+ */
+export async function draftProfile(input: ProfileDraftInput): Promise<ProfileReviewResult> {
+  try {
+    return await gatewayClient.post<ProfileReviewResult>('/ai-assist/profile-draft', input, {
+      timeoutMs: PROFILE_REVIEW_TIMEOUT_MS,
+    });
   } catch (error) {
     throw toAiAssistError(error);
   }
