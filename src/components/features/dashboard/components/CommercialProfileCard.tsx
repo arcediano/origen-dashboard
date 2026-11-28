@@ -15,6 +15,7 @@ import { getProducerProfile } from '@/lib/api/producers';
 import { getAiAssistQuota } from '@/lib/api/ai-assist';
 import { scoreCommercialProfile, type CommercialProfileScore } from '@/lib/profile/commercial-score';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
+import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 const BUSINESS_URL = '/dashboard/profile/business';
 
@@ -22,8 +23,8 @@ const BUSINESS_URL = '/dashboard/profile/business';
 export function aiUsesText(quota: AiAssistQuota | null): string | null {
   if (!quota || !quota.enabled) return null;
   const left = Math.max(0, quota.total - quota.used);
-  if (left === 0) return 'No te quedan usos de IA: puedes mejorarlo a mano o comprar más.';
-  return `Te ${left === 1 ? 'queda 1 uso' : `quedan ${left} usos`} de IA; revisar tu perfil gasta 1.`;
+  if (left < AI_CREDIT_COST.PROFILE_REVIEW) return 'No te quedan créditos de IA para revisar tu perfil: puedes mejorarlo a mano o comprar más.';
+  return `Te ${left === 1 ? 'queda 1 crédito' : `quedan ${left} créditos`} de IA; revisar tu perfil gasta ${AI_CREDIT_COST.PROFILE_REVIEW}.`;
 }
 
 export function CommercialProfileCard({ enabled = true }: { enabled?: boolean }) {

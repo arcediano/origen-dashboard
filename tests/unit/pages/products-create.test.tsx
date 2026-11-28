@@ -95,7 +95,7 @@ describe('/dashboard/products/create', () => {
   });
 
   it('entra siempre en modo manual por defecto, aunque el asistente esté activo', async () => {
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 1, total: 3 });
+    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 1, total: 5 });
     render(<CreateProductPage />);
 
     expect(screen.getByTestId('wizard-steps')).toBeTruthy();
@@ -103,17 +103,17 @@ describe('/dashboard/products/create', () => {
   });
 
   it('muestra un aviso destacado que explica cómo crear el producto con IA, con los créditos', async () => {
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 1, total: 3 });
+    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 1, total: 5 });
     render(<CreateProductPage />);
 
     const banner = await screen.findByTestId('ai-assist-banner');
     expect(banner.textContent).toMatch(/Una ficha mejor vende más/);
-    expect(screen.getByTestId('ai-assist-banner-credits').textContent).toMatch(/2.*créditos/);
+    expect(screen.getByTestId('ai-assist-banner-credits').textContent).toMatch(/4.*créditos/);
     expect(screen.queryByRole('button', { name: /Probar IA/ })).toBeNull();
   });
 
   it('"Empezar con el asistente" cambia al asistente por pasos', async () => {
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 1, total: 3 });
+    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 1, total: 5 });
     const user = userEvent.setup();
     render(<CreateProductPage />);
 
@@ -126,7 +126,7 @@ describe('/dashboard/products/create', () => {
 
   it('"Prefiero rellenarlo a mano" pliega el aviso pero deja siempre a mano "Crear con IA"', async () => {
     localStorage.clear();
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 0, total: 3 });
+    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 0, total: 5 });
     const user = userEvent.setup();
     render(<CreateProductPage />);
 
@@ -140,13 +140,22 @@ describe('/dashboard/products/create', () => {
   });
 
   it('con el cupo agotado, avisa de que no quedan créditos y no ofrece empezar (nunca se oculta)', async () => {
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 3, total: 3 });
+    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 5, total: 5 });
     render(<CreateProductPage />);
 
     const panel = await screen.findByTestId('ai-credits-panel');
     expect(panel.getAttribute('data-state')).toBe('exhausted');
     expect(screen.queryByRole('button', { name: /Empezar con el asistente/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Recargar créditos/ })).toBeTruthy();
+  });
+
+  it('con menos créditos de los que cuesta un producto (3), no deja empezar y ofrece recargar', async () => {
+    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 3, total: 5 });
+    render(<CreateProductPage />);
+
+    const panel = await screen.findByTestId('ai-credits-panel');
+    expect(panel.getAttribute('data-state')).toBe('exhausted');
+    expect(screen.queryByRole('button', { name: /Empezar con el asistente/ })).toBeNull();
   });
 
   it('con el asistente desactivado, no se ve ni el aviso ni el panel de créditos', async () => {
@@ -159,7 +168,7 @@ describe('/dashboard/products/create', () => {
   });
 
   it('volver desde el asistente al manual ("Prefiero hacerlo a mano") restaura el modo manual', async () => {
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 0, total: 3 });
+    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 0, total: 5 });
     const user = userEvent.setup();
     render(<CreateProductPage />);
 

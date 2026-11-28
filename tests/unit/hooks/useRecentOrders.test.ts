@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../mocks/server';
 import { TEST_API_BASE } from '../../mocks/api-base';
@@ -148,11 +148,15 @@ describe('useRecentOrders', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     const countBefore = result.current.orders.length;
 
-    await result.current.refetch();
+    await act(async () => {
+      await result.current.refetch();
+    });
 
-    expect(result.current.isLoading).toBe(false);
-    expect(result.current.orders.length).toBe(countBefore);
-    expect(result.current.error).toBeNull();
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.orders.length).toBe(countBefore);
+      expect(result.current.error).toBeNull();
+    });
   });
 
   it('se recupera tras un error al hacer refetch con la API disponible', async () => {
@@ -166,11 +170,16 @@ describe('useRecentOrders', () => {
     // La API vuelve a funcionar: resetHandlers restaura los handlers originales
     server.resetHandlers();
 
-    await result.current.refetch();
+    await act(async () => {
+      await result.current.refetch();
+    });
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.error).toBeNull();
-    expect(result.current.orders.length).toBeGreaterThan(0);
+    // El estado se actualiza tras el refetch: se espera a verlo en vez de leerlo de inmediato.
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.error).toBeNull();
+      expect(result.current.orders.length).toBeGreaterThan(0);
+    });
   });
 
   it('expone la función refetch', () => {

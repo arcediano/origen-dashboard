@@ -13,6 +13,7 @@ import { Camera, FileText, Sparkles } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
 import { AiCreditsPanel } from './AiCreditsPanel';
+import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 const COLLAPSED_STORAGE_KEY = 'origen-ai-assist-banner-collapsed';
 
@@ -51,7 +52,7 @@ export function AiAssistBanner({ quota, onStart, onRecharge, className }: AiAssi
     }
   };
 
-  if (remaining === 0) {
+  if (remaining < AI_CREDIT_COST.PRODUCT) {
     return <AiCreditsPanel quota={quota} onRecharge={onRecharge} className={className} />;
   }
 
@@ -152,7 +153,7 @@ export function AiAssistBanner({ quota, onStart, onRecharge, className }: AiAssi
 
         <p className="text-xs text-text-subtle" data-testid="ai-assist-banner-credits">
           Te {remaining === 1 ? 'queda' : 'quedan'} <strong className="text-origen-bosque">{remaining}</strong>{' '}
-          {remaining === 1 ? 'crédito' : 'créditos'} · 1 crédito = 1 producto, solo se usa si la ficha se crea.{' '}
+          {remaining === 1 ? 'crédito' : 'créditos'} · un producto cuesta {creditsLabel(AI_CREDIT_COST.PRODUCT)}, solo se usan si la ficha se crea.{' '}
           <button
             type="button"
             onClick={onRecharge}

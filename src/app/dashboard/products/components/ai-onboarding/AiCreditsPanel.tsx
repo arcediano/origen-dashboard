@@ -13,6 +13,7 @@
 import { Coins, Package, Plus, Sparkles } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
+import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 export interface AiCreditsPanelProps {
   quota: { used: number; total: number; free?: number; purchased?: number };
@@ -47,7 +48,7 @@ function CreditTokens({ remaining }: { remaining: number }) {
 
 export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCreditsPanelProps) {
   const remaining = Math.max(0, quota.total - quota.used);
-  const exhausted = remaining === 0;
+  const exhausted = remaining < AI_CREDIT_COST.PRODUCT;
 
   if (exhausted) {
     return (
@@ -74,7 +75,7 @@ export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCre
               No te quedan créditos del asistente
             </h2>
             <p className="text-sm text-text-subtle">
-              Recarga con tarjeta{onManual ? ' o crea este producto a mano' : ''}. 1 crédito = 1 producto.
+              Recarga con tarjeta{onManual ? ' o crea este producto a mano' : ''}. Crear un producto cuesta {AI_CREDIT_COST.PRODUCT} créditos.
             </p>
             <div className="flex flex-col gap-2 pt-2 sm:flex-row">
               <Button type="button" variant="primary" size="sm" className="w-auto" onClick={onRecharge} leftIcon={<Coins className="h-4 w-4" aria-hidden="true" />}>
@@ -128,7 +129,7 @@ export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCre
                 data-testid="ai-credits-equivalence"
               >
                 <Coins className="h-3 w-3" aria-hidden="true" />
-                <span>1 crédito = 1 producto</span>
+                <span>{AI_CREDIT_COST.PRODUCT} créditos = 1 producto</span>
               </p>
             </div>
           </div>
