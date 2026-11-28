@@ -2,7 +2,7 @@
  * @component ProfileAiReviewButton
  * @description "Mejorar con IA" del perfil comercial ("Mi negocio", petición
  * del humano, 2026-11-08, ampliado a fotos y hecho más prominente
- * 2026-11-09): gasta 1 crédito del asistente para revisar los textos ya
+ * 2026-11-09): gasta 2 créditos del asistente para revisar los textos ya
  * escritos (eslogan, historia, filosofía de producción, bienestar animal) Y,
  * si hay, hasta 3 fotos (la primera de cada galería: equipo, entorno,
  * proceso), y propone mejoras -- de redacción para el texto, de luz/nitidez
@@ -18,7 +18,7 @@
  * se reutiliza en otro sitio más compacto.
  *
  * Misma bolsa de créditos que crear un producto con el asistente -- reutiliza
- * `getAiAssistQuota`/`AddCreditsModal` tal cual. 1 crédito cubre la revisión
+ * `getAiAssistQuota`/`AddCreditsModal` tal cual. 2 créditos cubren la revisión
  * completa (texto + fotos) de una sola vez, nunca 1 por foto.
  */
 
@@ -51,6 +51,7 @@ import {
   type ProfileReviewFields,
   type ProfileReviewSuggestion,
 } from '@/lib/ai-assist/profile-review';
+import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 type Step = 'idle' | 'confirm' | 'loading' | 'review' | 'empty' | 'error';
 
@@ -119,7 +120,7 @@ export function ProfileAiReviewButton({
         setStep('error');
         return;
       }
-      if (q.total - q.used <= 0) {
+      if (q.total - q.used < AI_CREDIT_COST.PROFILE_REVIEW) {
         setShowAddCredits(true);
         return;
       }
@@ -265,7 +266,7 @@ export function ProfileAiReviewButton({
                   {remaining === 1 ? 'crédito' : 'créditos'} ·{' '}
                 </>
               ) : null}
-              1 crédito = 1 revisión completa
+              {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} = 1 revisión completa
             </p>
           </div>
         </div>
@@ -336,7 +337,7 @@ export function ProfileAiReviewButton({
                     ? `, y a mejorar la luz y nitidez de ${photos.length === 1 ? 'una foto de ' + PROFILE_PHOTO_COLLECTION_LABELS[photos[0].collection].toLowerCase() : `${photos.length} fotos de tus galerías`}`
                     : ''}
                   . Nunca inventa datos ni genera fotos nuevas, ni cambia el significado de tus textos -- tú
-                  decides, una a una, qué sugerencia aceptar. Cuesta 1 crédito en total.
+                  decides, una a una, qué sugerencia aceptar. Cuesta {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} en total.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -344,7 +345,7 @@ export function ProfileAiReviewButton({
                   Cancelar
                 </Button>
                 <Button type="button" variant="primary" size="sm" onClick={handleConfirm}>
-                  Gastar 1 crédito y revisar
+                  Gastar {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} y revisar
                 </Button>
               </DialogFooter>
             </>

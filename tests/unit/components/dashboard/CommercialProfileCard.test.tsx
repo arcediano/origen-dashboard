@@ -20,7 +20,7 @@ describe('CommercialProfileCard', () => {
   beforeEach(() => {
     getProducerProfile.mockReset();
     getAiAssistQuota.mockReset();
-    getAiAssistQuota.mockResolvedValue({ enabled: true, used: 1, total: 3 });
+    getAiAssistQuota.mockResolvedValue({ enabled: true, used: 1, total: 5 });
   });
 
   it('muestra el porcentaje, lo que más falta y un acceso a «Mejorar con IA» con los usos que quedan', async () => {
@@ -31,7 +31,7 @@ describe('CommercialProfileCard', () => {
     expect(missing.textContent).toMatch(/fotos de tu proceso o producto.*\+15 %/);
     const cta = screen.getByRole('link', { name: /Mejorar con IA/ });
     expect(cta).toHaveAttribute('href', '/dashboard/profile/business');
-    expect(await screen.findByTestId('ai-uses')).toHaveTextContent('quedan 2 usos');
+    expect(await screen.findByTestId('ai-uses')).toHaveTextContent('quedan 4 créditos');
   });
 
   it('con el perfil completo no se muestra', async () => {
@@ -68,9 +68,9 @@ describe('CommercialProfileCard', () => {
 
 describe('aiUsesText', () => {
   it('describe los usos restantes, uno, ninguno o sin datos', () => {
-    expect(aiUsesText({ enabled: true, used: 1, total: 3 })).toMatch(/quedan 2 usos/);
-    expect(aiUsesText({ enabled: true, used: 2, total: 3 })).toMatch(/queda 1 uso/);
-    expect(aiUsesText({ enabled: true, used: 3, total: 3 })).toMatch(/No te quedan usos/);
+    expect(aiUsesText({ enabled: true, used: 1, total: 5 })).toMatch(/quedan 4 créditos/);
+    expect(aiUsesText({ enabled: true, used: 4, total: 5 })).toMatch(/No te quedan créditos de IA para revisar/);
+    expect(aiUsesText({ enabled: true, used: 5, total: 5 })).toMatch(/No te quedan créditos/);
     expect(aiUsesText({ enabled: false, used: 0, total: 3 })).toBeNull();
     expect(aiUsesText(null)).toBeNull();
   });

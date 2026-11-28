@@ -39,6 +39,7 @@ import {
   ProductionStep,
   ReviewStep,
 } from './AiWizardSteps';
+import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 interface AiProductWizardProps {
   quota: { used: number; total: number } | null;
@@ -114,7 +115,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
   const frameRef = useRef<HTMLDivElement>(null);
 
   const remainingCredits = quota ? Math.max(0, quota.total - quota.used) : null;
-  const quotaExhausted = remainingCredits === 0;
+  const quotaExhausted = remainingCredits !== null && remainingCredits < AI_CREDIT_COST.PRODUCT;
   const stepIndex = WIZARD_STEP_IDS.indexOf(step);
   const questionIndex = QUESTION_STEP_IDS.indexOf(step) + 1;
   const isReview = step === 'review';

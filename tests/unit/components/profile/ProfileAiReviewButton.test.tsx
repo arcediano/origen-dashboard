@@ -69,7 +69,7 @@ describe('ProfileAiReviewButton', () => {
     render(<ProfileAiReviewButton fields={FIELDS} onApply={onApply} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Gastar 1 crédito y revisar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gastar 2 créditos y revisar' }));
 
     await screen.findByText('Sugerencias del asistente');
     expect(screen.getByText('Miel cruda de mi pueblo')).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('ProfileAiReviewButton', () => {
     render(<ProfileAiReviewButton fields={FIELDS} onApply={onApply} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Gastar 1 crédito y revisar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gastar 2 créditos y revisar' }));
     await screen.findByText('Sugerencias del asistente');
 
     await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
@@ -102,7 +102,7 @@ describe('ProfileAiReviewButton', () => {
     render(<ProfileAiReviewButton fields={FIELDS} onApply={vi.fn()} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Gastar 1 crédito y revisar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gastar 2 créditos y revisar' }));
 
     await screen.findByText('Tu perfil ya está bien');
   });
@@ -148,7 +148,7 @@ describe('ProfileAiReviewButton', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Gastar 1 crédito y revisar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gastar 2 créditos y revisar' }));
     await screen.findByText('Sugerencias del asistente');
 
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
