@@ -163,6 +163,48 @@ export async function reviewProfile(
   }
 }
 
+/** Lado mayor máximo al enviar la foto a adaptar (el servidor la reescala a 2000 px cuadrados). */
+const ADAPT_PHOTO_MAX_SIDE_PX = 1600;
+
+/** Reduce la foto a ≤1600 px y la codifica en JPEG base64 (sin prefijo data:). */
+async function fileToDownscaledJpegBase64(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, ADAPT_PHOTO_MAX_SIDE_PX / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No se ha podido preparar la imagen.');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+  return dataUrl.slice(dataUrl.indexOf(',') + 1);
+}
+
+/**
+ * "Adaptar con IA" una foto que no cumple el formato al subirla (ratio o
+ * resolución): el servidor la deja cuadrada, a 2000 px y con fondo blanco, y
+ * solo cobra 1 crédito si el resultado es válido y es el mismo producto.
+ * Devuelve la foto nueva lista para entrar por el flujo normal de subida.
+ */
+export async function adaptPhotoWithAi(file: File): Promise<File> {
+  try {
+    const imageBase64 = await fileToDownscaledJpegBase64(file);
+    const res = await gatewayClient.post<{ imageBase64: string; mediaType: 'image/jpeg' }>(
+      '/ai-assist/photo/adapt',
+      { imageBase64, mediaType: 'image/jpeg' },
+      { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
+    );
+    const bytes = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'foto';
+    return new File([bytes], `${baseName}-ia.jpg`, { type: 'image/jpeg' });
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
 /** Precios de los paquetes de créditos y cuántos tiene ya comprados el productor. */
 export async function getAiCreditsPricing(): Promise<AiCreditsPricingInfo> {
   try {
