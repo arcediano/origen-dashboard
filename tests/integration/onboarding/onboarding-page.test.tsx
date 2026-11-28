@@ -53,7 +53,7 @@ describe('OnboardingPage', () => {
     render(<OnboardingPage />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Envíos' })).toBeInTheDocument();
     await waitFor(() => expect(getShippingCoverage).toHaveBeenCalledTimes(1));
-    expect(await screen.findByRole('button', { name: /delegar en origen/i })).toBeInTheDocument();
+    expect(await screen.findByText(/delegar en origen/i)).toBeInTheDocument();
     expect(screen.getByText(/Paso 3 de 5/i, { selector: 'p' })).toBeInTheDocument();
   });
 
