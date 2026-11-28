@@ -258,15 +258,14 @@ export function ProfileAiReviewButton({
                 y guarda una foto en tus galerías. En cuanto lo hagas, el botón se activa.
               </p>
             )}
-            <p className="text-xs text-text-subtle lg:text-right" data-testid="profile-ai-review-banner-credits">
+            <p className="text-sm text-text-subtle lg:text-right" data-testid="profile-ai-review-banner-credits">
               {remaining !== null ? (
                 <>
                   Te {remaining === 1 ? 'queda' : 'quedan'}{' '}
-                  <strong className="text-origen-bosque">{remaining}</strong>{' '}
-                  {remaining === 1 ? 'crédito' : 'créditos'} ·{' '}
+                  <strong className="text-origen-bosque">{creditsLabel(remaining)}</strong> ·{' '}
                 </>
               ) : null}
-              {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} = 1 revisión completa
+              Una revisión completa cuesta {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)}
             </p>
           </div>
         </div>
@@ -274,8 +273,8 @@ export function ProfileAiReviewButton({
         <ul className="relative mt-5 grid gap-3 sm:grid-cols-3">
           <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
             <FileText className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-            <span className="text-xs text-text-subtle">
-              <strong className="block text-sm font-semibold text-origen-bosque">Textos más claros</strong>
+            <span className="text-sm text-text-subtle">
+              <strong className="block text-base font-semibold text-origen-bosque">Textos más claros</strong>
               Pule la redacción de tu eslogan, historia, filosofía y bienestar animal sin cambiar su
               significado.
               {textCount > 0 && <span className="mt-1 block font-medium text-origen-bosque">{textCount} {textCount === 1 ? 'texto' : 'textos'} listos para revisar</span>}
@@ -283,8 +282,8 @@ export function ProfileAiReviewButton({
           </li>
           <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
             <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-            <span className="text-xs text-text-subtle">
-              <strong className="block text-sm font-semibold text-origen-bosque">Fotos con mejor calidad</strong>
+            <span className="text-sm text-text-subtle">
+              <strong className="block text-base font-semibold text-origen-bosque">Fotos con mejor calidad</strong>
               Mejora la luz y la nitidez de hasta 3 fotos de tus galerías (equipo, entorno y proceso).
               {photos.length > 0 ? (
                 <span className="mt-1 block font-medium text-origen-bosque">{photos.length} {photos.length === 1 ? 'foto' : 'fotos'} listas para revisar</span>
@@ -295,15 +294,15 @@ export function ProfileAiReviewButton({
           </li>
           <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-            <span className="text-xs text-text-subtle">
-              <strong className="block text-sm font-semibold text-origen-bosque">Tú tienes el control</strong>
+            <span className="text-sm text-text-subtle">
+              <strong className="block text-base font-semibold text-origen-bosque">Tú tienes el control</strong>
               Nunca inventa datos ni crea fotos nuevas. Aceptas o descartas cada sugerencia y solo se
               guarda al pulsar Guardar.
             </span>
           </li>
         </ul>
         <p className="relative mt-3 text-xs text-text-subtle">
-          El crédito solo se gasta si la IA encuentra alguna mejora real.
+          Solo se gastan los créditos si el asistente encuentra alguna mejora real.
         </p>
       </section>
     ) : (

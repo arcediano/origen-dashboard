@@ -6,7 +6,7 @@
  */
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Camera,
   CheckCircle2,
@@ -56,7 +56,7 @@ export function Disclaimer({ children, tone = 'info' }: { children: ReactNode; t
     <div
       role="note"
       className={cn(
-        'flex gap-2.5 rounded-xl border p-3 text-xs leading-5 sm:text-sm',
+        'flex gap-2.5 rounded-xl border p-3 text-sm leading-6',
         tone === 'info'
           ? 'border-origen-pradera/30 bg-origen-pradera/10 text-origen-oscuro'
           : 'border-origen-mandarina/40 bg-origen-mandarina/10 text-origen-oscuro',
@@ -138,40 +138,62 @@ function TextStepLayout({ answer, example, children }: { answer: ReactNode; exam
 
 // ─── 0 · Introducción ─────────────────────────────────────────────────────────
 
+const INTRO_SEEN_KEY = 'origen:ai-wizard-intro-seen';
+
 export function IntroStep({ remainingCredits }: { remainingCredits: number | null }) {
+  // Quien ya ha usado el asistente no necesita releer el "cómo funciona" cada vez: ve una
+  // versión corta con el coste y la garantía (uso recurrente). Se lee en cliente tras montar.
+  const [seenBefore, setSeenBefore] = useState(false);
+  useEffect(() => {
+    try {
+      setSeenBefore(localStorage.getItem(INTRO_SEEN_KEY) === '1');
+      localStorage.setItem(INTRO_SEEN_KEY, '1');
+    } catch {
+      // Sin almacenamiento: se muestra siempre la introducción completa.
+    }
+  }, []);
+
   const items = [
     {
       icon: ClipboardList,
-      text: 'Te haremos unas preguntas sencillas, paso a paso. Responde con frases simples, como hablarías con un cliente.',
+      title: '1 · Cuéntanos tu producto',
+      text: 'Unas preguntas sencillas, con tus palabras, como se lo contarías a un cliente.',
     },
     {
       icon: Camera,
-      text: 'Si subes fotos de las etiquetas, la IA lee ingredientes, alérgenos y tabla nutricional por ti.',
+      title: '2 · Sube tus fotos',
+      text: 'Si fotografías las etiquetas, el asistente lee ingredientes, alérgenos y tabla nutricional por ti.',
     },
     {
       icon: Sparkles,
-      text: 'La IA redacta la descripción, la historia y la elaboración con un tono comercial y cuidado, ampliando tus frases.',
-    },
-    {
-      icon: FileText,
-      text: 'Crearemos tu producto como borrador: tú lo revisas, lo ajustas y decides cuándo publicarlo.',
+      title: '3 · Revisa y publica',
+      text: 'Redactamos la descripción, la historia y la elaboración. Se crea como borrador: tú decides cuándo publicarlo.',
     },
   ];
   return (
     <StepFrame
-      title="Crea tu producto con ayuda de la IA"
-      question="Son unos 5 minutos. Tú cuentas lo básico y Origen Assist se encarga de que la ficha quede profesional."
+      title={seenBefore ? 'Crear otro producto con el asistente' : 'Crea tu producto con ayuda de la IA'}
+      question={
+        seenBefore
+          ? 'Mismo proceso de siempre: preguntas, fotos y revisión. Unos 5 minutos.'
+          : 'Son unos 5 minutos. Tú cuentas lo básico y Origen Assist se encarga de que la ficha quede profesional.'
+      }
     >
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {items.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex gap-4 rounded-2xl border border-border-subtle bg-white p-4 shadow-sm sm:p-5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pastel text-origen-bosque">
-              <Icon className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-sm leading-6 text-origen-oscuro">{text}</span>
-          </li>
-        ))}
-      </ul>
+      {!seenBefore && (
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {items.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-sm sm:flex-col sm:p-5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pastel text-origen-bosque">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-sm leading-6 text-origen-oscuro">
+                <strong className="block text-base text-origen-bosque">{title}</strong>
+                {text}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Disclaimer>
@@ -180,7 +202,7 @@ export function IntroStep({ remainingCredits }: { remainingCredits: number | nul
           </p>
           <p>
             {remainingCredits !== null && <>Ahora te quedan {remainingCredits}. </>}
-            El crédito solo se descuenta cuando tu ficha se crea correctamente; si algo falla, no se cobra nada.
+            Solo se descuentan cuando tu ficha se crea correctamente; si algo falla, no se cobra nada.
           </p>
         </Disclaimer>
         <Disclaimer>

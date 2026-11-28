@@ -13,6 +13,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 import { Badge } from '@arcediano/ux-library';
+import { CREDITS_VAT_RATE_PCT } from '@/lib/ai-assist/credit-costs';
 import { listAiCreditPurchases, type AiCreditPurchaseItem } from '@/lib/api/ai-assist';
 
 const formatAmount = (cents: number, currency: string) =>
@@ -50,9 +51,10 @@ export function AiCreditPurchasesSection() {
         <h2 id="ai-credit-purchases-title" className="text-base font-bold text-origen-bosque">
           Compras de créditos del asistente de IA
         </h2>
-        <p className="text-xs text-text-subtle">
-          Pagos con tarjeta para seguir usando el asistente de IA (crear productos, revisar tu perfil comercial…). La
-          factura de estas compras se emitirá próximamente.
+        <p className="text-sm text-text-subtle">
+          Pagos con tarjeta para seguir usando el asistente de IA (fotos, perfil comercial, crear productos). Los
+          importes incluyen el IVA ({CREDITS_VAT_RATE_PCT} %) y los créditos no caducan. La factura de estas compras se
+          emitirá próximamente.
         </p>
       </div>
       <div className="space-y-3">
@@ -68,12 +70,13 @@ export function AiCreditPurchasesSection() {
               <p className="text-sm font-bold text-origen-bosque truncate">
                 {purchase.credits} {purchase.credits === 1 ? 'crédito' : 'créditos'}
               </p>
-              <p className="text-[11px] text-text-disabled mt-1">{formatDate(purchase.createdAt)}</p>
+              <p className="text-xs text-text-subtle mt-1">{formatDate(purchase.createdAt)}</p>
             </div>
             <div className="flex flex-col items-end gap-1 shrink-0">
               <span className="text-base font-bold text-origen-bosque tabular-nums">
                 {formatAmount(purchase.amountCents, purchase.currency)}
               </span>
+              <span className="text-xs text-text-subtle">IVA incluido</span>
               <Badge variant="success" size="xs">Pagado</Badge>
             </div>
           </div>

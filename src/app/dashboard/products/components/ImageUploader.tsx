@@ -79,6 +79,7 @@ export function ImageUploader({
   const [adapting, setAdapting] = useState(false);
   const [quota, setQuota] = useState<AiAssistQuota | null>(null);
   const [showCredits, setShowCredits] = useState(false);
+  const [adaptedNotice, setAdaptedNotice] = useState<string | null>(null);
 
   const refreshQuota = useCallback(() => {
     getAiAssistQuota()
@@ -89,6 +90,7 @@ export function ImageUploader({
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     setError(null);
     setAdaptable(null);
+    setAdaptedNotice(null);
 
     const newImages: ProductImage[] = [];
     const errors: string[] = [];
@@ -191,6 +193,8 @@ export function ImageUploader({
     disabled: value.length >= maxFiles,
   });
 
+  const remainingCredits = quota ? Math.max(0, quota.total - quota.used) : null;
+
   const handleAdaptWithAi = async () => {
     if (!adaptable || adapting) return;
     if (quota && quota.total - quota.used < AI_CREDIT_COST.PHOTO) {
@@ -216,6 +220,11 @@ export function ImageUploader({
       onChange([...value, image]);
       setAdaptable(null);
       setError(null);
+      const left = Math.max(0, (remainingCredits ?? AI_CREDIT_COST.PHOTO) - AI_CREDIT_COST.PHOTO);
+      setAdaptedNotice(
+        `Foto adaptada y añadida. Se ${AI_CREDIT_COST.PHOTO === 1 ? 'ha usado' : 'han usado'} ${creditsLabel(AI_CREDIT_COST.PHOTO)}` +
+          (remainingCredits !== null ? ` · te ${left === 1 ? 'queda' : 'quedan'} ${creditsLabel(left)}.` : '.'),
+      );
       refreshQuota();
     } catch (e) {
       if (e instanceof AiAssistError && e.code === 'AI_PRODUCER_QUOTA_EXCEEDED') {
@@ -232,7 +241,6 @@ export function ImageUploader({
     }
   };
 
-  const remainingCredits = quota ? Math.max(0, quota.total - quota.used) : null;
 
   const handleRemove = (id: string) => {
     const imageToRemove = value.find(img => img.id === id);
@@ -308,13 +316,18 @@ export function ImageUploader({
                   )}
                   {adapting ? 'Adaptando…' : 'Adaptar con IA (' + creditsLabel(AI_CREDIT_COST.PHOTO) + ')'}
                 </button>
-                <span className="text-xs text-muted-foreground">
-                  La dejamos cuadrada, a buena resolución y con fondo blanco. Solo se cobra si la foto resultante es válida
-                  {remainingCredits !== null ? ` · te quedan ${remainingCredits}` : ''}.
+                <span className="text-sm text-text-subtle">
+                  La dejamos cuadrada, a buena resolución y con fondo blanco. Solo se cobra si la foto sale bien
+                  {remainingCredits !== null ? ` · te ${remainingCredits === 1 ? 'queda' : 'quedan'} ${creditsLabel(remainingCredits)}` : ''}.
                 </span>
               </div>
             )}
           </AlertDescription>
+        </Alert>
+      )}
+      {adaptedNotice && !error && (
+        <Alert variant="success">
+          <AlertDescription>{adaptedNotice}</AlertDescription>
         </Alert>
       )}
       <AddCreditsModal
