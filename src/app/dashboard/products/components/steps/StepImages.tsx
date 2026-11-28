@@ -168,6 +168,7 @@ export function StepImages({
             showMainBadge={true}
             uploadButtonText="Arrastra o haz clic para subir imágenes"
             qualityRequirement={IMAGE_QUALITY_PRESETS.productImage}
+            allowAiAdapt
           />
         </div>
 

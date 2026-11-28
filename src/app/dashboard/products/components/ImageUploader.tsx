@@ -16,8 +16,11 @@ import {
   getImageQualityHint,
   type ImageQualityRequirement,
 } from '@/lib/validations/image-quality';
-import { Upload, X, Image as ImageIcon, Star } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Star, Sparkles, Loader2 } from 'lucide-react';
 import { type ProductImage } from '@/types/product';
+import { AiAssistError, adaptPhotoWithAi, getAiAssistQuota } from '@/lib/api/ai-assist';
+import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
+import { AddCreditsModal } from './ai-onboarding/AddCreditsModal';
 
 // ============================================================================
 // TIPOS
@@ -42,7 +45,15 @@ export interface ImageUploaderProps {
   accept?: Record<string, string[]>;
   /** Regla de calidad de imagen para superficies publicas */
   qualityRequirement?: ImageQualityRequirement;
+  /**
+   * Ofrece "Adaptar con IA" (1 crédito, solo si sale válida) cuando una foto
+   * se rechaza por proporción o resolución.
+   */
+  allowAiAdapt?: boolean;
 }
+
+/** Por debajo de este lado la IA no puede rescatar la foto (el servidor también lo rechaza). */
+const AI_ADAPT_MIN_SIDE_PX = 200;
 
 // ============================================================================
 // COMPONENTE PRINCIPAL
@@ -57,17 +68,30 @@ export function ImageUploader({
   uploadButtonText = "Arrastra o haz clic para subir imágenes",
   className,
   qualityRequirement,
+  allowAiAdapt = false,
   accept = {
     'image/*': ['.jpeg', '.jpg', '.png', '.webp', '.gif']
   }
 }: ImageUploaderProps) {
   const [error, setError] = useState<string | null>(null);
+  const [adaptable, setAdaptable] = useState<{ file: File; width: number; height: number } | null>(null);
+  const [adapting, setAdapting] = useState(false);
+  const [quota, setQuota] = useState<AiAssistQuota | null>(null);
+  const [showCredits, setShowCredits] = useState(false);
+
+  const refreshQuota = useCallback(() => {
+    getAiAssistQuota()
+      .then(setQuota)
+      .catch(() => undefined);
+  }, []);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     setError(null);
+    setAdaptable(null);
 
     const newImages: ProductImage[] = [];
     const errors: string[] = [];
+    let adaptCandidate: { file: File; width: number; height: number } | null = null;
 
     for (const [index, file] of acceptedFiles.entries()) {
       let dimensions;
@@ -83,8 +107,11 @@ export function ImageUploader({
           // `FileUpload`; una foto de producto claramente rectangular
           // pasaba sin aviso si cumplía la resolución mínima).
           const ratioError = buildImageAspectRatioError(file.name, dimensions, qualityRequirement);
+          const canAdapt =
+            allowAiAdapt && Math.min(dimensions.width, dimensions.height) >= AI_ADAPT_MIN_SIDE_PX;
           if (ratioError) {
             errors.push(ratioError);
+            if (canAdapt && !adaptCandidate) adaptCandidate = { file, ...dimensions };
             continue;
           }
 
@@ -93,6 +120,7 @@ export function ImageUploader({
             dimensions.height < qualityRequirement.minDimensions.height
           ) {
             errors.push(buildImageResolutionError(file.name, dimensions, qualityRequirement));
+            if (canAdapt && !adaptCandidate) adaptCandidate = { file, ...dimensions };
             continue;
           }
         } catch {
@@ -119,11 +147,15 @@ export function ImageUploader({
     if (errors.length > 0) {
       setError(errors[0]);
     }
+    if (adaptCandidate) {
+      setAdaptable(adaptCandidate);
+      refreshQuota();
+    }
 
     if (newImages.length > 0) {
       onChange([...value, ...newImages]);
     }
-  }, [qualityRequirement, value, onChange]);
+  }, [qualityRequirement, allowAiAdapt, refreshQuota, value, onChange]);
 
   const handleDropRejected = useCallback((rejections: FileRejection[]) => {
     const firstRejection = rejections[0];
@@ -157,6 +189,49 @@ export function ImageUploader({
     maxSize: maxSize * 1024 * 1024,
     disabled: value.length >= maxFiles,
   });
+
+  const handleAdaptWithAi = async () => {
+    if (!adaptable || adapting) return;
+    if (quota && quota.total - quota.used <= 0) {
+      setShowCredits(true);
+      return;
+    }
+    setAdapting(true);
+    try {
+      const adapted = await adaptPhotoWithAi(adaptable.file);
+      const image: ProductImage = {
+        id: `temp-${Date.now()}-ai-${Math.random().toString(36).substring(2, 7)}`,
+        url: URL.createObjectURL(adapted),
+        file: adapted,
+        isMain: value.length === 0,
+        sortOrder: value.length,
+        uploading: false,
+        progress: 0,
+        size: adapted.size,
+        type: adapted.type,
+        width: 2000,
+        height: 2000,
+      };
+      onChange([...value, image]);
+      setAdaptable(null);
+      setError(null);
+      refreshQuota();
+    } catch (e) {
+      if (e instanceof AiAssistError && e.code === 'AI_PRODUCER_QUOTA_EXCEEDED') {
+        setShowCredits(true);
+      } else {
+        setError(
+          e instanceof AiAssistError
+            ? e.message
+            : 'No hemos podido adaptar la foto. No se ha gastado ningún crédito.',
+        );
+      }
+    } finally {
+      setAdapting(false);
+    }
+  };
+
+  const remainingCredits = quota ? Math.max(0, quota.total - quota.used) : null;
 
   const handleRemove = (id: string) => {
     const imageToRemove = value.find(img => img.id === id);
@@ -215,9 +290,40 @@ export function ImageUploader({
       {error && (
         <Alert variant="error">
           <AlertTitle>Imagen rechazada</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>
+            {error}
+            {adaptable && (
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                <button
+                  type="button"
+                  onClick={handleAdaptWithAi}
+                  disabled={adapting}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-origen-bosque px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-origen-pino disabled:opacity-60"
+                >
+                  {adapting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Sparkles className="h-4 w-4" aria-hidden />
+                  )}
+                  {adapting ? 'Adaptando…' : 'Adaptar con IA (1 crédito)'}
+                </button>
+                <span className="text-xs text-muted-foreground">
+                  La dejamos cuadrada, a buena resolución y con fondo blanco. Solo se cobra si la foto resultante es válida
+                  {remainingCredits !== null ? ` · te quedan ${remainingCredits}` : ''}.
+                </span>
+              </div>
+            )}
+          </AlertDescription>
         </Alert>
       )}
+      <AddCreditsModal
+        open={showCredits}
+        onOpenChange={setShowCredits}
+        onCreditsPurchased={() => {
+          setShowCredits(false);
+          refreshQuota();
+        }}
+      />
 
       {/* Grid de imágenes */}
       {value.length > 0 && (
