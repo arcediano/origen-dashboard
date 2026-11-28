@@ -83,7 +83,6 @@ export interface ProfileDraftPhoto {
 export interface ProfileDraftInput {
   answers?: ProfileDraftAnswers;
   notes?: string;
-  urls?: string[];
   photos?: ProfileDraftPhoto[];
 }
 
@@ -120,5 +119,4 @@ export const PROFILE_DRAFT_QUESTIONS: {
   },
 ];
 
-export const PROFILE_DRAFT_MAX_URLS = 3;
 export const PROFILE_DRAFT_MAX_PHOTOS = 3;
