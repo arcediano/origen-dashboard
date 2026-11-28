@@ -34,6 +34,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@arcediano/ux-library';
+import { CREDITS_VAT_RATE_PCT, splitVatIncluded, whatCreditsCover } from '@/lib/ai-assist/credit-costs';
 import { cn } from '@/lib/utils';
 import {
   checkoutAiCredits,
@@ -344,9 +345,13 @@ function PresetCard({
       <span className="text-lg font-bold text-origen-bosque">
         {quote.credits} {quote.credits === 1 ? 'crédito' : 'créditos'}
       </span>
-      <span className="text-sm font-semibold text-origen-oscuro">
+      <span className="text-base font-semibold text-origen-oscuro">
         {formatEurCents(quote.totalCents)}
       </span>
+      <span className="text-xs text-text-subtle">
+        {formatEurCents(Math.round(quote.totalCents / quote.credits))} cada uno
+      </span>
+      <span className="text-xs text-text-subtle">≈ {whatCreditsCover(quote.credits)}</span>
       {quote.discountPct > 0 ? (
         <Badge variant="success" size="xs">
           -{quote.discountPct}%
@@ -415,7 +420,7 @@ function PaymentStep({
             siguientes) -- el PaymentIntent del backend ya admite `link`.
             Sin Apple/Google Pay. */}
         <PaymentElement options={{ wallets: { applePay: 'never', googlePay: 'never' } }} />
-        <p className="text-xs text-text-subtle">
+        <p className="text-sm text-text-subtle">
           Guardaremos tu tarjeta de forma segura en Stripe para que la próxima compra sea de un clic.
           Podrás cambiarla cuando quieras.
         </p>
@@ -438,7 +443,7 @@ function PaymentStep({
           loadingText={isConfirming ? 'Confirmando…' : 'Procesando…'}
           onClick={() => void handlePay()}
         >
-          Pagar {formatEurCents(checkout.totalCents)}
+          Pagar {formatEurCents(checkout.totalCents)} (IVA incl.)
         </Button>
       </DialogFooter>
     </>
@@ -591,7 +596,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
               // Genérico (petición del humano, 2026-11-08): "1 crédito" ya no es
               // solo "1 producto más" -- este mismo modal se reutiliza también
               // para revisar el perfil comercial con IA.
-              : 'Una foto cuesta 1 crédito, revisar tu perfil 2 y crear un producto 3.'}
+              : 'Una foto cuesta 1 crédito, revisar tu perfil 2 y crear un producto 3. Precios con IVA incluido.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -600,9 +605,10 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-origen-pradera/10 text-origen-bosque">
               <Sparkles className="h-6 w-6" aria-hidden="true" />
             </span>
-            <p className="text-sm text-origen-oscuro">
-              Ya puedes seguir usando el asistente de IA.
+            <p className="text-base font-medium text-origen-oscuro">
+              ¡Listo! Ya puedes seguir usando el asistente de IA.
             </p>
+            <p className="text-sm text-text-subtle">Tus créditos no caducan: úsalos cuando los necesites.</p>
             <Button type="button" variant="primary" size="sm" onClick={() => onOpenChange(false)}>
               Continuar
             </Button>
@@ -639,8 +645,19 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
                 ))}
               </div>
 
+              <p className="text-sm text-text-subtle" data-testid="credits-vat-note">
+                {selectedQuote ? (
+                  <>
+                    Pagas <strong className="text-origen-bosque">{formatEurCents(selectedQuote.totalCents)}</strong>, IVA
+                    incluido ({formatEurCents(splitVatIncluded(selectedQuote.totalCents).baseCents)} + {formatEurCents(splitVatIncluded(selectedQuote.totalCents).vatCents)} de IVA al {CREDITS_VAT_RATE_PCT} %). Los créditos no caducan.
+                  </>
+                ) : (
+                  <>Todos los precios incluyen el IVA ({CREDITS_VAT_RATE_PCT} %). Los créditos no caducan.</>
+                )}
+              </p>
+
               {pricing.purchasedCredits > 0 && (
-                <p className="text-xs text-text-subtle">
+                <p className="text-sm text-text-subtle">
                   Ya tienes {pricing.purchasedCredits} crédito{pricing.purchasedCredits === 1 ? '' : 's'} comprado
                   {pricing.purchasedCredits === 1 ? '' : 's'} disponible{pricing.purchasedCredits === 1 ? '' : 's'}.
                 </p>
@@ -689,7 +706,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
                   onClick={() => void handlePaySaved()}
                   data-testid="pay-saved"
                 >
-                  {selectedQuote ? `Pagar ${formatEurCents(selectedQuote.totalCents)}` : 'Elige una cantidad'}
+                  {selectedQuote ? `Pagar ${formatEurCents(selectedQuote.totalCents)} (IVA incl.)` : 'Elige una cantidad'}
                 </Button>
               ) : (
                 <Button

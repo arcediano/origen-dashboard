@@ -59,6 +59,7 @@ describe('ImageUploader · Adaptar con IA', () => {
     expect(images).toHaveLength(1);
     expect(images[0]).toMatchObject({ isMain: true, width: 2000, height: 2000, type: 'image/jpeg' });
     expect(screen.queryByRole('button', { name: /Adaptar con IA/ })).toBeNull();
+    expect(await screen.findByText(/Foto adaptada y añadida\. Se ha usado 1 crédito · te queda 1 crédito/)).toBeTruthy();
   });
 
   it('sin la opción activada no ofrece adaptar', async () => {
