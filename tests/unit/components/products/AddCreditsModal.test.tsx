@@ -73,7 +73,7 @@ describe('AddCreditsModal', () => {
     const user = userEvent.setup();
     render(<AddCreditsModal open onOpenChange={vi.fn()} onCreditsPurchased={vi.fn()} />);
     const note = await screen.findByTestId('credits-vat-note');
-    expect(note.textContent).toMatch(/IVA \(21 %\)/);
+    expect(note.textContent).toMatch(/IVA incluido \(21 %\)/);
 
     await user.click(await screen.findByText('10 créditos'));
     // 7,00 € con IVA incluido = 5,79 € + 1,21 €

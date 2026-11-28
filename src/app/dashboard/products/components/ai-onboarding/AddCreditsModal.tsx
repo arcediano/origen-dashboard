@@ -329,8 +329,12 @@ function PresetCard({
     <button
       type="button"
       onClick={onSelect}
+      aria-pressed={selected}
       className={cn(
-        'relative flex flex-col items-center gap-1 rounded-xl border-2 px-3 py-4 text-center transition-colors',
+        // Móvil: una fila por pack (nombre y equivalencia a la izquierda, precio a la derecha);
+        // escritorio: tres columnas centradas.
+        'relative flex items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors',
+        'sm:flex-col sm:justify-start sm:gap-1 sm:px-3 sm:py-4 sm:text-center',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
         selected
           ? 'border-origen-bosque bg-origen-pradera/5'
@@ -338,27 +342,29 @@ function PresetCard({
       )}
     >
       {selected && (
-        <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-origen-bosque text-white">
+        <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-origen-bosque text-white sm:right-2 sm:top-2">
           <Check className="h-3 w-3" aria-hidden="true" />
         </span>
       )}
-      <span className="text-lg font-bold text-origen-bosque">
-        {quote.credits} {quote.credits === 1 ? 'crédito' : 'créditos'}
+      <span className="flex min-w-0 flex-col gap-0.5 sm:items-center">
+        <span className="text-lg font-bold text-origen-bosque">
+          {quote.credits} {quote.credits === 1 ? 'crédito' : 'créditos'}
+        </span>
+        <span className="text-sm text-text-subtle">≈ {whatCreditsCover(quote.credits)}</span>
       </span>
-      <span className="text-base font-semibold text-origen-oscuro">
-        {formatEurCents(quote.totalCents)}
+      <span className="flex shrink-0 flex-col items-end gap-0.5 sm:items-center">
+        <span className="text-lg font-semibold text-origen-oscuro">{formatEurCents(quote.totalCents)}</span>
+        <span className="text-sm text-text-subtle">
+          {formatEurCents(Math.round(quote.totalCents / quote.credits))}/crédito
+        </span>
+        {quote.discountPct > 0 ? (
+          <Badge variant="success" size="xs">
+            -{quote.discountPct}%
+          </Badge>
+        ) : (
+          <span className="text-sm text-text-subtle">Sin descuento</span>
+        )}
       </span>
-      <span className="text-xs text-text-subtle">
-        {formatEurCents(Math.round(quote.totalCents / quote.credits))} cada uno
-      </span>
-      <span className="text-xs text-text-subtle">≈ {whatCreditsCover(quote.credits)}</span>
-      {quote.discountPct > 0 ? (
-        <Badge variant="success" size="xs">
-          -{quote.discountPct}%
-        </Badge>
-      ) : (
-        <span className="text-xs text-text-subtle">Sin descuento</span>
-      )}
     </button>
   );
 }
@@ -596,7 +602,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
               // Genérico (petición del humano, 2026-11-08): "1 crédito" ya no es
               // solo "1 producto más" -- este mismo modal se reutiliza también
               // para revisar el perfil comercial con IA.
-              : 'Una foto cuesta 1 crédito, revisar tu perfil 2 y crear un producto 3. Precios con IVA incluido.'}
+              : 'Una foto cuesta 1 crédito, revisar tu perfil 2 y crear un producto 3. Los créditos no caducan.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -634,7 +640,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
         ) : (
           <>
             <div className={CONTENT_AREA_CLASSNAME}>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 {pricing.presets.map((quote) => (
                   <PresetCard
                     key={quote.credits}
@@ -648,11 +654,11 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
               <p className="text-sm text-text-subtle" data-testid="credits-vat-note">
                 {selectedQuote ? (
                   <>
-                    Pagas <strong className="text-origen-bosque">{formatEurCents(selectedQuote.totalCents)}</strong>, IVA
-                    incluido ({formatEurCents(splitVatIncluded(selectedQuote.totalCents).baseCents)} + {formatEurCents(splitVatIncluded(selectedQuote.totalCents).vatCents)} de IVA al {CREDITS_VAT_RATE_PCT} %). Los créditos no caducan.
+                    Pagas <strong className="text-origen-bosque">{formatEurCents(selectedQuote.totalCents)}</strong> con IVA
+                    incluido: {formatEurCents(splitVatIncluded(selectedQuote.totalCents).baseCents)} + {formatEurCents(splitVatIncluded(selectedQuote.totalCents).vatCents)} de IVA ({CREDITS_VAT_RATE_PCT} %).
                   </>
                 ) : (
-                  <>Todos los precios incluyen el IVA ({CREDITS_VAT_RATE_PCT} %). Los créditos no caducan.</>
+                  <>Precios con IVA incluido ({CREDITS_VAT_RATE_PCT} %).</>
                 )}
               </p>
 

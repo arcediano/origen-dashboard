@@ -34,6 +34,18 @@ describe('CommercialProfileCard', () => {
     expect(await screen.findByTestId('ai-uses')).toHaveTextContent('quedan 4 créditos');
   });
 
+  it('con el perfil casi vacío (<40 %) el acceso invita a redactarlo desde cero', async () => {
+    getProducerProfile.mockResolvedValue(
+      profile({ story: { tagline: '', description: '', productionPhilosophy: '', values: [] } }),
+    );
+    render(<CommercialProfileCard />);
+    await screen.findByTestId('commercial-percent');
+    expect(screen.getByRole('link', { name: /Redactar mi perfil con IA/ })).toHaveAttribute(
+      'href',
+      '/dashboard/profile/business',
+    );
+  });
+
   it('con el perfil completo no se muestra', async () => {
     getProducerProfile.mockResolvedValue(
       profile({
