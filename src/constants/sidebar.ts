@@ -63,7 +63,8 @@ export interface DashboardBreadcrumbItem {
 }
 
 const PAGE_TITLES: Record<string, string> = {
-  '/dashboard/campanas': 'Campañas',
+  '/dashboard/account/publicidad': 'Publicidad',
+  '/dashboard/account/publicidad/reservar': 'Reservar publicidad',
   '/dashboard/ofertas-flash': 'Ofertas flash',
   '/dashboard/ofertas-por-cantidad': 'Ofertas por cantidad',
   '/dashboard/perfil': 'Perfil',
@@ -93,7 +94,8 @@ const PAGE_TITLES: Record<string, string> = {
 };
 
 const SEGMENT_LABELS: Record<string, string> = {
-  campanas: 'Campañas',
+  publicidad: 'Publicidad',
+  reservar: 'Reservar',
   'ofertas-flash': 'Ofertas flash',
   'ofertas-por-cantidad': 'Ofertas por cantidad',
   dashboard: 'Inicio',
@@ -159,13 +161,6 @@ const OPERATIONS_ITEMS: MenuItem[] = [
 ];
 
 const ANALYTICS_ITEMS: MenuItem[] = [
-  {
-    id: 'campanas',
-    label: 'Campañas',
-    icon: Megaphone,
-    href: '/dashboard/campanas',
-    matchPaths: ['/dashboard/campanas*'],
-  },
   {
     id: 'descuentos',
     label: 'Descuentos',

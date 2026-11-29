@@ -7,13 +7,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Eye, MousePointerClick, Percent } from 'lucide-react';
-import { Alert, AlertDescription, Card, CardIconHeader, StatGrid, type StatGridItem } from '@arcediano/ux-library';
+import { BarChart3 } from 'lucide-react';
+import { Alert, AlertDescription, Card, CardIconHeader } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
 import { fetchCampaignReport, type CampaignReport } from '@/lib/api/campaigns';
 import { REPORT_PERIODS, barHeights, formatCount, formatCtr, shortDay, type ReportPeriod } from '@/lib/ad-report';
 
-export function CampaignPerformance({ placementLabels }: { placementLabels: Record<string, string> }) {
+export function CampaignPerformance({ placementLabels, summary }: { placementLabels: Record<string, string>; summary?: string }) {
   const [days, setDays] = useState<ReportPeriod>(30);
   const [report, setReport] = useState<CampaignReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,10 +33,10 @@ export function CampaignPerformance({ placementLabels }: { placementLabels: Reco
   }, [days, load]);
 
   const t = report?.totals;
-  const kpis: StatGridItem[] = [
-    { label: 'Impresiones', value: t ? formatCount(t.impressions) : '—', icon: <Eye className="h-5 w-5" />, variant: 'pradera' },
-    { label: 'Clics', value: t ? formatCount(t.clicks) : '—', icon: <MousePointerClick className="h-5 w-5" />, variant: 'hoja' },
-    { label: 'CTR', value: t ? formatCtr(t.ctr, t.impressions) : '—', icon: <Percent className="h-5 w-5" />, variant: 'bosque' },
+  const kpis = [
+    { label: 'Impresiones', value: t ? formatCount(t.impressions) : '—' },
+    { label: 'Clics', value: t ? formatCount(t.clicks) : '—' },
+    { label: 'CTR', value: t ? formatCtr(t.ctr, t.impressions) : '—' },
   ];
 
   const series = report?.series ?? [];
@@ -51,6 +51,11 @@ export function CampaignPerformance({ placementLabels }: { placementLabels: Reco
         title="Rendimiento"
         description="Cuántas veces se ha visto y pulsado tu publicidad, medido en la web y la app."
       />
+      {summary && (
+        <p className="mb-3 rounded-lg bg-origen-pastel/40 px-3 py-2 text-sm font-medium text-origen-bosque" data-testid="campaign-summary">
+          {summary}
+        </p>
+      )}
 
       <div className="mb-4 inline-flex rounded-lg border border-border-subtle p-0.5" role="group" aria-label="Periodo del informe">
         {REPORT_PERIODS.map((p) => (
@@ -74,7 +79,15 @@ export function CampaignPerformance({ placementLabels }: { placementLabels: Reco
 
       {!error && (
         <div className={cn('space-y-4', loading && 'opacity-60')} aria-busy={loading}>
-          <StatGrid items={kpis} columns={3} />
+          {/* Tres cifras en una sola fila, también en móvil (cada una es corta: no necesitan una tarjeta entera) */}
+          <dl className="grid grid-cols-3 gap-2" data-testid="kpis">
+            {kpis.map((k) => (
+              <div key={k.label} className="rounded-xl border border-border-subtle bg-surface px-3 py-2.5">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-text-subtle">{k.label}</dt>
+                <dd className="mt-0.5 text-lg font-bold tabular-nums text-origen-bosque sm:text-xl">{k.value}</dd>
+              </div>
+            ))}
+          </dl>
 
           {report && t && t.impressions === 0 && t.clicks === 0 ? (
             <p className="text-sm text-text-subtle">Todavía no hay datos en este periodo. Aparecerán en cuanto tu publicidad se publique y empiece a verse.</p>

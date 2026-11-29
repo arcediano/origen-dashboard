@@ -8,7 +8,7 @@ vi.mock('@/lib/api/orders', () => ({
   adInvoiceDownloadPath: (kind: string, id: string) => `/dl/${kind}/${id}`,
 }));
 
-import { AdInvoicesSection } from '@/app/dashboard/account/facturacion/AdInvoicesSection';
+import { AdInvoicesSection } from '@/app/dashboard/account/publicidad/components/AdInvoicesSection';
 
 const invoice = { id: 'i1', kind: 'invoice', number: 'PUB-202612-1A2B3C4D', issuedAt: '2026-12-02T10:00:00Z', description: 'Publicidad · Cabecera del catálogo', periodLabel: '1 dic 2026 – 7 dic 2026 (7 días)', subtotal: 86.78, vatAmount: 18.22, total: 105, originalNumber: null };
 const creditNote = { id: 'n1', kind: 'credit-note', number: 'PUB-R-202612-1A2B3C4D', issuedAt: '2026-12-05T10:00:00Z', description: 'Banner no aprobado', periodLabel: '', subtotal: -86.78, vatAmount: -18.22, total: -105, originalNumber: 'PUB-202612-1A2B3C4D' };
