@@ -297,7 +297,7 @@ export function ProfileAiReviewButton({
                 data-testid="profile-ai-review-start-hint"
                 className="rounded-xl bg-origen-pradera/10 px-3 py-2 text-sm font-medium text-origen-bosque lg:max-w-xs lg:text-right"
               >
-                Aún no tienes textos escritos: cuéntale al asistente lo básico (unas preguntas, una web o fotos) y
+                Aún no tienes textos escritos: cuéntale al asistente lo básico (unas preguntas, un texto o fotos) y
                 lo redacta por ti.
               </p>
             )}
@@ -348,7 +348,7 @@ export function ProfileAiReviewButton({
         ) : (
           <ol className="relative mt-5 grid gap-3 sm:grid-cols-3" data-testid="profile-ai-draft-steps">
             {[
-              ['1 · Cuéntale tu negocio', 'Responde a unas preguntas, pega una web o sube fotos. Con una o dos respuestas basta.'],
+              ['1 · Cuéntale tu negocio', 'Responde a unas preguntas, pega un texto o sube fotos. Con una o dos respuestas basta.'],
               ['2 · Revisa lo que propone', 'Te escribe el eslogan, la historia y cómo produces, solo con lo que has contado.'],
               ['3 · Acepta y guarda', 'Aceptas o descartas cada texto; nada se publica hasta que pulses Guardar.'],
             ].map(([title, text]) => (

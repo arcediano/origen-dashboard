@@ -3,7 +3,7 @@
  * @description Formulario de "Redactar mi perfil con IA" desde cero (petición
  * del humano, 2026-11-28): en vez de exigir textos ya escritos, el asistente
  * parte de lo que el productor le cuenta -- unas preguntas con ejemplo, texto
- * pegado, páginas web públicas y fotos de contexto. Con 1 o 2 respuestas basta;
+ * pegado y fotos de contexto. Con 1 o 2 respuestas basta;
  * lo opcional va plegado para no abrumar. Texto de 14 px o más y controles
  * táctiles de 44 px.
  */
@@ -11,12 +11,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Camera, Link2, Plus, X } from 'lucide-react';
-import { Input, Label, Textarea } from '@arcediano/ux-library';
+import { Camera, Plus, X } from 'lucide-react';
+import { Label, Textarea } from '@arcediano/ux-library';
 import { resizeLabelImage } from '@/lib/ai-assist/resize-label-image';
 import {
   PROFILE_DRAFT_MAX_PHOTOS,
-  PROFILE_DRAFT_MAX_URLS,
   PROFILE_DRAFT_QUESTIONS,
   type ProfileDraftAnswers,
   type ProfileDraftInput,
@@ -28,22 +27,6 @@ export const PROFILE_DRAFT_FORM_ID = 'profile-draft-form';
 const MAX_ANSWER = 1500;
 const MAX_NOTES = 4000;
 
-const isHttpUrl = (value: string): boolean => {
-  try {
-    const u = new URL(value);
-    return u.protocol === 'https:' || u.protocol === 'http:';
-  } catch {
-    return false;
-  }
-};
-
-/** Normaliza lo que el productor escribe en el campo de web ("miweb.es" → "https://miweb.es"). */
-export function normalizeUrl(raw: string): string {
-  const value = raw.trim();
-  if (!value) return '';
-  return /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
-}
-
 export function ProfileDraftForm({
   submitting,
   onSubmit,
@@ -53,26 +36,19 @@ export function ProfileDraftForm({
 }) {
   const [answers, setAnswers] = useState<ProfileDraftAnswers>({});
   const [notes, setNotes] = useState('');
-  const [urls, setUrls] = useState<string[]>(['']);
   const [photos, setPhotos] = useState<File[]>([]);
   const [error, setError] = useState('');
 
   const filledAnswers = Object.fromEntries(
     Object.entries(answers).filter(([, v]) => typeof v === 'string' && v.trim()),
   ) as ProfileDraftAnswers;
-  const cleanUrls = urls.map(normalizeUrl).filter(Boolean);
   const hasContent =
-    Object.keys(filledAnswers).length > 0 || notes.trim() !== '' || cleanUrls.length > 0 || photos.length > 0;
+    Object.keys(filledAnswers).length > 0 || notes.trim() !== '' || photos.length > 0;
 
   async function handleSubmit() {
     setError('');
     if (!hasContent) {
-      setError('Cuéntanos algo: responde a una pregunta, pega un texto o una web, o sube una foto.');
-      return;
-    }
-    const badUrl = cleanUrls.find((u) => !isHttpUrl(u));
-    if (badUrl) {
-      setError(`«${badUrl}» no parece una dirección web válida.`);
+      setError('Cuéntanos algo: responde a una pregunta, pega un texto o sube una foto.');
       return;
     }
     try {
@@ -80,7 +56,6 @@ export function ProfileDraftForm({
       onSubmit({
         ...(Object.keys(filledAnswers).length > 0 ? { answers: filledAnswers } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
-        ...(cleanUrls.length > 0 ? { urls: cleanUrls } : {}),
         ...(resized.length > 0
           ? { photos: resized.map((r) => ({ mediaType: r.mediaType, imageBase64: r.data })) }
           : {}),
@@ -134,7 +109,7 @@ export function ProfileDraftForm({
               <Label htmlFor="draft-notes" className="text-base">
                 Pega aquí un texto
               </Label>
-              <p className="text-sm text-text-subtle">De tu web, un folleto, una red social o una ficha de otra tienda.</p>
+              <p className="text-sm text-text-subtle">De un folleto, una red social o una ficha de otra tienda.</p>
               <Textarea
                 id="draft-notes"
                 value={notes}
@@ -144,49 +119,6 @@ export function ProfileDraftForm({
                 className="min-h-[110px] resize-y bg-white text-base leading-6"
               />
             </div>
-
-            <fieldset className="space-y-2">
-              <legend className="flex items-center gap-1.5 text-base font-medium text-origen-oscuro">
-                <Link2 className="h-4 w-4" aria-hidden="true" /> Páginas web donde hablan de ti
-              </legend>
-              <p className="text-sm text-text-subtle">
-                Solo páginas públicas (tu web, una ficha, un artículo). El asistente lee el texto, nada más.
-              </p>
-              {urls.map((value, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <Input
-                    type="text"
-                    inputMode="url"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    value={value}
-                    aria-label={`Dirección web ${i + 1}`}
-                    placeholder="www.mimiel.es"
-                    onChange={(e) => setUrls((prev) => prev.map((u, j) => (j === i ? e.target.value : u)))}
-                    className="bg-white text-base"
-                  />
-                  {urls.length > 1 && (
-                    <button
-                      type="button"
-                      aria-label={`Quitar la dirección ${i + 1}`}
-                      onClick={() => setUrls((prev) => prev.filter((_, j) => j !== i))}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-subtle text-text-subtle hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              ))}
-              {urls.length < PROFILE_DRAFT_MAX_URLS && (
-                <button
-                  type="button"
-                  onClick={() => setUrls((prev) => [...prev, ''])}
-                  className="min-h-11 text-sm font-semibold text-origen-bosque underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
-                >
-                  Añadir otra web
-                </button>
-              )}
-            </fieldset>
 
             <fieldset className="space-y-2">
               <legend className="flex items-center gap-1.5 text-base font-medium text-origen-oscuro">

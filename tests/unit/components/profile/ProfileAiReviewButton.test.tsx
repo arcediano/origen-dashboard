@@ -56,8 +56,12 @@ describe('ProfileAiReviewButton', () => {
       return onApply;
     }
 
-    it('abre el formulario de preguntas con el coste a la vista', async () => {
+    it('abre el formulario de preguntas con el coste a la vista y sin opción de webs', async () => {
       await openDraft();
+      await userEvent.click(screen.getByText('¿Tienes más información? (opcional)'));
+      expect(screen.queryByLabelText('Dirección web 1')).toBeNull();
+      expect(screen.queryByText(/Páginas web/)).toBeNull();
+      expect(screen.getByLabelText('Pega aquí un texto')).toBeInTheDocument();
       expect(screen.getByLabelText('¿Qué elaboras o cultivas?')).toBeInTheDocument();
       expect(screen.getByLabelText('¿Cuál es tu historia?')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Redactar (2 créditos)' })).toBeInTheDocument();
@@ -71,33 +75,24 @@ describe('ProfileAiReviewButton', () => {
       expect(draftMock).not.toHaveBeenCalled();
     });
 
-    it('rechaza una web que no es una dirección válida', async () => {
-      await openDraft();
-      await userEvent.click(screen.getByText('¿Tienes más información? (opcional)'));
-      await userEvent.type(screen.getByLabelText('Dirección web 1'), 'http://');
-      await userEvent.click(screen.getByRole('button', { name: 'Redactar (2 créditos)' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent('no parece una dirección web válida');
-      expect(draftMock).not.toHaveBeenCalled();
-    });
-
-    it('envía respuestas y webs (añade https:// si falta) y aplica solo lo que el productor acepta', async () => {
+    it('envía respuestas y texto pegado y aplica solo lo que el productor acepta', async () => {
       draftMock.mockResolvedValue({
         suggestions: [
           { field: 'tagline', current: '', suggested: 'Miel de mi pueblo', reason: 'de tus respuestas' },
-          { field: 'description', current: '', suggested: 'Somos una familia…', reason: 'de tu web' },
+          { field: 'description', current: '', suggested: 'Somos una familia…', reason: 'de tu texto' },
         ],
         photoSuggestions: [],
       });
       const onApply = await openDraft();
       await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel de azahar');
       await userEvent.click(screen.getByText('¿Tienes más información? (opcional)'));
-      await userEvent.type(screen.getByLabelText('Dirección web 1'), 'www.mimiel.es');
+      await userEvent.type(screen.getByLabelText('Pega aquí un texto'), 'Folleto de la finca');
       await userEvent.click(screen.getByRole('button', { name: 'Redactar (2 créditos)' }));
 
       await waitFor(() => expect(draftMock).toHaveBeenCalledTimes(1));
       expect(draftMock).toHaveBeenCalledWith({
         answers: { whatYouDo: 'Miel de azahar' },
-        urls: ['https://www.mimiel.es'],
+        notes: 'Folleto de la finca',
       });
 
       expect(await screen.findByText('Tu perfil, redactado')).toBeInTheDocument();
