@@ -1,47 +1,51 @@
 // components/register/BenefitsSection.tsx
+/**
+ * Beneficios de vender en Origen (landing de captación). Revisión 2026-11-29: solo capacidades reales del portal
+ * y sin ninguna referencia a comisiones (se explican cuando el productor ya está suscrito).
+ */
 'use client';
 
-import { Users, Shield, Truck, Target, Package, Award, CheckCircle } from 'lucide-react';
-import { MobileScrollSlider } from '@arcediano/ux-library';
-import { COMMISSION_LABEL } from '@/components/features/landing/commission';
+import { Users, Wand2, CreditCard, Truck, Package, Megaphone, CheckCircle, ArrowRight, Phone, BadgeCheck, Handshake } from 'lucide-react';
+import { Button, MobileScrollSlider } from '@arcediano/ux-library';
+import { scrollToRegistration } from '../../scroll-to-registration';
 
 export function BenefitsSection() {
   const benefits = [
     {
       icon: Users,
-      title: 'Comunidad comprometida',
-      description: 'Llega a miles de consumidores que valoran productos locales y de calidad.',
-      features: ['Clientes conscientes', 'Reseñas auténticas', 'Comunidad activa'],
+      title: 'Clientes que buscan lo local',
+      description: 'Tu tienda con tu historia y tu territorio, visible en la web y en la app móvil de Origen.',
+      features: ['Perfil propio de productor', 'Web y app móvil', 'Reseñas verificadas'],
     },
     {
-      icon: Shield,
-      title: 'Protección total',
-      description: 'Pagos seguros con Stripe y un equipo que te respalda.',
-      features: ['Pagos seguros', 'Protección contra fraude', 'Seguro de envío'],
+      icon: Wand2,
+      title: 'Asistente con IA',
+      description: 'Sube una foto y el asistente te prepara la ficha del producto. También mejora tus fotos y te ayuda a contar tu historia.',
+      features: ['Ficha completa desde una foto', 'Fotos listas para vender', 'Perfil redactado contigo'],
+    },
+    {
+      icon: CreditCard,
+      title: 'Cobros seguros',
+      description: 'El cliente paga con tarjeta con Stripe y el importe llega a tu cuenta, con tus pedidos y facturas ordenados.',
+      features: ['Pago seguro con Stripe', 'Cobro en tu cuenta', 'Facturas en tu panel'],
     },
     {
       icon: Truck,
-      title: 'Logística simplificada',
-      description: 'Sistema de envíos integrado y herramientas de gestión de pedidos.',
-      features: ['Envíos automatizados', 'Seguimiento en tiempo real', 'Múltiples carriers'],
-    },
-    {
-      icon: Target,
-      title: 'Visibilidad garantizada',
-      description: 'Posicionamiento en marketplace y campañas de marketing conjunto.',
-      features: ['SEO optimizado', 'Campañas promocionales', 'Presencia en redes'],
+      title: 'Envíos sin complicaciones',
+      description: 'Envíos integrados con seguimiento, o reparto propio si prefieres llevarlo tú.',
+      features: ['Envío integrado', 'Reparto propio opcional', 'Seguimiento del pedido'],
     },
     {
       icon: Package,
-      title: 'Control completo',
-      description: 'Gestiona inventario, precios y disponibilidad en tiempo real.',
-      features: ['Dashboard intuitivo', 'Alertas de stock', 'Estadísticas detalladas'],
+      title: 'Todo bajo control',
+      description: 'Gestiona productos, precios, stock y pedidos desde un panel sencillo, también desde el móvil.',
+      features: ['Alertas de stock', 'Venta por unidades o a granel', 'Estadísticas de ventas'],
     },
     {
-      icon: Award,
-      title: 'Sello de calidad',
-      description: 'Certificación Origen que valida la autenticidad de tus productos.',
-      features: ['Sello verificable', 'Confianza del cliente', 'Diferenciación'],
+      icon: Megaphone,
+      title: 'Más visibilidad',
+      description: 'Tus productos de temporada tienen su escaparate en la home, y puedes destacarlos con publicidad si quieres.',
+      features: ['Escaparate de temporada', 'Publicidad opcional', 'Campañas de email'],
     },
   ];
 
@@ -82,15 +86,15 @@ export function BenefitsSection() {
         <div className="text-center max-w-4xl mx-auto mb-7 md:mb-16">
           <div className="inline-flex items-center gap-2 bg-origen-pastel text-origen-bosque rounded-full px-4 py-2 mb-3 md:mb-6 border border-origen-hoja/30">
             <CheckCircle className="w-4 h-4 text-origen-hoja" />
-            <span className="text-sm font-semibold">Todo en un solo lugar</span>
+            <span className="text-sm font-semibold">Tu tienda online, lista en días</span>
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-origen-bosque mb-2 md:mb-6">
-            ¿Por qué vender en Origen?
+            Todo para vender online, sin complicaciones
           </h2>
           {/* Solo visible en desktop */}
           <p className="hidden md:block text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Ofrecemos herramientas integrales y soporte dedicado para hacer crecer
-            tu negocio local de forma sostenible
+            Te damos las herramientas y el acompañamiento para que vender por internet
+            sea tan fácil como atender a tus clientes de siempre.
           </p>
         </div>
 
@@ -110,43 +114,31 @@ export function BenefitsSection() {
           ))}
         </div>
 
-        {/* Móvil: stats compactas */}
-        <div className="md:hidden mt-6 grid grid-cols-2 gap-2 text-center">
-          {[
-            { value: COMMISSION_LABEL, label: 'Comisión por venta', wide: true },
-            { value: '0€', label: 'Cuota fija', wide: false },
-            { value: '24h', label: 'Soporte', wide: false },
-          ].map(({ value, label, wide }) => (
-            <div key={label} className={`bg-origen-crema/60 rounded-xl p-3${wide ? ' col-span-2' : ''}`}>
-              <div className="whitespace-nowrap text-lg font-bold text-origen-hoja">{value}</div>
-              <div className="text-xs text-origen-bosque font-medium mt-0.5">{label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Desktop: resumen estadísticas */}
-        <div className="hidden md:block mt-20 pt-16 border-t border-border">
-          <div className="max-w-4xl mx-auto">
-            <div className="bg-surface-alt rounded-3xl p-10 border border-origen-hoja/30 shadow-origen">
-              <div className="grid grid-cols-3 gap-8 text-center">
-                {[
-                  { value: COMMISSION_LABEL, title: 'Comisión única', sub: 'Solo pagas cuando vendes' },
-                  { value: '0€', title: 'Sin costes fijos', sub: 'No hay cuotas mensuales' },
-                  { value: '24h', title: 'Soporte prioritario', sub: 'Respuesta en menos de 24h' },
-                ].map(({ value, title, sub }) => (
-                  <div key={value}>
-                    <div className="whitespace-nowrap text-2xl lg:text-3xl xl:text-4xl font-bold text-origen-hoja mb-3">{value}</div>
-                    <h4 className="font-bold text-origen-bosque text-base mb-2">{title}</h4>
-                    <p className="text-muted-foreground text-sm">{sub}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-8 pt-8 border-t border-origen-hoja/20 flex items-center justify-center gap-2 text-base text-origen-bosque/80">
-                <CheckCircle className="w-5 h-5 text-origen-hoja" />
-                <span>Sin costes ocultos • Sin permanencia • Cancelación gratuita</span>
-              </div>
-            </div>
-          </div>
+        {/* Tranquilidad + CTA */}
+        <div className="mt-8 md:mt-16 mx-auto max-w-4xl rounded-3xl border border-origen-hoja/30 bg-surface-alt p-6 md:p-10 shadow-origen text-center">
+          <ul className="grid gap-4 md:grid-cols-3 text-left md:text-center mb-6 md:mb-8">
+            {[
+              { icon: BadgeCheck, title: 'Alta gratuita', sub: 'Sin cuotas de entrada ni permanencia' },
+              { icon: Handshake, title: 'Revisión personal', sub: 'Una persona del equipo valida tu perfil en 24-48h' },
+              { icon: Phone, title: 'Soporte cercano', sub: 'Llámanos de lunes a viernes, de 9:00 a 18:00' },
+            ].map(({ icon: Icon, title, sub }) => (
+              <li key={title} className="flex md:flex-col items-start md:items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-origen-pastel text-origen-bosque">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-bold text-origen-bosque text-base">{title}</h3>
+                  <p className="text-muted-foreground text-sm">{sub}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Button size="lg" className="w-full md:w-auto text-white !text-white" onClick={scrollToRegistration}>
+            <span className="flex items-center justify-center gap-2">
+              Quiero abrir mi tienda
+              <ArrowRight className="w-4 h-4 md:w-5 md:h-5" />
+            </span>
+          </Button>
         </div>
       </div>
     </section>
