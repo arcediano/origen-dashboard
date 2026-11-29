@@ -13,6 +13,9 @@ export type ReviewType = 'product' | 'producer';
 export type ReviewStatus = 'pending' | 'approved' | 'rejected' | 'flagged';
 export type ReviewRating = 1 | 2 | 3 | 4 | 5;
 
+/** Orden del listado de reseñas recibidas (el servidor ordena; '' = por defecto, más recientes). */
+export type ReviewSortBy = '' | 'newest' | 'oldest' | 'rating-desc' | 'rating-asc' | 'helpful';
+
 export interface Review {
   id: string;
   type: ReviewType;

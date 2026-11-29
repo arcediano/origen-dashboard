@@ -27,7 +27,7 @@ import { Card, EmptyState, MobileCardList, Pagination, MobilePullRefresh, toast,
 
 // Hooks y API
 import { fetchReviews, addReviewResponse, flagReview, markReviewHelpful } from '@/lib/api/reviews';
-import type { Review, ReviewFilters as ReviewFiltersType } from '@/types/review';
+import type { Review, ReviewFilters as ReviewFiltersType, ReviewSortBy } from '@/types/review';
 
 // ============================================================================
 // ANIMACIONES
@@ -69,6 +69,7 @@ export default function ReviewsPage() {
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [error, setError]                 = useState<string | null>(null);
   const [filters, setFilters]             = useState<ReviewFiltersType>({});
+  const [sortBy, setSortBy]               = useState<ReviewSortBy>('');
   const [currentPage, setCurrentPage]     = useState(1);
   const [totalPages, setTotalPages]       = useState(1);
   const [totalReviews, setTotalReviews]   = useState(0);
@@ -91,7 +92,7 @@ export default function ReviewsPage() {
     }
     loadReviews(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, currentPage]);
+  }, [filters, sortBy, currentPage]);
 
   const loadReviews = async (isInitialLoad = false) => {
     if (isInitialLoad) {
@@ -101,7 +102,7 @@ export default function ReviewsPage() {
     }
     setError(null);
     try {
-      const response = await fetchReviews({ page: currentPage, limit: 10, filters });
+      const response = await fetchReviews({ page: currentPage, limit: 10, filters, sort: sortBy });
       if (response.error) {
         setError(response.error);
       } else if (response.data) {
@@ -162,7 +163,19 @@ export default function ReviewsPage() {
   };
 
   const handleFilterChange = (newFilters: ReviewFiltersType) => {
-    setFilters((prev) => ({ ...prev, ...newFilters }));
+    setFilters((prev) => {
+      const merged = { ...prev, ...newFilters };
+      // Un filtro quitado llega como `undefined`: se elimina la clave para que `hasActiveFilters` sea fiable.
+      (Object.keys(merged) as (keyof ReviewFiltersType)[]).forEach((k) => {
+        if (merged[k] === undefined) delete merged[k];
+      });
+      return merged;
+    });
+    setCurrentPage(1);
+  };
+
+  const handleSortChange = (value: ReviewSortBy) => {
+    setSortBy(value);
     setCurrentPage(1);
   };
 
@@ -214,6 +227,8 @@ export default function ReviewsPage() {
                 filters={filters}
                 onFilterChange={handleFilterChange}
                 onClearFilters={handleClearFilters}
+                sortBy={sortBy}
+                onSortChange={handleSortChange}
                 totalReviews={totalReviews}
               />
 
