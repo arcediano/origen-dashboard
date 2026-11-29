@@ -15,7 +15,7 @@ import { useLogout } from '@/hooks/useLogout';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { mapBlockerToText, splitStatusBlocker } from '@/lib/readiness-blockers';
 import { Avatar, AvatarFallback, Badge, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
-import { AlertTriangle, ChevronRight, Eye, EyeOff, HelpCircle, LogOut, Scale, Settings2, User } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Eye, EyeOff, HelpCircle, Layers, LogOut, Megaphone, Scale, Settings2, User, Zap } from 'lucide-react';
 
 export default function PerfilPage() {
   const { user } = useAuth();
@@ -45,6 +45,28 @@ export default function PerfilPage() {
       description: 'Conversación con compradores y el equipo de Origen',
       href: '/dashboard/disputas',
       icon: Scale,
+    },
+    // Marketing: en escritorio viven en el menú lateral; en móvil la barra inferior no los incluye, así que se llega desde aquí.
+    {
+      id: 'campanas',
+      label: 'Campañas',
+      description: 'Reserva publicidad y consulta su rendimiento',
+      href: '/dashboard/campanas',
+      icon: Megaphone,
+    },
+    {
+      id: 'oferta-flash',
+      label: 'Oferta flash',
+      description: 'Descuentos por tiempo limitado en tus productos',
+      href: '/dashboard/ofertas-flash',
+      icon: Zap,
+    },
+    {
+      id: 'ofertas-cantidad',
+      label: 'Ofertas por cantidad',
+      description: 'Descuentos al comprar varias unidades',
+      href: '/dashboard/ofertas-por-cantidad',
+      icon: Layers,
     },
     {
       id: 'configuraciones',
