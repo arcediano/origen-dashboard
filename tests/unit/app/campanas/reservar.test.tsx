@@ -40,11 +40,11 @@ vi.mock('@/lib/api/ai-assist', () => ({
   getAiAssistQuota: vi.fn().mockResolvedValue({ enabled: true, used: 1, total: 5 }),
 }));
 vi.mock('@/app/dashboard/products/components/ai-onboarding/AddCreditsModal', () => ({ AddCreditsModal: () => null }));
-vi.mock('@/app/dashboard/campanas/reservar/components/ReservationPayment', () => ({
+vi.mock('@/app/dashboard/account/publicidad/reservar/components/ReservationPayment', () => ({
   ReservationPayment: ({ totalCents }: { totalCents: number }) => <div data-testid="payment-step">{totalCents}</div>,
 }));
 
-import ReservarPuntoPage from '@/app/dashboard/campanas/reservar/page';
+import ReservarPuntoPage from '@/app/dashboard/account/publicidad/reservar/page';
 import { addDays, firstBookableDay } from '@/lib/ad-reservation-flow';
 
 const FIRST = firstBookableDay();

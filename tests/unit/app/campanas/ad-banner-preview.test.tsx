@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { AdBannerPreview } from '@/app/dashboard/campanas/reservar/components/AdBannerPreview';
+import { AdBannerPreview } from '@/app/dashboard/account/publicidad/reservar/components/AdBannerPreview';
 
 const base = { imageUrl: 'https://cdn/b.jpg', headline: 'Queso curado', tagline: 'Madurado en cueva', ctaText: 'Descubrir' };
 
