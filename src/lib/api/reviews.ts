@@ -11,7 +11,7 @@
  *   POST /reviews/:id/helpful    — Marcar como útil
  */
 
-import type { Review, ReviewStats, ReviewsResponse, ReviewFilters } from '@/types/review';
+import type { Review, ReviewStats, ReviewsResponse, ReviewFilters, ReviewSortBy } from '@/types/review';
 import type { ApiResponse } from './products';
 import { gatewayClient, GatewayError } from './client';
 
@@ -141,9 +141,10 @@ export async function fetchReviews(params?: {
   page?: number;
   limit?: number;
   filters?: ReviewFilters;
+  sort?: ReviewSortBy;
 }): Promise<ApiResponse<ReviewsResponse>> {
   try {
-    const { page = 1, limit = 10, filters } = params ?? {};
+    const { page = 1, limit = 10, filters, sort } = params ?? {};
 
     const result = await gatewayClient.get<any>('/reviews/mine', {
       params: {
@@ -153,6 +154,7 @@ export async function fetchReviews(params?: {
         rating: filters?.rating,
         search: filters?.search,
         product: filters?.product,
+        sort: sort || undefined,
         verifiedOnly: filters?.verifiedOnly ? 'true' : undefined,
         hasResponse: filters?.hasResponse ? 'true' : undefined,
         hasImages: filters?.hasImages ? 'true' : undefined,
