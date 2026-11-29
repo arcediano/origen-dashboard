@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Euro, Megaphone, PauseCircle, Plus, RefreshCw, Trash2, TrendingUp, Wallet } from 'lucide-react';
 import { Button, DateInput, Input, Label, PageHeader, StatGrid, EmptyState, PageLoader, PageError, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Card, Badge, MobilePullRefresh, CardIconHeader, MobileCardList, SwipeableRow, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
@@ -46,6 +47,7 @@ function formatMoney(value: number): string {
 
 // ─── Create form ──────────────────────────────────────────────────────────────
 
+/** Puntos del modelo CPC (la puja por clic sigue usando estos). Los puntos CPD se reservan en /dashboard/campanas/reservar. */
 const PLACEMENTS = [
   'homepage-strip',
   'catalog-sidebar',
@@ -58,6 +60,15 @@ const PLACEMENT_LABELS: Record<string, string> = {
   'catalog-sidebar': 'Barra lateral de tienda',
   'catalog-inline': 'Dentro de tienda',
   'product-related': 'Productos relacionados',
+  'homepage-promo-banner': 'Banner de la home',
+  'homepage-producers-carousel': 'Carrusel de productores',
+  'catalog-hero-banner': 'Cabecera del catálogo',
+  'category-hero-banner': 'Cabecera de categoría',
+  'producer-profile-hero-banner': 'Cabecera de perfil de productor',
+  'territory-hero-banner': 'Cabecera de zona',
+  'season-hero-banner': 'Cabecera de temporada',
+  'producers-directory-banner': 'Banner del directorio de productores',
+  'app-home-banner': 'Destacado de la app',
 };
 
 interface CreateFormProps {
@@ -67,7 +78,7 @@ interface CreateFormProps {
 
 function CreateCampaignForm({ onCreated, onCancel }: CreateFormProps) {
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState<Partial<CreateCampaignPayload>>({ type: 'CPD' });
+  const [form, setForm] = useState<Partial<CreateCampaignPayload>>({ type: 'CPC' });
 
   const set = (key: keyof CreateCampaignPayload, value: unknown) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -85,29 +96,15 @@ function CreateCampaignForm({ onCreated, onCancel }: CreateFormProps) {
     }
   };
 
-  const isCpd = form.type === 'CPD';
-
   return (
     <Card variant="section" padding="md">
       <CardIconHeader
         icon={<Megaphone className="h-5 w-5 text-hoja-tinta" />}
         title="Nueva campaña"
-        description="Configura tipo, placement y presupuesto de tu campaña."
+        description="Puja por clic: pagas solo cuando alguien entra en tu producto. Para un banner por días, reserva un punto de publicidad."
       />
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label className="mb-1.5 block text-xs font-medium text-text-subtle">Tipo</Label>
-          <Select value={form.type} onValueChange={(v) => set('type', v as CampaignType)}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="CPD">CPD — Coste por día</SelectItem>
-              <SelectItem value="CPC">CPC — Coste por clic</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
         <div>
           <Label className="mb-1.5 block text-xs font-medium text-text-subtle">Placement</Label>
           <Select value={form.placement ?? ''} onValueChange={(v) => set('placement', v)}>
@@ -138,40 +135,6 @@ function CreateCampaignForm({ onCreated, onCancel }: CreateFormProps) {
           />
         </div>
 
-        {isCpd ? (
-          <>
-            <div>
-              <Input
-                type="number"
-                label="Precio/día (€)"
-                min={0}
-                step="0.01"
-                value={form.pricePerDay ?? ''}
-                onChange={(e) => set('pricePerDay', Number(e.target.value))}
-                required
-                leftIcon={<Euro />}
-              />
-            </div>
-            <div>
-              <Label className="mb-1.5 block text-xs font-medium text-text-subtle">Fecha inicio</Label>
-              <DateInput
-                value={form.startsAt ? form.startsAt.slice(0, 10) : ''}
-                onChange={(e) => set('startsAt', e.target.value)}
-                required
-                aria-label="Fecha de inicio de la campaña"
-              />
-            </div>
-            <div>
-              <Label className="mb-1.5 block text-xs font-medium text-text-subtle">Fecha fin</Label>
-              <DateInput
-                value={form.endsAt ? form.endsAt.slice(0, 10) : ''}
-                onChange={(e) => set('endsAt', e.target.value)}
-                required
-                aria-label="Fecha de fin de la campaña"
-              />
-            </div>
-          </>
-        ) : (
           <>
             <div>
               <Input
@@ -198,7 +161,7 @@ function CreateCampaignForm({ onCreated, onCancel }: CreateFormProps) {
               />
             </div>
           </>
-        )}
+
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
           <Button variant="ghost" type="button" onClick={onCancel} className="w-full sm:w-auto">Cancelar</Button>
@@ -242,9 +205,9 @@ function CampaignCard({ campaign, onDeleted, showDeleteButton = true }: Campaign
             {campaign.type} · {PLACEMENT_LABELS[campaign.placement] || campaign.placement}
           </p>
           <h3 className="mt-1 font-semibold text-origen-bosque truncate">
-            {campaign.headline ?? campaign.productSlug}
+            {campaign.headline ?? (campaign.productSlug || 'Perfil de productor')}
           </h3>
-          <p className="text-xs text-text-subtle truncate">{campaign.productSlug}</p>
+          {campaign.productSlug && <p className="text-xs text-text-subtle truncate">{campaign.productSlug}</p>}
         </div>
         <Badge variant={STATUS_BADGE[campaign.status]} size="sm">
           {STATUS_LABEL[campaign.status]}
@@ -296,6 +259,16 @@ function CampaignCard({ campaign, onDeleted, showDeleteButton = true }: Campaign
           </>
         )}
       </div>
+
+      {campaign.type === 'CPD' && campaign.paymentStatus === 'PAID' && campaign.amountPaidCents != null && (
+        <p className="mt-3 text-xs text-text-subtle">Pagado: {formatMoney(campaign.amountPaidCents / 100)} (IVA incl.)</p>
+      )}
+      {campaign.paymentStatus === 'REFUNDED' && (
+        <p className="mt-3 text-xs text-text-subtle">Importe devuelto{campaign.rejectionReason ? `: ${campaign.rejectionReason}` : '.'}</p>
+      )}
+      {campaign.type === 'CPD' && campaign.targetType === 'PRODUCER' && campaign.status === 'PENDING_REVIEW' && (
+        <p className="mt-3 text-xs text-text-subtle">Promociona tu perfil: lo revisa una persona del equipo antes de publicarse.</p>
+      )}
 
       {campaign.status === 'DRAFT' && showDeleteButton && (
         <div className="mt-3 flex gap-2 pt-3 border-t border-border-subtle">
@@ -428,9 +401,15 @@ export default function CampanasPage() {
                 >
                   <RefreshCw className={`h-4 w-4 ${(loading || isTableLoading) ? 'animate-spin' : ''}`} aria-hidden="true" />
                 </Button>
-                <Button variant="primary" size="sm" onClick={() => setShowForm(true)}>
+                <Link href="/dashboard/campanas/reservar">
+                  <Button variant="primary" size="sm">
+                    <Megaphone className="h-4 w-4" />
+                    Reservar punto
+                  </Button>
+                </Link>
+                <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
                   <Plus className="h-4 w-4" />
-                  Nueva campaña
+                  Campaña CPC
                 </Button>
               </div>
             }
@@ -474,7 +453,7 @@ export default function CampanasPage() {
                 title={campaigns.length === 0 ? 'Sin campañas' : 'Sin resultados'}
                 description={
                   campaigns.length === 0
-                    ? 'Crea tu primera campaña para empezar a promocionar tus productos.'
+                    ? 'Reserva un punto de publicidad o crea una campaña por clic para empezar a promocionar tus productos.'
                     : 'No hay campañas que coincidan con la búsqueda o el filtro aplicado.'
                 }
               />

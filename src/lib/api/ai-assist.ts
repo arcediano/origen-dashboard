@@ -216,6 +216,61 @@ export async function adaptPhotoWithAi(file: File): Promise<File> {
   }
 }
 
+/** Formato del punto de publicidad: determina la proporción del banner que prepara la IA. */
+export type AdBannerFormat = 'WIDE' | 'SLIM' | 'CARD';
+
+/**
+ * «Preparar mi banner con IA» (1 crédito, solo si se entrega): a partir de una foto real del productor, FLUX deja un banner
+ * del formato del punto elegido, sin texto. Devuelve la imagen lista para subirla como cualquier otra.
+ */
+export async function buildAdBannerWithAi(
+  file: File,
+  format: AdBannerFormat,
+  subject?: string,
+  mood?: string,
+): Promise<File> {
+  try {
+    const imageBase64 = await fileToDownscaledJpegBase64(file);
+    const res = await gatewayClient.post<{ imageBase64: string; mediaType: 'image/jpeg' }>(
+      '/ai-assist/ad-banner/image',
+      { imageBase64, mediaType: 'image/jpeg', format, ...(subject ? { subject } : {}), ...(mood ? { mood } : {}) },
+      { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
+    );
+    notifyAiCreditsChanged();
+    const bytes = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
+    return new File([bytes], `banner-${format.toLowerCase()}-ia.jpg`, { type: 'image/jpeg' });
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
+export interface AdBannerCopyProposal {
+  headline: string;
+  tagline: string;
+  ctaText: string;
+}
+
+export interface AdBannerCopyInput {
+  targetType: 'PRODUCT' | 'PRODUCER';
+  name: string;
+  description?: string;
+  placementLabel?: string;
+  brief?: string;
+}
+
+/** «Proponer textos con IA» (1 crédito, solo si se entregan): tres opciones de titular, subtítulo y botón. */
+export async function proposeAdBannerCopy(input: AdBannerCopyInput): Promise<AdBannerCopyProposal[]> {
+  try {
+    const res = await gatewayClient.post<{ proposals: AdBannerCopyProposal[] }>('/ai-assist/ad-banner/copy', input, {
+      timeoutMs: PROFILE_REVIEW_TIMEOUT_MS,
+    });
+    notifyAiCreditsChanged();
+    return res.proposals;
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
 /**
  * "Redactar mi perfil con IA" desde cero: a partir de respuestas, texto pegado y fotos de contexto, el asistente propone eslogan, historia, filosofía y bienestar animal. Mismo formato que la revisión
  * (se revisa y acepta campo a campo) y mismo coste; solo se cobra si se entrega algún texto.
