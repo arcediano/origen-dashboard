@@ -78,6 +78,29 @@ export interface CampaignMetricDay {
   spend: number;
 }
 
+/** Rendimiento medido de las campañas del productor en un periodo (`GET /ads/campaigns/seller/report`). */
+export interface CampaignReportRow {
+  id: string;
+  type: CampaignType;
+  status: CampaignStatus;
+  placement: string;
+  headline: string | null;
+  productSlug: string;
+  impressions: number;
+  clicks: number;
+  /** Clics / impresiones (0–1). */
+  ctr: number;
+  /** `true` en campañas anteriores a la medición real: las impresiones son una estimación. */
+  impressionsEstimated: boolean;
+}
+
+export interface CampaignReport {
+  days: number;
+  totals: { impressions: number; clicks: number; ctr: number };
+  series: Array<{ date: string; impressions: number; clicks: number }>;
+  campaigns: CampaignReportRow[];
+}
+
 export interface CampaignMetrics {
   campaignId: string;
   type: CampaignType;
@@ -87,6 +110,7 @@ export interface CampaignMetrics {
     estimatedImpressions: number;
     spend: number;
   };
+  impressionsEstimated?: boolean;
 }
 
 export async function fetchMyCampaigns(
@@ -142,6 +166,18 @@ export async function deleteCampaign(id: string): Promise<ApiResponse<void>> {
     return { status: 204 };
   } catch (err) {
     const message = err instanceof GatewayError ? err.message : 'Error al eliminar campaña';
+    return { error: message, status: err instanceof GatewayError ? err.status : 500 };
+  }
+}
+
+export async function fetchCampaignReport(days = 30): Promise<ApiResponse<CampaignReport>> {
+  try {
+    const result = await gatewayClient.get<{ success: boolean; data: CampaignReport }>(
+      `/ads/campaigns/seller/report?days=${days}`,
+    );
+    return { data: result.data, status: 200 };
+  } catch (err) {
+    const message = err instanceof GatewayError ? err.message : 'Error al cargar el rendimiento';
     return { error: message, status: err instanceof GatewayError ? err.status : 500 };
   }
 }
