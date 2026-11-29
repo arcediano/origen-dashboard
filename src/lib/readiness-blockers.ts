@@ -74,3 +74,50 @@ export function splitStatusBlocker(blockers: string[]): {
     fieldBlockers: blockers.filter((b) => !b.startsWith('STATUS_NOT_ACTIVE:')),
   };
 }
+
+/** Alerta de la home cuando el productor NO es visible para los compradores; null si lo es. */
+export interface VisibilityAlert {
+  id: string;
+  type: 'error' | 'warning';
+  title: string;
+  description: string;
+  dismissible: false;
+  action?: { label: string; href: string };
+}
+
+/**
+ * Convierte el informe de readiness en la alerta de visibilidad de la home. Lista los motivos reales (hasta 3) con el
+ * mismo texto que el menú de usuario y lleva al sitio donde se resuelven: pagos si solo falta Stripe, el perfil
+ * comercial si faltan datos, y ningún enlace si el motivo es la revisión manual del equipo (no depende del productor).
+ */
+export function buildVisibilityAlert(
+  report: { canSubmitProducts: boolean; blockers: string[]; payment?: { status?: string } } | null | undefined,
+): VisibilityAlert | null {
+  if (!report || report.canSubmitProducts) return null;
+
+  const { statusBlocker, fieldBlockers } = splitStatusBlocker(report.blockers);
+  const reasons = (fieldBlockers.length > 0 ? fieldBlockers : statusBlocker ? [statusBlocker] : [])
+    .slice(0, 3)
+    .map((b) => mapBlockerToText(b, report.payment?.status));
+
+  const onlyPayment = fieldBlockers.length > 0 && fieldBlockers.every((b) => b === 'STRIPE_NOT_CONNECTED');
+  const onlyReview = fieldBlockers.length === 0 && !!statusBlocker;
+  const more = fieldBlockers.length > 3 ? ` y ${fieldBlockers.length - 3} más` : '';
+
+  return {
+    id: 'profile-not-visible',
+    type: onlyReview ? 'warning' : 'error',
+    title: 'Tu perfil no es visible para los compradores',
+    description:
+      `Tus productos no aparecen en el marketplace${reasons.length > 0 ? ': ' : '.'}` +
+      (reasons.length > 0 ? `${reasons.join('; ')}${more}.` : ''),
+    dismissible: false,
+    ...(onlyReview
+      ? {}
+      : {
+          action: onlyPayment
+            ? { label: 'Revisar cobros', href: '/dashboard/account/payments' }
+            : { label: 'Completar mi perfil', href: '/dashboard/profile/business' },
+        }),
+  };
+}

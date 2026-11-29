@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapBlockerToText } from '@/lib/readiness-blockers';
+import { buildVisibilityAlert, mapBlockerToText } from '@/lib/readiness-blockers';
 
 describe('mapBlockerToText — documentos', () => {
   it('un CIF pendiente de validación se explica como tal', () => {
@@ -25,5 +25,54 @@ describe('mapBlockerToText — estado de pago de Stripe', () => {
 
   it('el estado de pago no afecta a otros bloqueos', () => {
     expect(mapBlockerToText('MISSING_LOGO', 'PENDING_VERIFICATION')).toBe('Sube el logo de tu negocio');
+  });
+});
+
+describe('buildVisibilityAlert', () => {
+  const base = { canSubmitProducts: false, payment: { status: 'NOT_STARTED' } };
+
+  it('no hay alerta si el perfil es visible o aún no hay informe', () => {
+    expect(buildVisibilityAlert({ ...base, canSubmitProducts: true, blockers: [] })).toBeNull();
+    expect(buildVisibilityAlert(null)).toBeNull();
+    expect(buildVisibilityAlert(undefined)).toBeNull();
+  });
+
+  it('con datos que faltan, avisa de que no es visible, lista los motivos y lleva al perfil comercial', () => {
+    const alert = buildVisibilityAlert({ ...base, blockers: ['MISSING_LOGO', 'MISSING_DELIVERY_OPTION'] });
+    expect(alert).toMatchObject({
+      id: 'profile-not-visible',
+      type: 'error',
+      title: 'Tu perfil no es visible para los compradores',
+      dismissible: false,
+      action: { href: '/dashboard/profile/business' },
+    });
+    expect(alert!.description).toContain('Sube el logo de tu negocio');
+    expect(alert!.description).toContain('Añade al menos un método de envío activo');
+  });
+
+  it('si solo falta Stripe, lleva a los cobros y usa el texto del estado real de la cuenta', () => {
+    const alert = buildVisibilityAlert({
+      canSubmitProducts: false,
+      blockers: ['STRIPE_NOT_CONNECTED'],
+      payment: { status: 'PENDING_VERIFICATION' },
+    });
+    expect(alert!.action).toEqual({ label: 'Revisar cobros', href: '/dashboard/account/payments' });
+    expect(alert!.description).toContain('Stripe está validando tu cuenta de cobro');
+  });
+
+  it('si el motivo es la revisión del equipo, avisa sin enlace (no depende del productor)', () => {
+    const alert = buildVisibilityAlert({ ...base, blockers: ['STATUS_NOT_ACTIVE:PENDING_VERIFICATION'] });
+    expect(alert!.type).toBe('warning');
+    expect(alert!.action).toBeUndefined();
+    expect(alert!.description).toContain('pendiente de revisión por nuestro equipo');
+  });
+
+  it('muestra como mucho 3 motivos e indica cuántos más hay', () => {
+    const alert = buildVisibilityAlert({
+      ...base,
+      blockers: ['MISSING_LOGO', 'MISSING_TAX_ID', 'MISSING_LOCATION', 'MISSING_CATEGORIES', 'MISSING_ENTITY_TYPE'],
+    });
+    expect(alert!.description).toContain('y 2 más');
+    expect(alert!.description).not.toContain('Tipo de entidad requerido');
   });
 });

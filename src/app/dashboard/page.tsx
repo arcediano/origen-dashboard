@@ -22,7 +22,7 @@ import {
   VisitsChart,
 } from '@/components/features/dashboard';
 import type { DashboardAlert } from '@/components/features/dashboard';
-import { CommercialProfileCard } from '@/components/features/dashboard/components/CommercialProfileCard';
+import { buildVisibilityAlert } from '@/lib/readiness-blockers';
 
 // Hooks
 import {
@@ -122,6 +122,11 @@ export default function ProducerDashboard() {
   const alerts = useMemo<DashboardAlert[]>(() => {
     const dashboardAlerts: DashboardAlert[] = [];
 
+    // ── Visibilidad: si el perfil no es visible para los compradores, es lo primero que hay que saber ──
+    // Durante el alta (onboarding sin completar) ya hay un banner propio con el progreso.
+    const visibilityAlert = user?.onboardingCompleted ? buildVisibilityAlert(readiness) : null;
+    if (visibilityAlert) dashboardAlerts.push(visibilityAlert);
+
     // ── Alertas de Stripe (Estado de cuenta de pago) ──────────────────────────────
     if (readiness?.payment) {
       const { status } = readiness.payment;
@@ -183,7 +188,7 @@ export default function ProducerDashboard() {
     }
 
     return dashboardAlerts;
-  }, [pendingOrders, producer, profileCompleteness, readiness, user?.onboardingCompleted]);
+  }, [pendingOrders, readiness, user?.onboardingCompleted]);
 
   if (showPageLoader) {
     return <PageLoader message="Cargando dashboard..." className="animate-fade-in" />;
@@ -217,9 +222,6 @@ export default function ProducerDashboard() {
       {/* Contenido principal */}
       <DashboardShell>
         {alerts.length > 0 && <AlertList alerts={alerts} />}
-
-        {/* Calidad del perfil comercial: qué falta y acceso a «Mejorar con IA» (el banner de onboarding cubre el alta). */}
-        <CommercialProfileCard enabled={!!user?.onboardingCompleted} />
 
         <StatsGrid
           stats={realStats}
