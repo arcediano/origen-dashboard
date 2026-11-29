@@ -139,3 +139,22 @@ export async function fetchMyTerritories(): Promise<ApiResponse<MyTerritory[]>> 
     return fail(err, 'Error al cargar tus zonas');
   }
 }
+
+export interface PlacementAvailability {
+  placement: string;
+  capacity: number;
+  dailyRate: number;
+  /** Primer día contratable (mañana, hora de España). */
+  firstBookableDay: string;
+  days: Array<{ date: string; taken: number; free: number }>;
+}
+
+/** Calendario de un punto: por cada día, cuántas campañas lo ocupan y cuántos huecos quedan. */
+export async function fetchAdAvailability(input: ReservationContext): Promise<ApiResponse<PlacementAvailability>> {
+  try {
+    const r = await gatewayClient.post<{ success: boolean; data: PlacementAvailability }>('/ads/reservations/availability', input);
+    return { data: r.data, status: 200 };
+  } catch (err) {
+    return fail(err, 'No se ha podido cargar el calendario');
+  }
+}

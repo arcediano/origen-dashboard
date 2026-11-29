@@ -15,7 +15,6 @@ import {
   Badge,
   Button,
   Card,
-  DateInput,
   EmptyState,
   Input,
   Label,
@@ -37,18 +36,18 @@ import {
   HEADLINE_MAX,
   SURFACE_LABELS,
   TAGLINE_MAX,
-  addDays,
   bannerIssues,
   firstBookableDay,
   formatDay,
   formatEur,
   isReservable,
-  lastBookableDay,
   targetsOf,
   windowError,
 } from '@/lib/ad-reservation-flow';
 import {
+  fetchAdAvailability,
   fetchAdPlacements,
+  type PlacementAvailability,
   fetchMyTerritories,
   type MyTerritory,
   quoteReservation,
@@ -66,6 +65,7 @@ import { AiAssistError, buildAdBannerWithAi, proposeAdBannerCopy, type AdBannerC
 import { useAiCredits } from '@/hooks/useAiCredits';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 import { AdBannerPreview, type PreviewDevice } from './components/AdBannerPreview';
+import { AvailabilityCalendar } from './components/AvailabilityCalendar';
 import { ReservationPayment } from './components/ReservationPayment';
 
 type Step = 'punto' | 'destino' | 'fechas' | 'banner' | 'pago';
@@ -148,8 +148,12 @@ export default function ReservarPuntoPage() {
   const [territorySlug, setTerritorySlug] = useState('');
 
   // Fechas
-  const [start, setStart] = useState(() => firstBookableDay());
-  const [end, setEnd] = useState(() => addDays(firstBookableDay(), 6));
+  // El tramo se elige en el calendario: empieza vacío (no se asume ninguna semana).
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const [availability, setAvailability] = useState<PlacementAvailability | null>(null);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  const [calendarNotice, setCalendarNotice] = useState<string | null>(null);
   const [quote, setQuote] = useState<ReservationQuote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -222,10 +226,44 @@ export default function ReservarPuntoPage() {
     (!needsTerritory || territorySlug !== '');
 
   const subject = targetType === 'PRODUCT' ? product?.name : producer?.name;
-  const dateError = windowError(start, end);
+  // Cambiar de punto o de contexto cambia los días libres: el tramo elegido deja de ser fiable.
+  useEffect(() => {
+    setStart('');
+    setEnd('');
+    setQuote(null);
+    setCalendarNotice(null);
+  }, [placement?.key, contextCategory, territorySlug]);
+
+  const rangeChosen = start !== '' && end !== '';
+  const dateError = rangeChosen ? windowError(start, end) : null;
+
+  // Calendario del punto: ocupación de los próximos ~6 meses para el contexto elegido (categoría o zona).
+  useEffect(() => {
+    if (step !== 'fechas' || !placement) return;
+    let cancelled = false;
+    setAvailability(null);
+    setAvailabilityError(null);
+    const from = firstBookableDay();
+    const to = new Date(`${from}T00:00:00Z`);
+    to.setUTCDate(to.getUTCDate() + 179);
+    void fetchAdAvailability({
+      placement: placement.key,
+      start: from,
+      end: to.toISOString().slice(0, 10),
+      ...(contextCategory ? { categorySlug: contextCategory } : {}),
+      ...(needsTerritory && territorySlug ? { territorySlug } : {}),
+    }).then((r) => {
+      if (cancelled) return;
+      if (r.error || !r.data) setAvailabilityError(r.error ?? 'No se ha podido cargar el calendario.');
+      else setAvailability(r.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, placement, contextCategory, needsTerritory, territorySlug]);
 
   const runQuote = useCallback(async () => {
-    if (!placement || dateError) return;
+    if (!placement || !rangeChosen || dateError) return;
     setQuoting(true);
     setQuoteError(null);
     const r = await quoteReservation({ placement: placement.key, start, end, ...(contextCategory ? { categorySlug: contextCategory } : {}), ...(needsTerritory && territorySlug ? { territorySlug } : {}) });
@@ -234,7 +272,7 @@ export default function ReservarPuntoPage() {
       setQuote(null);
       setQuoteError(r.error ?? 'No se ha podido calcular la reserva.');
     } else setQuote(r.data);
-  }, [placement, start, end, contextCategory, needsTerritory, territorySlug, dateError]);
+  }, [placement, start, end, rangeChosen, contextCategory, needsTerritory, territorySlug, dateError]);
 
   useEffect(() => {
     if (step !== 'fechas') return;
@@ -464,17 +502,26 @@ export default function ReservarPuntoPage() {
         {/* 3 · Cuándo */}
         {step === 'fechas' && placement && (
           <section className="space-y-4" aria-label="Fechas">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label className="mb-1.5 block text-xs font-medium text-text-subtle">Primer día</Label>
-                <DateInput value={start} min={firstBookableDay()} onChange={(e) => { setStart(e.target.value); if (e.target.value > end) setEnd(e.target.value); }} aria-label="Primer día de la campaña" />
-              </div>
-              <div>
-                <Label className="mb-1.5 block text-xs font-medium text-text-subtle">Último día</Label>
-                <DateInput value={end} min={start} max={start ? lastBookableDay(start) : undefined} onChange={(e) => setEnd(e.target.value)} aria-label="Último día de la campaña" />
-              </div>
-            </div>
-            <p className="text-xs text-text-subtle">Se reserva desde mañana y hasta 60 días seguidos.</p>
+            <p className="text-sm text-text-subtle">
+              Elige el primer y el último día. Se reserva desde mañana y hasta 60 días seguidos; los días en rojo ya están completos en este punto.
+            </p>
+            {availabilityError && <Alert variant="error"><AlertDescription>{availabilityError}</AlertDescription></Alert>}
+            {!availability && !availabilityError && <div className="h-72 animate-pulse rounded-2xl bg-origen-pastel/40" aria-busy="true" />}
+            {availability && (
+              <AvailabilityCalendar
+                days={availability.days}
+                capacity={availability.capacity}
+                firstBookableDay={availability.firstBookableDay}
+                start={start}
+                end={end}
+                onChange={(s2, e2) => { setStart(s2); setEnd(e2); setQuote(null); }}
+                onNotice={setCalendarNotice}
+              />
+            )}
+            {calendarNotice && <Alert variant="warning"><AlertDescription>{calendarNotice}</AlertDescription></Alert>}
+            <p className="text-sm text-origen-oscuro" data-testid="range-summary" aria-live="polite">
+              {rangeChosen ? <>Del <strong>{formatDay(start)}</strong> al <strong>{formatDay(end)}</strong></> : start ? <>Primer día: <strong>{formatDay(start)}</strong>. Elige el último día.</> : 'Todavía no has elegido días.'}
+            </p>
             {dateError && <Alert variant="warning"><AlertDescription>{dateError}</AlertDescription></Alert>}
             {quoteError && <Alert variant="error"><AlertDescription>{quoteError}</AlertDescription></Alert>}
             {quote && !dateError && (
@@ -488,7 +535,7 @@ export default function ReservarPuntoPage() {
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
               <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setStep('destino')}>Atrás</Button>
-              <Button variant="primary" className="w-full sm:w-auto" disabled={!!dateError || quoting || !quote?.available} loading={quoting} onClick={() => setStep('banner')}>Continuar</Button>
+              <Button variant="primary" className="w-full sm:w-auto" disabled={!rangeChosen || !!dateError || quoting || !quote?.available} loading={quoting} onClick={() => setStep('banner')}>Continuar</Button>
             </div>
           </section>
         )}
