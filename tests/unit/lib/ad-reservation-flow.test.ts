@@ -54,10 +54,11 @@ describe('fechas de una reserva', () => {
 });
 
 describe('puntos reservables', () => {
-  it('excluye inactivos, de territorio y los que no admiten nada', () => {
+  it('excluye inactivos y los que no admiten nada; los de zona o categoría sí (piden elegirla)', () => {
     expect(isReservable(placement())).toBe(true);
     expect(isReservable(placement({ isActive: false }))).toBe(false);
-    expect(isReservable(placement({ scope: 'TERRITORY' }))).toBe(false);
+    expect(isReservable(placement({ scope: 'TERRITORY' }))).toBe(true);
+    expect(isReservable(placement({ scope: 'CATEGORY' }))).toBe(true);
     expect(isReservable(placement({ allowsProduct: false, allowsProducer: false }))).toBe(false);
   });
 

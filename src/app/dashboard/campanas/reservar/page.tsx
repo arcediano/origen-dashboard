@@ -49,6 +49,8 @@ import {
 } from '@/lib/ad-reservation-flow';
 import {
   fetchAdPlacements,
+  fetchMyTerritories,
+  type MyTerritory,
   quoteReservation,
   type AdPlacement,
   type AdTargetType,
@@ -142,6 +144,8 @@ export default function ReservarPuntoPage() {
   const [producer, setProducer] = useState<ProducerChoice | null>(null);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [categorySlug, setCategorySlug] = useState('');
+  const [territories, setTerritories] = useState<MyTerritory[] | null>(null);
+  const [territorySlug, setTerritorySlug] = useState('');
 
   // Fechas
   const [start, setStart] = useState(() => firstBookableDay());
@@ -178,12 +182,14 @@ export default function ReservarPuntoPage() {
 
   const loadTargets = useCallback(async () => {
     if (products !== null) return;
-    const [list, profile, cats] = await Promise.all([
+    const [list, profile, cats, zones] = await Promise.all([
       fetchProducts({ status: 'active', limit: 100 }),
       getProducerProfile().catch(() => null),
       fetchCategories().catch(() => [] as CategoryOption[]),
+      fetchMyTerritories(),
     ]);
     setCategories(cats);
+    setTerritories(zones.data ?? []);
     setProducts(
       (list.data?.items ?? []).map((p) => ({
         slug: p.slug,
@@ -202,6 +208,7 @@ export default function ReservarPuntoPage() {
   }, [products]);
 
   const needsCategory = placement?.scope === 'CATEGORY';
+  const needsTerritory = placement?.scope === 'TERRITORY';
   const productCategorySlug = useMemo(
     () => (product ? (categories.find((c) => c.id === product.categoryId)?.slug ?? '') : ''),
     [product, categories],
@@ -211,7 +218,8 @@ export default function ReservarPuntoPage() {
   const destinoReady =
     targetType !== null &&
     (targetType === 'PRODUCT' ? product !== null : producer !== null) &&
-    (!needsCategory || contextCategory !== '');
+    (!needsCategory || contextCategory !== '') &&
+    (!needsTerritory || territorySlug !== '');
 
   const subject = targetType === 'PRODUCT' ? product?.name : producer?.name;
   const dateError = windowError(start, end);
@@ -220,13 +228,13 @@ export default function ReservarPuntoPage() {
     if (!placement || dateError) return;
     setQuoting(true);
     setQuoteError(null);
-    const r = await quoteReservation({ placement: placement.key, start, end, ...(contextCategory ? { categorySlug: contextCategory } : {}) });
+    const r = await quoteReservation({ placement: placement.key, start, end, ...(contextCategory ? { categorySlug: contextCategory } : {}), ...(needsTerritory && territorySlug ? { territorySlug } : {}) });
     setQuoting(false);
     if (r.error || !r.data) {
       setQuote(null);
       setQuoteError(r.error ?? 'No se ha podido calcular la reserva.');
     } else setQuote(r.data);
-  }, [placement, start, end, contextCategory, dateError]);
+  }, [placement, start, end, contextCategory, needsTerritory, territorySlug, dateError]);
 
   useEffect(() => {
     if (step !== 'fechas') return;
@@ -307,6 +315,7 @@ export default function ReservarPuntoPage() {
           targetType,
           ...(targetType === 'PRODUCT' && product ? { productSlug: product.slug } : {}),
           ...(contextCategory ? { categorySlug: contextCategory } : {}),
+          ...(needsTerritory && territorySlug ? { territorySlug } : {}),
           headline: headline.trim(),
           ...(tagline.trim() ? { tagline: tagline.trim() } : {}),
           ctaText: ctaText.trim(),
@@ -425,6 +434,21 @@ export default function ReservarPuntoPage() {
                   <SelectTrigger className="w-full"><SelectValue placeholder="Elige una categoría…" /></SelectTrigger>
                   <SelectContent>{categories.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>)}</SelectContent>
                 </Select>
+              </div>
+            )}
+            {needsTerritory && (
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-text-subtle">Zona donde se verá el banner</Label>
+                {territories === null ? (
+                  <div className="h-10 animate-pulse rounded-lg bg-origen-pastel/40" aria-busy="true" />
+                ) : territories.length === 0 ? (
+                  <Alert variant="warning"><AlertDescription>No produces en ninguna de las zonas promocionadas ahora mismo, así que este punto no está disponible para ti. Solo puedes anunciarte en zonas donde produces.</AlertDescription></Alert>
+                ) : (
+                  <Select value={territorySlug} onValueChange={setTerritorySlug}>
+                    <SelectTrigger className="w-full" data-testid="territory-select"><SelectValue placeholder="Elige una zona…" /></SelectTrigger>
+                    <SelectContent>{territories.map((z) => <SelectItem key={z.slug} value={z.slug}>{z.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                )}
               </div>
             )}
             {needsCategory && targetType === 'PRODUCT' && product && !productCategorySlug && (

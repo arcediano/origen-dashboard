@@ -19,9 +19,9 @@ export const FORMAT_INFO: Record<AdFormat, { label: string; size: string; aspect
 
 export const SURFACE_LABELS = { WEB: 'Web', APP: 'App', BOTH: 'Web y app' } as const;
 
-/** Un punto por territorio necesita elegir una zona: de momento no se reserva desde el panel. */
+/** Un punto se puede reservar si está activo y admite promocionar algo (los de categoría y zona piden además elegirla). */
 export function isReservable(p: AdPlacement): boolean {
-  return p.isActive && p.scope !== 'TERRITORY' && (p.allowsProduct || p.allowsProducer);
+  return p.isActive && (p.allowsProduct || p.allowsProducer);
 }
 
 export function targetsOf(p: AdPlacement): AdTargetType[] {
