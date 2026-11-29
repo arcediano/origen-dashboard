@@ -2,20 +2,17 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Euro, Megaphone, PauseCircle, Plus, RefreshCw, Trash2, TrendingUp, Wallet } from 'lucide-react';
-import { Button, DateInput, Input, Label, PageHeader, StatGrid, EmptyState, PageLoader, PageError, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Card, Badge, MobilePullRefresh, CardIconHeader, MobileCardList, SwipeableRow, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
+import { Megaphone, PauseCircle, RefreshCw, Trash2, TrendingUp, Wallet } from 'lucide-react';
+import { Button, PageHeader, StatGrid, EmptyState, PageLoader, PageError, Card, Badge, MobilePullRefresh, MobileCardList, SwipeableRow, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import type { StatGridItem } from '@arcediano/ux-library';
 import { CampanasFilters } from './components/CampanasFilters';
 import { CampaignPerformance } from './components/CampaignPerformance';
 import {
-  createCampaign,
   deleteCampaign,
   fetchMyCampaigns,
   type Campaign,
   type CampaignStatus,
-  type CampaignType,
-  type CreateCampaignPayload,
 } from '@/lib/api/campaigns';
 
 // ─── Status label ─────────────────────────────────────────────────────────────
@@ -48,14 +45,7 @@ function formatMoney(value: number): string {
 
 // ─── Create form ──────────────────────────────────────────────────────────────
 
-/** Puntos del modelo CPC (la puja por clic sigue usando estos). Los puntos CPD se reservan en /dashboard/campanas/reservar. */
-const PLACEMENTS = [
-  'homepage-strip',
-  'catalog-sidebar',
-  'catalog-inline',
-  'product-related',
-];
-
+/** Nombres de los puntos (CPC antiguos y los 9 puntos CPD, que se reservan en /dashboard/campanas/reservar). */
 const PLACEMENT_LABELS: Record<string, string> = {
   'homepage-strip': 'Franja de inicio',
   'catalog-sidebar': 'Barra lateral de tienda',
@@ -71,109 +61,6 @@ const PLACEMENT_LABELS: Record<string, string> = {
   'producers-directory-banner': 'Banner del directorio de productores',
   'app-home-banner': 'Destacado de la app',
 };
-
-interface CreateFormProps {
-  onCreated: () => void;
-  onCancel: () => void;
-}
-
-function CreateCampaignForm({ onCreated, onCancel }: CreateFormProps) {
-  const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState<Partial<CreateCampaignPayload>>({ type: 'CPC' });
-
-  const set = (key: keyof CreateCampaignPayload, value: unknown) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    const result = await createCampaign(form as CreateCampaignPayload);
-    setSubmitting(false);
-    if (result.error) {
-      toast({ title: 'Error al crear la campaña', description: result.error, variant: 'error' });
-    } else {
-      onCreated();
-    }
-  };
-
-  return (
-    <Card variant="section" padding="md">
-      <CardIconHeader
-        icon={<Megaphone className="h-5 w-5 text-hoja-tinta" />}
-        title="Nueva campaña"
-        description="Puja por clic: pagas solo cuando alguien entra en tu producto. Para un banner por días, reserva un punto de publicidad."
-      />
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label className="mb-1.5 block text-xs font-medium text-text-subtle">Placement</Label>
-          <Select value={form.placement ?? ''} onValueChange={(v) => set('placement', v)}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Seleccionar..." />
-            </SelectTrigger>
-            <SelectContent>
-              {PLACEMENTS.map((p) => <SelectItem key={p} value={p}>{PLACEMENT_LABELS[p]}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Input
-            label="Slug del producto"
-            value={form.productSlug ?? ''}
-            onChange={(e) => set('productSlug', e.target.value)}
-            required
-            placeholder="mi-producto-artesano"
-          />
-        </div>
-        <div>
-          <Input
-            label="Titular (opcional)"
-            value={form.headline ?? ''}
-            onChange={(e) => set('headline', e.target.value)}
-            maxLength={80}
-            placeholder="El mejor queso curado"
-          />
-        </div>
-
-          <>
-            <div>
-              <Input
-                type="number"
-                label="Puja CPC (€)"
-                min={0.01}
-                step="0.01"
-                value={form.cpcBid ?? ''}
-                onChange={(e) => set('cpcBid', Number(e.target.value))}
-                required
-                leftIcon={<Euro />}
-              />
-            </div>
-            <div>
-              <Input
-                type="number"
-                label="Presupuesto diario (€)"
-                min={1}
-                step="0.01"
-                value={form.dailyBudget ?? ''}
-                onChange={(e) => set('dailyBudget', Number(e.target.value))}
-                required
-                leftIcon={<Euro />}
-              />
-            </div>
-          </>
-
-        </div>
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
-          <Button variant="ghost" type="button" onClick={onCancel} className="w-full sm:w-auto">Cancelar</Button>
-          <Button variant="primary" type="submit" disabled={submitting} className="w-full sm:w-auto">
-            {submitting ? 'Enviando...' : 'Enviar a revisión'}
-          </Button>
-        </div>
-      </form>
-    </Card>
-  );
-}
 
 // ─── Campaign card ────────────────────────────────────────────────────────────
 
@@ -290,7 +177,6 @@ export default function CampanasPage() {
   const [loading, setLoading] = useState(true);
   const [isTableLoading, setIsTableLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState<CampaignStatus | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const isFirstLoad = React.useRef(true);
@@ -408,10 +294,6 @@ export default function CampanasPage() {
                     Reservar punto
                   </Button>
                 </Link>
-                <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
-                  <Plus className="h-4 w-4" />
-                  Campaña CPC
-                </Button>
               </div>
             }
           />
@@ -421,17 +303,6 @@ export default function CampanasPage() {
 
           {/* Rendimiento medido: impresiones, clics y CTR reales */}
           <CampaignPerformance placementLabels={PLACEMENT_LABELS} />
-
-          {/* Form */}
-          {showForm && (
-            <CreateCampaignForm
-              onCreated={() => {
-                setShowForm(false);
-                void loadCampaigns();
-              }}
-              onCancel={() => setShowForm(false)}
-            />
-          )}
 
           {/* Filtros */}
           <CampanasFilters
@@ -457,7 +328,7 @@ export default function CampanasPage() {
                 title={campaigns.length === 0 ? 'Sin campañas' : 'Sin resultados'}
                 description={
                   campaigns.length === 0
-                    ? 'Reserva un punto de publicidad o crea una campaña por clic para empezar a promocionar tus productos.'
+                    ? 'Reserva un punto de publicidad para empezar a promocionar tus productos.'
                     : 'No hay campañas que coincidan con la búsqueda o el filtro aplicado.'
                 }
               />

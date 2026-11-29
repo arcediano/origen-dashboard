@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({
   placements: vi.fn(),
   territories: vi.fn(),
   quote: vi.fn(),
+  availability: vi.fn(),
   products: vi.fn(),
   categories: vi.fn(),
   profile: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock('@/lib/api/ad-reservations', () => ({
   fetchAdPlacements: api.placements,
   fetchMyTerritories: api.territories,
   quoteReservation: api.quote,
+  fetchAdAvailability: api.availability,
   createReservation: vi.fn(),
   confirmReservation: vi.fn(),
 }));
@@ -43,6 +45,17 @@ vi.mock('@/app/dashboard/campanas/reservar/components/ReservationPayment', () =>
 }));
 
 import ReservarPuntoPage from '@/app/dashboard/campanas/reservar/page';
+import { addDays, firstBookableDay } from '@/lib/ad-reservation-flow';
+
+const FIRST = firstBookableDay();
+/** 30 días desde mañana; el cuarto está completo. */
+const availabilityData = (fullAt = 3) => ({
+  placement: 'catalog-hero-banner',
+  capacity: 1,
+  dailyRate: 15,
+  firstBookableDay: FIRST,
+  days: Array.from({ length: 30 }, (_, i) => ({ date: addDays(FIRST, i), taken: i === fullAt ? 1 : 0, free: i === fullAt ? 0 : 1 })),
+});
 
 const placement = (over: Record<string, unknown> = {}) => ({
   key: 'catalog-hero-banner',
@@ -71,8 +84,29 @@ describe('Reservar un punto de publicidad', () => {
     api.categories.mockResolvedValue([{ id: 'c1', name: 'Quesos', slug: 'quesos' }]);
     api.profile.mockResolvedValue({ data: { story: { businessName: 'Quesería Peña', tagline: 'Desde 1920' }, fiscal: null } });
     api.territories.mockResolvedValue({ status: 200, data: [{ slug: 'val-daran', name: "Val d'Aran" }] });
-    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 7, dailyRate: 15, totalCents: 10500, capacity: 1, fullDays: [], available: true } });
+    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4500, capacity: 1, fullDays: [], available: true } });
+    api.availability.mockResolvedValue({ status: 200, data: availabilityData() });
   });
+
+  /** Pulsa un día navegando de mes como haría un usuario (el calendario abre en el mes del primer día contratable). */
+  const pick = async (date: string) => {
+    for (let i = 0; i < 8 && !screen.queryByTestId(`day-${date}`); i += 1) {
+      await userEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }));
+    }
+    for (let i = 0; i < 8 && !screen.queryByTestId(`day-${date}`); i += 1) {
+      await userEvent.click(screen.getByRole('button', { name: 'Mes anterior' }));
+    }
+    await userEvent.click(screen.getByTestId(`day-${date}`));
+  };
+
+  const goToDates = async () => {
+    render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(await screen.findByTestId('target-producer'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    return screen.findByTestId('availability-calendar');
+  };
 
   it('ofrece los puntos activos y reservables, también el de zona, y no los apagados', async () => {
     render(<ReservarPuntoPage />);
@@ -82,31 +116,53 @@ describe('Reservar un punto de publicidad', () => {
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
-  it('recorre punto → destino → fechas con el presupuesto calculado por el servidor', async () => {
-    render(<ReservarPuntoPage />);
-    await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
-    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-
-    // Admite producto y perfil: hay que elegir uno antes de seguir.
-    expect(await screen.findByTestId('target-producer')).toBeInTheDocument();
+  it('recorre punto → destino → calendario y calcula el presupuesto al elegir un tramo de días', async () => {
+    await goToDates();
+    expect(api.availability).toHaveBeenCalledWith(expect.objectContaining({ placement: 'catalog-hero-banner', start: FIRST }));
+    // Sin días elegidos no se puede seguir ni se ha pedido presupuesto.
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
-    await userEvent.click(screen.getByTestId('target-producer'));
-    expect(await screen.findByText('Quesería Peña')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByTestId('range-summary')).toHaveTextContent('Todavía no has elegido días');
+    expect(api.quote).not.toHaveBeenCalled();
 
-    expect(await screen.findByTestId('quote')).toHaveTextContent('105,00');
-    expect(api.quote).toHaveBeenCalledWith(expect.objectContaining({ placement: 'catalog-hero-banner' }));
+    await pick(FIRST);
+    expect(screen.getByTestId('range-summary')).toHaveTextContent('Elige el último día');
+    await pick(addDays(FIRST, 2));
+    expect(await screen.findByTestId('quote')).toHaveTextContent('45,00');
+    expect(api.quote).toHaveBeenCalledWith(expect.objectContaining({ placement: 'catalog-hero-banner', start: FIRST, end: addDays(FIRST, 2) }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
   });
 
-  it('con días ocupados avisa y no deja continuar', async () => {
-    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4500, capacity: 1, fullDays: ['2099-01-02'], available: false } });
+  it('los días completos no se pueden pulsar y un tramo no cruza días ocupados', async () => {
+    await goToDates();
+    for (let i = 0; i < 8 && !screen.queryByTestId(`day-${addDays(FIRST, 3)}`); i += 1) await userEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }));
+    const full = screen.getByTestId(`day-${addDays(FIRST, 3)}`);
+    expect(full).toBeDisabled();
+    expect(full).toHaveAttribute('data-state', 'full');
+    await pick(FIRST);
+    await pick(addDays(FIRST, 5));
+    expect(await screen.findByText(/ocupados entre esas fechas/)).toBeInTheDocument();
+    expect(api.quote).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+  });
+
+  it('si el servidor dice que el tramo ya no está libre, avisa y no deja continuar', async () => {
+    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4500, capacity: 1, fullDays: [addDays(FIRST, 1)], available: false } });
+    await goToDates();
+    await pick(FIRST);
+    await pick(addDays(FIRST, 2));
+    expect(await screen.findByText(/ya están ocupados/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled());
+  });
+
+  it('un error al cargar el calendario se muestra y no deja continuar', async () => {
+    api.availability.mockResolvedValue({ status: 500, error: 'Calendario no disponible' });
     render(<ReservarPuntoPage />);
     await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await userEvent.click(await screen.findByTestId('target-producer'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText(/ya están ocupados/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled());
+    expect(await screen.findByText('Calendario no disponible')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
   it('un punto de zona pide elegir zona (de las que produce) antes de seguir', async () => {
