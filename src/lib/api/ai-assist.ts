@@ -207,8 +207,7 @@ export async function adaptPhotoWithAi(file: File): Promise<File> {
 }
 
 /**
- * "Redactar mi perfil con IA" desde cero: a partir de respuestas, texto pegado, páginas web públicas y fotos de
- * contexto, el asistente propone eslogan, historia, filosofía y bienestar animal. Mismo formato que la revisión
+ * "Redactar mi perfil con IA" desde cero: a partir de respuestas, texto pegado y fotos de contexto, el asistente propone eslogan, historia, filosofía y bienestar animal. Mismo formato que la revisión
  * (se revisa y acepta campo a campo) y mismo coste; solo se cobra si se entrega algún texto.
  */
 export async function draftProfile(input: ProfileDraftInput): Promise<ProfileReviewResult> {
