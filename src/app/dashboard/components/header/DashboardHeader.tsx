@@ -5,6 +5,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { NotificationBell } from './NotificationBell';
+import { AiCreditsChip } from './AiCreditsChip';
 import { UserMenu } from './UserMenu';
 import { DashboardBreadcrumb } from './DashboardBreadcrumb';
 import { getDashboardPageTitle } from '@/constants/sidebar';
@@ -81,6 +82,7 @@ export function DashboardHeader({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <AiCreditsChip />
             <NotificationBell />
             <UserMenu
               userName={resolvedName}

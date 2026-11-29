@@ -120,3 +120,13 @@ export const PROFILE_DRAFT_QUESTIONS: {
 ];
 
 export const PROFILE_DRAFT_MAX_PHOTOS = 3;
+
+/** Ajustes rápidos de tono/longitud de un texto ya propuesto (no consumen créditos). */
+export type RefineInstruction = 'SHORTER' | 'WARMER' | 'PROFESSIONAL' | 'SIMPLER';
+
+export const REFINE_OPTIONS: { value: RefineInstruction; label: string }[] = [
+  { value: 'SHORTER', label: 'Más corto' },
+  { value: 'WARMER', label: 'Más cercano' },
+  { value: 'PROFESSIONAL', label: 'Más profesional' },
+  { value: 'SIMPLER', label: 'Más sencillo' },
+];
