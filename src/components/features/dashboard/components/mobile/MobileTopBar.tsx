@@ -18,6 +18,7 @@ import { getDashboardPageTitle, isRootMobileTab } from '@/constants/sidebar';
 import { fetchUnreadNotifications, markAllNotificationsAsRead, markNotificationAsRead, getUnreadCount } from '@/lib/api/notifications';
 import { NotificationItem } from '@/app/dashboard/components/header/NotificationItem';
 import type { Notification } from '@/types/notification';
+import { AiCreditsChip } from '@/app/dashboard/components/header/AiCreditsChip';
 
 export function MobileTopBar() {
   const pathname = usePathname();
@@ -197,6 +198,7 @@ export function MobileTopBar() {
       }
       trailing={
         <div className="flex items-center gap-1.5">
+          <AiCreditsChip />
           <motion.button
             whileTap={{ scale: 0.82 }}
             onClick={() => { void openNotifications(); }}

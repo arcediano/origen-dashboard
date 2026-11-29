@@ -21,6 +21,7 @@ import { type ProductImage } from '@/types/product';
 import { AiAssistError, adaptPhotoWithAi, getAiAssistQuota } from '@/lib/api/ai-assist';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
 import { AddCreditsModal } from './ai-onboarding/AddCreditsModal';
+import { AiProgressSteps, useStageProgress } from './ai-onboarding/AiProgressSteps';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 // ============================================================================
@@ -80,6 +81,9 @@ export function ImageUploader({
   const [quota, setQuota] = useState<AiAssistQuota | null>(null);
   const [showCredits, setShowCredits] = useState(false);
   const [adaptedNotice, setAdaptedNotice] = useState<string | null>(null);
+
+  const adaptStages = ['Preparando tu foto', 'Dejándola cuadrada y con fondo blanco', 'Comprobando que sigue siendo tu producto'];
+  const adaptStage = useStageProgress(adaptStages.length, 8000, adapting);
 
   const refreshQuota = useCallback(() => {
     getAiAssistQuota()
@@ -316,10 +320,14 @@ export function ImageUploader({
                   )}
                   {adapting ? 'Adaptando…' : 'Adaptar con IA (' + creditsLabel(AI_CREDIT_COST.PHOTO) + ')'}
                 </button>
+                {adapting ? (
+                  <AiProgressSteps stages={adaptStages} current={adaptStage} className="sm:max-w-xs" />
+                ) : (
                 <span className="text-sm text-text-subtle">
                   La dejamos cuadrada, a buena resolución y con fondo blanco. Solo se cobra si la foto sale bien
                   {remainingCredits !== null ? ` · te ${remainingCredits === 1 ? 'queda' : 'quedan'} ${creditsLabel(remainingCredits)}` : ''}.
                 </span>
+                )}
               </div>
             )}
           </AlertDescription>

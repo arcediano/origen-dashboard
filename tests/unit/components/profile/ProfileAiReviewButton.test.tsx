@@ -1,16 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const { quotaMock, reviewMock, draftMock } = vi.hoisted(() => ({
+const { quotaMock, reviewMock, draftMock, refineMock } = vi.hoisted(() => ({
   quotaMock: vi.fn(),
   reviewMock: vi.fn(),
   draftMock: vi.fn(),
+  refineMock: vi.fn(),
 }));
 
 vi.mock('@/lib/api/ai-assist', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api/ai-assist')>();
-  return { ...actual, getAiAssistQuota: quotaMock, reviewProfile: reviewMock, draftProfile: draftMock };
+  return { ...actual, getAiAssistQuota: quotaMock, reviewProfile: reviewMock, draftProfile: draftMock, refineProfileText: refineMock };
 });
 
 // AddCreditsModal arrastra Stripe (loadStripe, Elements...) -- se stubea: ya
@@ -121,6 +122,82 @@ describe('ProfileAiReviewButton', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Redactar mi perfil con IA' }));
       await waitFor(() => expect(screen.getByTestId('add-credits-modal')).toBeInTheDocument());
       expect(screen.queryByText('Redacta tu perfil con IA')).toBeNull();
+    });
+  });
+
+  describe('ajustar y previsualizar las propuestas', () => {
+    const suggestions = [
+      { field: 'tagline', current: 'Miel', suggested: 'Miel artesana de nuestras colmenas de siempre', reason: 'más concreto' },
+      { field: 'description', current: 'Hacemos miel.', suggested: 'Hacemos miel desde 1998 en la sierra.', reason: 'más clara' },
+    ];
+
+    async function openReview(extra: Record<string, unknown> = {}) {
+      reviewMock.mockResolvedValue({ suggestions, photoSuggestions: [] });
+      const onApply = vi.fn();
+      render(
+        <ProfileAiReviewButton
+          fields={{ tagline: 'Miel', description: 'Hacemos miel.' }}
+          onApply={onApply}
+          businessName="Miel de la Sierra"
+          {...extra}
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
+      await userEvent.click(await screen.findByRole('button', { name: /Gastar 2 créditos y revisar/ }));
+      await screen.findByText('Sugerencias del asistente');
+      return onApply;
+    }
+
+    it('cada propuesta se puede ajustar gratis (más corto, cercano, profesional, sencillo) y deshacer', async () => {
+      refineMock.mockResolvedValue('Miel de nuestras colmenas');
+      await openReview();
+      const chips = within(screen.getByTestId('refine-tagline'));
+      expect(chips.getAllByRole('button').map((b) => b.textContent)).toEqual([
+        'Más corto',
+        'Más cercano',
+        'Más profesional',
+        'Más sencillo',
+      ]);
+
+      await userEvent.click(chips.getByRole('button', { name: 'Más corto' }));
+      await waitFor(() =>
+        expect(refineMock).toHaveBeenCalledWith('tagline', 'Miel artesana de nuestras colmenas de siempre', 'SHORTER'),
+      );
+      expect(await screen.findByText(/Miel de nuestras colmenas/)).toBeInTheDocument();
+      // Ajustar no gasta créditos: no se vuelve a llamar a la revisión
+      expect(reviewMock).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(chips.getByRole('button', { name: 'Deshacer' }));
+      expect(await screen.findByText(/Miel artesana de nuestras colmenas de siempre/)).toBeInTheDocument();
+    });
+
+    it('aplica al formulario el texto ya ajustado, no el original', async () => {
+      refineMock.mockResolvedValue('Miel de nuestras colmenas');
+      const onApply = await openReview();
+      await userEvent.click(within(screen.getByTestId('refine-tagline')).getByRole('button', { name: 'Más corto' }));
+      await screen.findByText(/Miel de nuestras colmenas/);
+      await userEvent.click(screen.getAllByRole('button', { name: /Aceptar/ })[0]);
+      expect(onApply).toHaveBeenCalledWith('tagline', 'Miel de nuestras colmenas');
+    });
+
+    it('si el ajuste falla, lo dice y deja la propuesta como estaba', async () => {
+      refineMock.mockRejectedValue(new Error('x'));
+      await openReview();
+      await userEvent.click(within(screen.getByTestId('refine-tagline')).getByRole('button', { name: 'Más cercano' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido ajustar el texto');
+      expect(screen.getByText(/Miel artesana de nuestras colmenas de siempre/)).toBeInTheDocument();
+    });
+
+    it('la vista previa muestra el negocio y los textos propuestos tal como los vería el comprador', async () => {
+      await openReview();
+      expect(screen.queryByTestId('profile-buyer-preview')).toBeNull();
+      await userEvent.click(screen.getByTestId('toggle-buyer-preview'));
+      const preview = screen.getByTestId('profile-buyer-preview');
+      expect(preview).toHaveTextContent('Miel de la Sierra');
+      expect(preview).toHaveTextContent('Miel artesana de nuestras colmenas de siempre');
+      expect(preview).toHaveTextContent('Hacemos miel desde 1998 en la sierra.');
+      await userEvent.click(screen.getByTestId('toggle-buyer-preview'));
+      expect(screen.queryByTestId('profile-buyer-preview')).toBeNull();
     });
   });
 

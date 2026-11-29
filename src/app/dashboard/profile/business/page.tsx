@@ -969,6 +969,7 @@ export default function BusinessInfoPage() {
           <div className="mb-6">
             <ProfileAiReviewButton
               variant="banner"
+              businessName={form.businessName}
               fields={{
                 tagline: form.tagline,
                 description: form.description,

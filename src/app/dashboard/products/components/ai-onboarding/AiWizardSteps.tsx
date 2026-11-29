@@ -32,6 +32,7 @@ import {
 } from '@/lib/ai-assist/assisted-product';
 import { NET_CONTENT_UNIT_LABELS } from '@/types/product';
 import { NetContentField } from '../steps/NetContentField';
+import { VoiceInputButton, appendDictation } from '@/components/shared/VoiceInputButton';
 import { AiPhotoField } from './AiPhotoField';
 import type { PhotoKey, PickedPhoto } from './useAssistedProductForm';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
@@ -103,6 +104,10 @@ function TextAnswer({
           'resize-y bg-white text-sm leading-6',
           large ? 'min-h-[200px] lg:min-h-[260px]' : 'min-h-[120px]',
         )}
+      />
+      <VoiceInputButton
+        label={`Dictar: ${label}`}
+        onText={(chunk) => onChange(appendDictation(value, chunk).slice(0, MAX_ANSWER_LENGTH))}
       />
       <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-text-subtle">
         <p className="min-w-0 flex-1">

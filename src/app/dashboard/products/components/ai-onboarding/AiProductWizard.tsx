@@ -19,6 +19,7 @@ import { ChevronLeft, ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Card, Progress } from '@arcediano/ux-library';
 import { resizeLabelImage } from '@/lib/ai-assist/resize-label-image';
 import { AiAssistError, createAssistedProduct, getAssistedProductStatus } from '@/lib/api/ai-assist';
+import { AiProgressSteps } from './AiProgressSteps';
 import {
   QUESTION_STEP_IDS,
   WIZARD_STEP_IDS,
@@ -239,11 +240,15 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
           <h2 className="text-lg font-semibold text-origen-bosque">
             {isRedirecting ? 'Preparando tu ficha…' : recovering ? 'Comprobando que tu producto se haya creado' : 'Origen Assist está creando tu producto'}
           </h2>
-          <p role="status" aria-live="polite" className="text-sm text-text-subtle">
-            {isRedirecting ? 'Te llevamos a revisarla.' : recovering ? 'Se ha cortado la conexión, pero tu producto puede estar ya creado. No cierres esta página.' : PROGRESS_MESSAGES[messageIndex]}
-          </p>
+          {isRedirecting || recovering ? (
+            <p role="status" aria-live="polite" className="text-sm text-text-subtle">
+              {isRedirecting ? 'Te llevamos a revisarla.' : 'Se ha cortado la conexión, pero tu producto puede estar ya creado. No cierres esta página.'}
+            </p>
+          ) : (
+            <AiProgressSteps stages={PROGRESS_MESSAGES} current={messageIndex} className="mx-auto max-w-xs" />
+          )}
           {!isRedirecting && (
-            <p className="text-xs text-text-subtle">Puede tardar hasta un minuto y medio. No cierres esta página.</p>
+            <p className="text-sm text-text-subtle">Puede tardar hasta un minuto y medio. No cierres esta página.</p>
           )}
         </Card>
       </div>
