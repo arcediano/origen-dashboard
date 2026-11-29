@@ -33,6 +33,12 @@ export interface Campaign {
   pricePerDay: number | null;
   producerCode: string | null;
   categorySlug: string | null;
+  /** Reservas CPD: a quién promociona, pago, banner y motivo si se rechazó. */
+  targetType?: 'PRODUCT' | 'PRODUCER';
+  paymentStatus?: 'UNPAID' | 'PAID' | 'REFUNDED';
+  amountPaidCents?: number | null;
+  imageUrl?: string | null;
+  rejectionReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
