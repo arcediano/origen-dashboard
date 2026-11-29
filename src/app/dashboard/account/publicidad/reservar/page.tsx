@@ -32,6 +32,10 @@ import { cn } from '@/lib/utils';
 import {
   CTA_MAX,
   FORMAT_INFO,
+  PACK_DAYS,
+  PACK_DISCOUNT_PERCENT,
+  type PackDays,
+  packTotalCents,
   HEADLINE_MAX,
   SURFACE_LABELS,
   TAGLINE_MAX,
@@ -42,6 +46,7 @@ import {
   isReservable,
   targetsOf,
   windowError,
+  addDays,
 } from '@/lib/ad-reservation-flow';
 import {
   fetchAdAvailability,
@@ -64,6 +69,7 @@ import { AiAssistError, generateAdBanner, type AdBannerCopyProposal } from '@/li
 import { useAiCredits } from '@/hooks/useAiCredits';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 import { AdBannerPreview, type PreviewDevice } from './components/AdBannerPreview';
+import { packSelection, toDayMap } from '@/lib/ad-calendar';
 import { AvailabilityCalendar } from './components/AvailabilityCalendar';
 import { ReservationPayment } from './components/ReservationPayment';
 
@@ -170,6 +176,7 @@ export default function ReservarPuntoPage() {
   // El tramo se elige en el calendario: empieza vacío (no se asume ninguna semana).
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const [packDays, setPackDays] = useState<PackDays>(3);
   const [availability, setAvailability] = useState<PlacementAvailability | null>(null);
   const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [calendarNotice, setCalendarNotice] = useState<string | null>(null);
@@ -306,6 +313,18 @@ export default function ReservarPuntoPage() {
     if (step !== 'fechas') return;
     void runQuote();
   }, [step, runQuote]);
+
+  // Cambiar de pack recoloca el mismo día de inicio; si ya no cabe, se vacía la selección.
+  const choosePack = (d: PackDays) => {
+    setPackDays(d);
+    setQuote(null);
+    if (!start) return;
+    const lastDay = availability?.days.length ? availability.days[availability.days.length - 1].date : addDays(start, d);
+    const map = toDayMap(availability?.days ?? []);
+    const r = packSelection({ start, end }, start, d, map, availability?.firstBookableDay ?? start, lastDay);
+    setCalendarNotice(r.notice ?? null);
+    if (r.notice) { setStart(''); setEnd(''); } else { setStart(r.start); setEnd(r.end); }
+  };
 
   const issues = bannerIssues({ headline, tagline, ctaText, imageUrl });
 
@@ -535,8 +554,33 @@ export default function ReservarPuntoPage() {
         {/* 3 · Cuándo */}
         {step === 'fechas' && placement && (
           <section className="space-y-4" aria-label="Fechas">
+            <div role="radiogroup" aria-label="Duración" className="grid grid-cols-3 gap-2" data-testid="packs">
+              {PACK_DAYS.map((d) => {
+                const total = packTotalCents(placement.dailyRate, d);
+                const off = PACK_DISCOUNT_PERCENT[d];
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    role="radio"
+                    aria-checked={packDays === d}
+                    data-testid={`pack-${d}`}
+                    onClick={() => choosePack(d)}
+                    className={cn(
+                      'rounded-xl border-2 p-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
+                      packDays === d ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60',
+                    )}
+                  >
+                    <span className="block text-base font-semibold text-origen-bosque">{d} {d === 1 ? 'día' : 'días'}</span>
+                    <span className="block text-sm text-origen-oscuro">{formatEur(total)}</span>
+                    <span className="block text-[11px] text-text-subtle">{formatEur(Math.round(total / d))}/día</span>
+                    {off > 0 && <Badge variant="success" size="sm" className="mt-1">-{off} %</Badge>}
+                  </button>
+                );
+              })}
+            </div>
             <p className="text-sm text-text-subtle">
-              Elige el primer y el último día. Se reserva desde mañana y hasta 60 días seguidos; los días en rojo ya están completos en este punto.
+              Elige el primer día: tu publicidad ocupa {packDays} {packDays === 1 ? 'día' : 'días seguidos'} desde ahí. Cuantos más días, mejor precio por día. Se reserva desde mañana; los días en rojo ya están completos en este punto. Precios con IVA incluido.
             </p>
             {availabilityError && <Alert variant="error"><AlertDescription>{availabilityError}</AlertDescription></Alert>}
             {!availability && !availabilityError && <div className="h-72 animate-pulse rounded-2xl bg-origen-pastel/40" aria-busy="true" />}
@@ -547,19 +591,20 @@ export default function ReservarPuntoPage() {
                 firstBookableDay={availability.firstBookableDay}
                 start={start}
                 end={end}
+                packDays={packDays}
                 onChange={(s2, e2) => { setStart(s2); setEnd(e2); setQuote(null); }}
                 onNotice={setCalendarNotice}
               />
             )}
             {calendarNotice && <Alert variant="warning"><AlertDescription>{calendarNotice}</AlertDescription></Alert>}
             <p className="text-sm text-origen-oscuro" data-testid="range-summary" aria-live="polite">
-              {rangeChosen ? <>Del <strong>{formatDay(start)}</strong> al <strong>{formatDay(end)}</strong></> : start ? <>Primer día: <strong>{formatDay(start)}</strong>. Elige el último día.</> : 'Todavía no has elegido días.'}
+              {rangeChosen ? (start === end ? <>El <strong>{formatDay(start)}</strong></> : <>Del <strong>{formatDay(start)}</strong> al <strong>{formatDay(end)}</strong></>) : 'Todavía no has elegido el día de inicio.'}
             </p>
             {dateError && <Alert variant="warning"><AlertDescription>{dateError}</AlertDescription></Alert>}
             {quoteError && <Alert variant="error"><AlertDescription>{quoteError}</AlertDescription></Alert>}
             {quote && !dateError && (
               <Card padding="md" data-testid="quote">
-                <p className="text-sm text-text-subtle">{quote.days} {quote.days === 1 ? 'día' : 'días'} × {formatEur(Math.round(quote.dailyRate * 100))}</p>
+                <p className="text-sm text-text-subtle">{quote.days} {quote.days === 1 ? 'día' : 'días'} × {formatEur(Math.round(quote.dailyRate * 100))}{quote.discountPercent > 0 && <> · <strong className="text-hoja-tinta">-{quote.discountPercent} % por el pack</strong></>}</p>
                 <p className="text-2xl font-semibold text-origen-bosque">{formatEur(quote.totalCents)} <span className="text-sm font-normal text-text-subtle">IVA incluido</span></p>
                 {!quote.available && (
                   <Alert variant="error" className="mt-3"><AlertDescription>Estos días ya están ocupados en este punto: {quote.fullDays.slice(0, 6).map(formatDay).join(', ')}{quote.fullDays.length > 6 ? '…' : ''}. Prueba con otras fechas.</AlertDescription></Alert>

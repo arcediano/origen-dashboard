@@ -1,12 +1,20 @@
 /**
  * @file ad-reservation-flow.ts
  * @description Reglas puras del asistente «Reservar un punto de publicidad»: formatos, fechas (día de Madrid, desde mañana,
- * máx. 60 días), validación del banner y qué puntos puede reservar un productor. Sin React ni red, para poder probarlas.
+ * packs de 1, 3 o 5 días seguidos con descuento), validación del banner y qué puntos puede reservar un productor. Sin React ni red, para poder probarlas.
  */
 
 import type { AdFormat, AdPlacement, AdTargetType } from '@/lib/api/ad-reservations';
 
-export const MAX_RESERVATION_DAYS = 60;
+/** Duraciones contratables (días seguidos) y descuento por pack: cuantos más días, mejor precio por día. Espejo de las reglas del servidor. */
+export const PACK_DAYS = [1, 3, 5] as const;
+export type PackDays = (typeof PACK_DAYS)[number];
+export const PACK_DISCOUNT_PERCENT: Record<PackDays, number> = { 1: 0, 3: 10, 5: 20 };
+
+/** Importe del pack en céntimos (IVA incluido) para una tarifa diaria en euros. */
+export function packTotalCents(dailyRate: number, days: PackDays): number {
+  return Math.round((Math.round(dailyRate * 100) * days * (100 - PACK_DISCOUNT_PERCENT[days])) / 100);
+}
 export const HEADLINE_MAX = 50;
 export const TAGLINE_MAX = 100;
 export const CTA_MAX = 24;
@@ -44,10 +52,6 @@ export function firstBookableDay(now: Date = new Date()): string {
   return addDays(madridToday(now), 1);
 }
 
-export function lastBookableDay(start: string): string {
-  return addDays(start, MAX_RESERVATION_DAYS - 1);
-}
-
 export function daysBetween(start: string, end: string): number {
   return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1;
 }
@@ -57,7 +61,7 @@ export function windowError(start: string, end: string, now: Date = new Date()):
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return 'Elige la fecha de inicio y la de fin.';
   if (start < firstBookableDay(now)) return 'Se reserva desde mañana: el día de hoy ya no está disponible.';
   if (end < start) return 'La fecha de fin no puede ser anterior a la de inicio.';
-  if (daysBetween(start, end) > MAX_RESERVATION_DAYS) return `Como máximo se reservan ${MAX_RESERVATION_DAYS} días seguidos.`;
+  if (!(PACK_DAYS as readonly number[]).includes(daysBetween(start, end))) return 'La publicidad se contrata por 1, 3 o 5 días seguidos.';
   return null;
 }
 

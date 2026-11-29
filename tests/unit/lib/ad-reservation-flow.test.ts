@@ -5,7 +5,8 @@ import {
   daysBetween,
   firstBookableDay,
   isReservable,
-  lastBookableDay,
+  PACK_DAYS,
+  packTotalCents,
   madridToday,
   targetsOf,
   windowError,
@@ -39,17 +40,26 @@ describe('fechas de una reserva', () => {
 
   it('suma días cruzando meses y años', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
-    expect(lastBookableDay('2026-12-01')).toBe('2027-01-29');
     expect(daysBetween('2026-12-01', '2026-12-07')).toBe(7);
   });
 
-  it('valida la ventana: desde mañana, fin ≥ inicio y máximo 60 días', () => {
-    expect(windowError('2026-12-01', '2026-12-07', NOW)).toBeNull();
-    expect(windowError('2026-11-30', '2026-12-07', NOW)).toMatch(/desde mañana/);
+  it('valida la ventana: desde mañana, fin ≥ inicio y solo packs de 1, 3 o 5 días seguidos', () => {
+    expect(windowError('2026-12-01', '2026-12-01', NOW)).toBeNull();
+    expect(windowError('2026-12-01', '2026-12-03', NOW)).toBeNull();
+    expect(windowError('2026-12-01', '2026-12-05', NOW)).toBeNull();
+    expect(windowError('2026-12-01', '2026-12-07', NOW)).toMatch(/1, 3 o 5 días/);
+    expect(windowError('2026-12-01', '2026-12-02', NOW)).toMatch(/1, 3 o 5 días/);
+    expect(windowError('2026-11-30', '2026-12-02', NOW)).toMatch(/desde mañana/);
     expect(windowError('2026-12-05', '2026-12-04', NOW)).toMatch(/anterior/);
-    expect(windowError('2026-12-01', '2027-02-01', NOW)).toMatch(/60 días/);
-    expect(windowError('2026-12-01', '2027-01-29', NOW)).toBeNull();
     expect(windowError('', '', NOW)).toMatch(/Elige/);
+  });
+
+  it('cuantos más días, mejor precio por día (igual que en el servidor)', () => {
+    expect(PACK_DAYS).toEqual([1, 3, 5]);
+    expect(packTotalCents(15, 1)).toBe(1500);
+    expect(packTotalCents(15, 3)).toBe(4050);
+    expect(packTotalCents(15, 5)).toBe(6000);
+    expect(packTotalCents(15, 5) / 5).toBeLessThan(packTotalCents(15, 3) / 3);
   });
 });
 
