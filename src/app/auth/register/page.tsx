@@ -1,7 +1,7 @@
 /**
  * Página de Registro - Origen Marketplace
  * @module app/auth/register/page
- * @version 3.0.0 - Rediseño con Manual de Marca v3.0 "Bosque Profundo"
+ * @version 3.1.0 - Revisión 2026-11-29: vende portal y beneficios, sin comisiones ni testimonios inventados
  * @description Landing page completa para captación de productores con formulario integrado
  *
  * @author Equipo de Desarrollo Origen
@@ -13,7 +13,9 @@ import { RegisterFooter } from '@/components/features/registration/RegisterFoote
 import { HeroSection } from '@/components/features/landing/components/sections/hero-section';
 import { BenefitsSection } from '@/components/features/landing/components/sections/benefits-section';
 import { ProcessSection } from '@/components/features/landing/components/sections/process-section';
-import { TestimonialsSection } from '@/components/features/landing/components/sections/testimonials-section';
+import { AiAssistantSection } from '@/components/features/landing/components/sections/ai-assistant-section';
+import { FaqSection } from '@/components/features/landing/components/sections/faq-section';
+import { MobileStickyCta } from '@/components/features/landing/components/mobile-sticky-cta';
 import { Shield } from 'lucide-react';
 
 export default function RegisterPage() {
@@ -22,8 +24,9 @@ export default function RegisterPage() {
       {/* Secciones de landing */}
       <HeroSection />
       <BenefitsSection />
+      <AiAssistantSection />
       <ProcessSection />
-      <TestimonialsSection />
+      <FaqSection />
 
       {/* Formulario de registro */}
       <section
@@ -34,12 +37,12 @@ export default function RegisterPage() {
         <div className="container mx-auto px-4 md:px-6">
           <div className="text-center max-w-4xl mx-auto mb-8 md:mb-10">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-origen-bosque mb-3 md:mb-4">
-              Regístrate como productor
-              <span className="block text-origen-pino">y empieza a vender hoy</span>
+              Abre tu tienda en Origen
+              <span className="block text-origen-pino">y empieza a vender</span>
             </h2>
             <p className="text-base md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              Completa el formulario en menos de 5 minutos. Sin compromiso,
-              sin costes iniciales, solo pagan cuando vendes.
+              Completa el formulario en menos de 5 minutos. Alta gratuita,
+              sin permanencia y con respuesta en 24-48 horas.
             </p>
           </div>
 
@@ -57,6 +60,7 @@ export default function RegisterPage() {
 
       {/* Pie de la landing (sin enlaces: es solo captación, no se sale de la página) */}
       <RegisterFooter />
+      <MobileStickyCta />
     </div>
   );
 }

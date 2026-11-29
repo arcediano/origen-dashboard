@@ -4,31 +4,32 @@
 import { Button } from '@arcediano/ux-library';
 import { ArrowRight, CheckCircle, FileText, Users, Settings, Package } from 'lucide-react';
 import { MobileScrollSlider } from '@arcediano/ux-library';
+import { scrollToRegistration } from '../../scroll-to-registration';
 
 export function ProcessSection() {
   const steps = [
     {
       number: 1,
       title: 'Registro simple',
-      description: 'Formulario rápido de 5 minutos',
+      description: 'Un formulario de 5 minutos, sin papeleo',
       icon: FileText,
     },
     {
       number: 2,
       title: 'Revisión personal',
-      description: 'Nuestro equipo evalúa tu perfil',
+      description: 'Una persona del equipo valida tu perfil en 24-48h',
       icon: Users,
     },
     {
       number: 3,
       title: 'Configuración',
-      description: 'Completas tu tienda online',
+      description: 'Subes tus productos con ayuda del asistente',
       icon: Settings,
     },
     {
       number: 4,
       title: '¡Primera venta!',
-      description: 'Empiezas a vender y crecer',
+      description: 'Recibes tus pedidos y empiezas a vender',
       icon: Package,
     },
   ];
@@ -77,12 +78,11 @@ export function ProcessSection() {
         {/* Cabecera */}
         <div className="text-center max-w-4xl mx-auto mb-7 md:mb-16">
           <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-origen-bosque mb-2 md:mb-6">
-            Un camino claro hacia
-            <span className="block text-origen-hoja">tu éxito online</span>
+            De tu registro a tu primera venta
+            <span className="block text-origen-hoja">en cuatro pasos</span>
           </h2>
           <p className="hidden md:block text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Desde tu registro hasta tu primera venta, te acompañamos en cada paso
-            con herramientas simples y soporte personalizado.
+            Te acompañamos en cada paso, con herramientas simples y una persona al otro lado del teléfono.
           </p>
         </div>
 
@@ -118,18 +118,17 @@ export function ProcessSection() {
               ¿Listo para dar el primer paso?
             </p>
             <p className="text-muted-foreground text-base mb-6">
-              Completa el formulario de registro y nuestro equipo contactará contigo
-              para ayudarte con la configuración inicial.
+              Rellena el formulario y nuestro equipo te contactará para ayudarte con la puesta en marcha.
             </p>
           </div>
 
           <Button
             size="lg"
             className="w-full md:w-auto text-white !text-white disabled:text-white/90"
-            onClick={() => document.getElementById('registration-form')?.scrollIntoView({ behavior: 'smooth' })}
+            onClick={scrollToRegistration}
           >
             <span className="flex items-center justify-center gap-2 md:gap-3">
-              Completar registro ahora
+              Abrir mi tienda ahora
               <ArrowRight className="w-4 h-4 md:w-6 md:h-6" />
             </span>
           </Button>
