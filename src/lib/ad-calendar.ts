@@ -1,10 +1,10 @@
 /**
  * @file ad-calendar.ts
  * @description Reglas puras del calendario de reserva de un punto de publicidad: rejilla del mes, estado de cada día (libre, con
- * huecos, completo, no contratable) y selección de un rango de días seguidos que no cruce días completos. Sin React ni red.
+ * huecos, completo, no contratable) y selección de un pack de días seguidos (1, 3 o 5) que no cruce días completos. Sin React ni red.
  */
 
-import { MAX_RESERVATION_DAYS, addDays, daysBetween } from '@/lib/ad-reservation-flow';
+import { addDays, type PackDays } from '@/lib/ad-reservation-flow';
 
 export interface DayAvailability {
   date: string;
@@ -55,38 +55,27 @@ export function monthLabel(year: number, month: number): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export interface Selection {
-  start: string;
-  end: string;
-}
-
 export interface SelectionResult {
-  /** `end` vacío mientras solo se ha elegido el primer día. */
   start: string;
   end: string;
-  /** Mensaje si el clic no se pudo aplicar tal cual (sigue habiendo selección válida). */
+  /** Mensaje si el clic no se pudo aplicar (la selección queda vacía o como estaba). */
   notice?: string;
 }
 
 /**
- * Siguiente selección tras pulsar un día. Primer clic: empieza un rango. Segundo clic en un día igual o posterior: lo cierra, siempre
- * que no cruce días completos ni pase de 60 días; si no, avisa y deja el rango como estaba. Un clic anterior al inicio, o con el rango
- * ya cerrado, empieza uno nuevo.
+ * Selección al pulsar el primer día de un pack: ocupa ese día y los siguientes hasta completar `packDays` días seguidos.
+ * Si alguno no está disponible (completo, pasado o fuera del calendario), avisa y deja la selección como estaba.
  */
-export function nextSelection(prev: { start: string; end: string }, clicked: string, map: DayMap, firstBookable: string): SelectionResult {
+export function packSelection(prev: { start: string; end: string }, clicked: string, packDays: PackDays, map: DayMap, firstBookable: string, lastDay: string): SelectionResult {
   if (!isSelectable(dayState(clicked, map, firstBookable))) return { ...prev, notice: 'Ese día no está disponible.' };
-  const hasOpenStart = prev.start !== '' && prev.end === '';
-  if (!hasOpenStart || clicked < prev.start) return { start: clicked, end: '' };
-
-  if (daysBetween(prev.start, clicked) > MAX_RESERVATION_DAYS) {
-    return { ...prev, notice: `Como máximo se reservan ${MAX_RESERVATION_DAYS} días seguidos.` };
-  }
-  for (let d = prev.start; d <= clicked; d = addDays(d, 1)) {
+  const end = addDays(clicked, packDays - 1);
+  if (end > lastDay) return { ...prev, notice: 'Ese pack llega más allá del calendario: elige un día anterior.' };
+  for (let d = clicked; d <= end; d = addDays(d, 1)) {
     if (!isSelectable(dayState(d, map, firstBookable))) {
-      return { ...prev, notice: 'Hay días ocupados entre esas fechas: elige un tramo que no los cruce.' };
+      return { ...prev, notice: `Con ${packDays} días seguidos desde ahí hay días ocupados: elige otro día de inicio o un pack más corto.` };
     }
   }
-  return { start: prev.start, end: clicked };
+  return { start: clicked, end };
 }
 
 /** ¿Está el día dentro del rango elegido (extremos incluidos)? */

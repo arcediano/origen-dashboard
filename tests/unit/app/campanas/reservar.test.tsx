@@ -82,7 +82,7 @@ describe('Reservar un punto de publicidad', () => {
     api.categories.mockResolvedValue([{ id: 'c1', name: 'Quesos', slug: 'quesos' }]);
     api.profile.mockResolvedValue({ data: { story: { businessName: 'Quesería Peña', tagline: 'Desde 1920' }, fiscal: null, visual: { logoUrl: null, bannerUrl: 'https://cdn/b.jpg', galleryImages: [{ key: 'k', url: 'https://cdn/g.jpg' }] } } });
     api.territories.mockResolvedValue({ status: 200, data: [{ slug: 'val-daran', name: "Val d'Aran" }] });
-    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4500, capacity: 1, fullDays: [], available: true } });
+    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4050, discountPercent: 10, capacity: 1, fullDays: [], available: true } });
     api.availability.mockResolvedValue({ status: 200, data: availabilityData() });
   });
 
@@ -119,15 +119,31 @@ describe('Reservar un punto de publicidad', () => {
     expect(api.availability).toHaveBeenCalledWith(expect.objectContaining({ placement: 'catalog-hero-banner', start: FIRST }));
     // Sin días elegidos no se puede seguir ni se ha pedido presupuesto.
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
-    expect(screen.getByTestId('range-summary')).toHaveTextContent('Todavía no has elegido días');
+    expect(screen.getByTestId('range-summary')).toHaveTextContent('Todavía no has elegido el día de inicio');
     expect(api.quote).not.toHaveBeenCalled();
 
-    await pick(FIRST);
-    expect(screen.getByTestId('range-summary')).toHaveTextContent('Elige el último día');
-    await pick(addDays(FIRST, 2));
-    expect(await screen.findByTestId('quote')).toHaveTextContent('45,00');
+    await pick(FIRST); // pack de 3 días por defecto: un solo clic ocupa FIRST..FIRST+2
+    expect(await screen.findByTestId('quote')).toHaveTextContent('40,50');
+    expect(screen.getByTestId('quote')).toHaveTextContent('-10 %');
     expect(api.quote).toHaveBeenCalledWith(expect.objectContaining({ placement: 'catalog-hero-banner', start: FIRST, end: addDays(FIRST, 2) }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
+  });
+
+  it('ofrece packs de 1, 3 y 5 días con mejor precio por día y recoloca el inicio al cambiar de pack', async () => {
+    await goToDates();
+    expect(screen.getByTestId('pack-1')).toHaveTextContent('15,00');
+    expect(screen.getByTestId('pack-3')).toHaveTextContent('40,50');
+    expect(screen.getByTestId('pack-3')).toHaveTextContent('-10 %');
+    expect(screen.getByTestId('pack-5')).toHaveTextContent('60,00');
+    expect(screen.getByTestId('pack-5')).toHaveTextContent('-20 %');
+    expect(screen.getByTestId('pack-3')).toHaveAttribute('aria-checked', 'true');
+    await pick(FIRST);
+    await userEvent.click(screen.getByTestId('pack-1'));
+    await waitFor(() => expect(api.quote).toHaveBeenLastCalledWith(expect.objectContaining({ start: FIRST, end: FIRST })));
+    // El día FIRST+3 está completo: un pack de 5 desde FIRST ya no cabe y se vacía la selección con aviso.
+    await userEvent.click(screen.getByTestId('pack-5'));
+    expect(await screen.findByText(/hay días ocupados/)).toBeInTheDocument();
+    expect(screen.getByTestId('range-summary')).toHaveTextContent('Todavía no has elegido');
   });
 
   it('los días completos no se pueden pulsar y un tramo no cruza días ocupados', async () => {
@@ -136,18 +152,17 @@ describe('Reservar un punto de publicidad', () => {
     const full = screen.getByTestId(`day-${addDays(FIRST, 3)}`);
     expect(full).toBeDisabled();
     expect(full).toHaveAttribute('data-state', 'full');
+    await userEvent.click(screen.getByTestId('pack-5'));
     await pick(FIRST);
-    await pick(addDays(FIRST, 5));
-    expect(await screen.findByText(/ocupados entre esas fechas/)).toBeInTheDocument();
+    expect(await screen.findByText(/hay días ocupados/)).toBeInTheDocument();
     expect(api.quote).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
   it('si el servidor dice que el tramo ya no está libre, avisa y no deja continuar', async () => {
-    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4500, capacity: 1, fullDays: [addDays(FIRST, 1)], available: false } });
+    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4050, discountPercent: 10, capacity: 1, fullDays: [addDays(FIRST, 1)], available: false } });
     await goToDates();
     await pick(FIRST);
-    await pick(addDays(FIRST, 2));
     expect(await screen.findByText(/ya están ocupados/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled());
   });
@@ -192,7 +207,6 @@ describe('Reservar un punto de publicidad', () => {
     });
     await goToDates();
     await pick(FIRST);
-    await pick(addDays(FIRST, 2));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 

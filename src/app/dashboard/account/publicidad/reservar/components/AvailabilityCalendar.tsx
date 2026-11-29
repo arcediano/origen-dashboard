@@ -16,12 +16,12 @@ import {
   inRange,
   isSelectable,
   monthLabel,
-  nextSelection,
+  packSelection,
   toDayMap,
   type DayAvailability,
   type DayState,
 } from '@/lib/ad-calendar';
-import { formatDay } from '@/lib/ad-reservation-flow';
+import { formatDay, type PackDays } from '@/lib/ad-reservation-flow';
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
@@ -31,6 +31,7 @@ export interface AvailabilityCalendarProps {
   firstBookableDay: string;
   start: string;
   end: string;
+  packDays: PackDays;
   onChange: (start: string, end: string) => void;
   /** Aviso cuando un clic no se puede aplicar (día ocupado, tramo que cruza días completos, más de 60 días). */
   onNotice?: (message: string | null) => void;
@@ -38,7 +39,7 @@ export interface AvailabilityCalendarProps {
 
 const STATE_LABEL: Record<DayState, string> = { past: 'no disponible', full: 'completo', partial: 'quedan huecos', free: 'libre' };
 
-export function AvailabilityCalendar({ days, capacity, firstBookableDay, start, end, onChange, onNotice }: AvailabilityCalendarProps) {
+export function AvailabilityCalendar({ days, capacity, firstBookableDay, start, end, packDays, onChange, onNotice }: AvailabilityCalendarProps) {
   const map = useMemo(() => toDayMap(days), [days]);
   const lastDay = days.length > 0 ? days[days.length - 1].date : firstBookableDay;
   const initial = new Date(`${start || firstBookableDay}T00:00:00Z`);
@@ -56,7 +57,7 @@ export function AvailabilityCalendar({ days, capacity, firstBookableDay, start, 
   const weeks = useMemo(() => buildMonth(cursor.year, cursor.month), [cursor]);
 
   const press = (date: string) => {
-    const r = nextSelection({ start, end }, date, map, firstBookableDay);
+    const r = packSelection({ start, end }, date, packDays, map, firstBookableDay, lastDay);
     onNotice?.(r.notice ?? null);
     if (r.start !== start || r.end !== end) onChange(r.start, r.end);
   };

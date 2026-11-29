@@ -41,6 +41,7 @@ export interface ReservationQuote {
   days: number;
   dailyRate: number;
   totalCents: number;
+  discountPercent: number;
   capacity: number;
   fullDays: string[];
   available: boolean;
