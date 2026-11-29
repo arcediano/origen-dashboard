@@ -219,53 +219,68 @@ export async function adaptPhotoWithAi(file: File): Promise<File> {
 /** Formato del punto de publicidad: determina la proporción del banner que prepara la IA. */
 export type AdBannerFormat = 'WIDE' | 'SLIM' | 'CARD';
 
-/**
- * «Preparar mi banner con IA» (1 crédito, solo si se entrega): a partir de una foto real del productor, FLUX deja un banner
- * del formato del punto elegido, sin texto. Devuelve la imagen lista para subirla como cualquier otra.
- */
-export async function buildAdBannerWithAi(
-  file: File,
-  format: AdBannerFormat,
-  subject?: string,
-  mood?: string,
-): Promise<File> {
-  try {
-    const imageBase64 = await fileToDownscaledJpegBase64(file);
-    const res = await gatewayClient.post<{ imageBase64: string; mediaType: 'image/jpeg' }>(
-      '/ai-assist/ad-banner/image',
-      { imageBase64, mediaType: 'image/jpeg', format, ...(subject ? { subject } : {}), ...(mood ? { mood } : {}) },
-      { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
-    );
-    notifyAiCreditsChanged();
-    const bytes = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
-    return new File([bytes], `banner-${format.toLowerCase()}-ia.jpg`, { type: 'image/jpeg' });
-  } catch (error) {
-    throw toAiAssistError(error);
-  }
-}
-
 export interface AdBannerCopyProposal {
   headline: string;
   tagline: string;
   ctaText: string;
 }
 
-export interface AdBannerCopyInput {
+export interface AdBannerGenerateInput {
+  /** Imagen de partida: una foto ya subida (producto o perfil) o un archivo del productor. */
+  source: { url: string } | { file: File };
+  format: AdBannerFormat;
   targetType: 'PRODUCT' | 'PRODUCER';
   name: string;
   description?: string;
   placementLabel?: string;
   brief?: string;
+  mood?: string;
 }
 
-/** «Proponer textos con IA» (1 crédito, solo si se entregan): tres opciones de titular, subtítulo y botón. */
-export async function proposeAdBannerCopy(input: AdBannerCopyInput): Promise<AdBannerCopyProposal[]> {
+export interface AdBannerGenerated {
+  /** Banner del formato del punto (null si la IA no pudo entregarlo). */
+  image: File | null;
+  proposals: AdBannerCopyProposal[];
+  /** true si se ha descontado el crédito (solo se cobra si se entrega imagen y texto). */
+  charged: boolean;
+}
+
+/**
+ * «Generar banner con IA» (1 crédito por imagen + texto): FLUX adapta la foto de partida a la campaña y se proponen
+ * titulares. Si solo llega una de las dos cosas no se cobra.
+ */
+export async function generateAdBanner(input: AdBannerGenerateInput): Promise<AdBannerGenerated> {
   try {
-    const res = await gatewayClient.post<{ proposals: AdBannerCopyProposal[] }>('/ai-assist/ad-banner/copy', input, {
-      timeoutMs: PROFILE_REVIEW_TIMEOUT_MS,
-    });
+    const sourcePart =
+      'url' in input.source
+        ? { sourceImageUrl: input.source.url }
+        : { imageBase64: await fileToDownscaledJpegBase64(input.source.file), mediaType: 'image/jpeg' as const };
+    const res = await gatewayClient.post<{
+      imageBase64: string | null;
+      mediaType: 'image/jpeg';
+      proposals: AdBannerCopyProposal[];
+      charged: boolean;
+    }>(
+      '/ai-assist/ad-banner/generate',
+      {
+        ...sourcePart,
+        format: input.format,
+        targetType: input.targetType,
+        name: input.name,
+        ...(input.description ? { description: input.description } : {}),
+        ...(input.placementLabel ? { placementLabel: input.placementLabel } : {}),
+        ...(input.brief ? { brief: input.brief } : {}),
+        ...(input.mood ? { mood: input.mood } : {}),
+      },
+      { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
+    );
     notifyAiCreditsChanged();
-    return res.proposals;
+    let image: File | null = null;
+    if (res.imageBase64) {
+      const bytes = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
+      image = new File([bytes], `banner-${input.format.toLowerCase()}-ia.jpg`, { type: 'image/jpeg' });
+    }
+    return { image, proposals: res.proposals ?? [], charged: res.charged };
   } catch (error) {
     throw toAiAssistError(error);
   }

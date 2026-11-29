@@ -11,8 +11,7 @@ const api = vi.hoisted(() => ({
   categories: vi.fn(),
   profile: vi.fn(),
   upload: vi.fn(),
-  aiImage: vi.fn(),
-  aiCopy: vi.fn(),
+  aiGenerate: vi.fn(),
 }));
 
 vi.mock('next/link', () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
@@ -34,8 +33,7 @@ vi.mock('@/lib/api/ai-assist', () => ({
       super(m);
     }
   },
-  buildAdBannerWithAi: api.aiImage,
-  proposeAdBannerCopy: api.aiCopy,
+  generateAdBanner: api.aiGenerate,
   getAiCreditCards: vi.fn().mockResolvedValue({ defaultId: null, methods: [] }),
   getAiAssistQuota: vi.fn().mockResolvedValue({ enabled: true, used: 1, total: 5 }),
 }));
@@ -80,9 +78,9 @@ describe('Reservar un punto de publicidad', () => {
       status: 200,
       data: [placement(), placement({ key: 'territory-hero-banner', label: 'Cabecera de zona', scope: 'TERRITORY', sortOrder: 2 }), placement({ key: 'off', label: 'Apagado', isActive: false })],
     });
-    api.products.mockResolvedValue({ status: 200, data: { items: [{ slug: 'queso-curado', name: 'Queso curado', categoryId: 'c1', fullDescription: 'Curado en cueva', mainImage: { url: 'https://cdn/q.jpg' } }] } });
+    api.products.mockResolvedValue({ status: 200, data: { items: [{ slug: 'queso-curado', name: 'Queso curado', categoryId: 'c1', fullDescription: 'Curado en cueva', mainImage: { url: 'https://cdn/q.jpg' }, gallery: [{ url: 'https://cdn/q2.jpg' }] }] } });
     api.categories.mockResolvedValue([{ id: 'c1', name: 'Quesos', slug: 'quesos' }]);
-    api.profile.mockResolvedValue({ data: { story: { businessName: 'Quesería Peña', tagline: 'Desde 1920' }, fiscal: null } });
+    api.profile.mockResolvedValue({ data: { story: { businessName: 'Quesería Peña', tagline: 'Desde 1920' }, fiscal: null, visual: { logoUrl: null, bannerUrl: 'https://cdn/b.jpg', galleryImages: [{ key: 'k', url: 'https://cdn/g.jpg' }] } } });
     api.territories.mockResolvedValue({ status: 200, data: [{ slug: 'val-daran', name: "Val d'Aran" }] });
     api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4500, capacity: 1, fullDays: [], available: true } });
     api.availability.mockResolvedValue({ status: 200, data: availabilityData() });
@@ -183,5 +181,31 @@ describe('Reservar un punto de publicidad', () => {
     await userEvent.click(await screen.findByTestId('target-producer'));
     expect(await screen.findByText(/No produces en ninguna de las zonas/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+  });
+
+  it('el banner parte de una foto del perfil y se genera con una sola llamada de IA (1 crédito)', async () => {
+    api.upload.mockResolvedValue({ url: 'https://cdn/banner-ia.jpg' });
+    api.aiGenerate.mockResolvedValue({
+      image: new File(['x'], 'banner.jpg', { type: 'image/jpeg' }),
+      proposals: [{ headline: 'Queso de cueva', tagline: 'Curado con paciencia', ctaText: 'Probar' }],
+      charged: true,
+    });
+    await goToDates();
+    await pick(FIRST);
+    await pick(addDays(FIRST, 2));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    const generate = await screen.findByTestId('ai-generate');
+    expect(generate).toBeDisabled(); // sin foto de partida no se puede generar
+    const photos = screen.getAllByTestId('source-image');
+    expect(photos.length).toBe(2); // banner y galería del perfil
+    await userEvent.click(photos[1]);
+    await userEvent.click(generate);
+
+    await waitFor(() => expect(api.aiGenerate).toHaveBeenCalledTimes(1));
+    expect(api.aiGenerate).toHaveBeenCalledWith(expect.objectContaining({ source: { url: 'https://cdn/g.jpg' }, targetType: 'PRODUCER', name: 'Quesería Peña', format: 'WIDE' }));
+    expect(await screen.findByDisplayValue('Queso de cueva')).toBeInTheDocument();
+    expect(await screen.findByText(/Banner y textos listos/)).toBeInTheDocument();
   });
 });

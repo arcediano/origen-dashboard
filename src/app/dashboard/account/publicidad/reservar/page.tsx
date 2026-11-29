@@ -2,8 +2,8 @@
 
 /**
  * Reservar un punto de publicidad (CPD): el productor elige DÓNDE se verá su banner, QUÉ promociona (un producto o su perfil),
- * CUÁNDO (días desde mañana), diseña el banner con ayuda de la IA (imagen con FLUX y textos, 1 crédito cada uno) viendo cómo
- * quedará y paga con tarjeta. La campaña queda pendiente de revisión; si se rechaza se devuelve todo el importe.
+ * CUÁNDO (días desde mañana), diseña el banner partiendo de una foto de su producto o de su perfil que la IA (FLUX) adapta a la
+ * campaña junto con los textos (1 crédito por imagen y texto) viendo cómo quedará y paga con tarjeta. La campaña queda pendiente de revisión; si se rechaza se devuelve todo el importe.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -60,7 +60,7 @@ import { fetchProducts } from '@/lib/api/products';
 import { fetchCategories, type CategoryOption } from '@/lib/api/categories';
 import { getProducerProfile } from '@/lib/api/producers';
 import { uploadFile } from '@/lib/api/media';
-import { AiAssistError, buildAdBannerWithAi, proposeAdBannerCopy, type AdBannerCopyProposal } from '@/lib/api/ai-assist';
+import { AiAssistError, generateAdBanner, type AdBannerCopyProposal } from '@/lib/api/ai-assist';
 import { useAiCredits } from '@/hooks/useAiCredits';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 import { AdBannerPreview, type PreviewDevice } from './components/AdBannerPreview';
@@ -82,12 +82,18 @@ interface ProductChoice {
   categoryId: string;
   description: string;
   image: string | null;
+  images: string[];
 }
 
 interface ProducerChoice {
   name: string;
   tagline: string;
   description: string;
+  images: string[];
+}
+
+function uniqueUrls(urls: Array<string | null | undefined>): string[] {
+  return Array.from(new Set(urls.filter((u): u is string => typeof u === 'string' && u.startsWith('https://')))).slice(0, 24);
 }
 
 function StepHeader({ current }: { current: Step }) {
@@ -176,13 +182,15 @@ export default function ReservarPuntoPage() {
   const [tagline, setTagline] = useState('');
   const [ctaText, setCtaText] = useState('Descubrir');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [mood, setMood] = useState('');
   const [brief, setBrief] = useState('');
   const [device, setDevice] = useState<PreviewDevice>('desktop');
   const [uploading, setUploading] = useState(false);
-  const [aiBusy, setAiBusy] = useState<'image' | 'copy' | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [bannerNotice, setBannerNotice] = useState<string | null>(null);
   const [proposals, setProposals] = useState<AdBannerCopyProposal[]>([]);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -214,13 +222,20 @@ export default function ReservarPuntoPage() {
         categoryId: p.categoryId,
         description: p.fullDescription ?? '',
         image: p.mainImage?.url ?? null,
+        images: uniqueUrls([p.mainImage?.url, ...(p.gallery ?? []).map((g) => g.url)]),
       })),
     );
     const story = profile?.data?.story;
+    const visual = profile?.data?.visual;
     setProducer({
       name: story?.businessName ?? profile?.data?.fiscal?.businessName ?? 'Mi negocio',
       tagline: story?.tagline ?? '',
       description: story?.description ?? '',
+      images: uniqueUrls([
+        visual?.bannerUrl,
+        visual?.logoUrl,
+        ...[...(visual?.galleryImages ?? []), ...(visual?.locationImages ?? []), ...(visual?.teamPhotos ?? [])].map((i) => i.url),
+      ]),
     });
   }, [products]);
 
@@ -307,13 +322,19 @@ export default function ReservarPuntoPage() {
     setImageUrl(url);
   };
 
+  const sourceImages = targetType === 'PRODUCT' ? (product?.images ?? []) : (producer?.images ?? []);
+  const hasSource = sourceUrl !== null || sourceFile !== null;
+
+  // Subir una foto propia sirve de punto de partida (y de banner tal cual si no se usa la IA).
   const onPickFile = async (file: File | undefined) => {
     if (!file) return;
     setBannerError(null);
+    setBannerNotice(null);
     setUploading(true);
     try {
-      setSourceFile(file);
       await upload(file);
+      setSourceFile(file);
+      setSourceUrl(null);
     } catch (e) {
       setBannerError(e instanceof Error ? e.message : 'No se ha podido subir la imagen.');
     } finally {
@@ -321,39 +342,43 @@ export default function ReservarPuntoPage() {
     }
   };
 
-  const prepareWithAi = async () => {
-    if (!sourceFile || !placement) return;
-    setBannerError(null);
-    setAiBusy('image');
-    try {
-      const banner = await buildAdBannerWithAi(sourceFile, placement.format, subject, mood.trim() || undefined);
-      await upload(banner);
-    } catch (e) {
-      handleAiError(e);
-    } finally {
-      setAiBusy(null);
-    }
+  const pickSource = (url: string) => {
+    setSourceUrl(url);
+    setSourceFile(null);
+    setImageUrl(url); // sin IA, la foto elegida se usa tal cual
+    setBannerNotice(null);
   };
 
-  const proposeWithAi = async () => {
-    if (!placement || !targetType) return;
+  const generateWithAi = async () => {
+    if (!placement || !targetType || !hasSource) return;
     setBannerError(null);
-    setAiBusy('copy');
+    setBannerNotice(null);
+    setAiBusy(true);
     try {
       const description = targetType === 'PRODUCT' ? product?.description : [producer?.tagline, producer?.description].filter(Boolean).join('. ');
-      setProposals(
-        await proposeAdBannerCopy({
-          targetType,
-          name: subject ?? '',
-          ...(description ? { description: description.slice(0, 1200) } : {}),
-          placementLabel: placement.label,
-          ...(brief.trim() ? { brief: brief.trim() } : {}),
-        }),
-      );
+      const out = await generateAdBanner({
+        source: sourceUrl ? { url: sourceUrl } : { file: sourceFile as File },
+        format: placement.format,
+        targetType,
+        name: subject ?? '',
+        ...(description ? { description: description.slice(0, 1200) } : {}),
+        placementLabel: placement.label,
+        ...(brief.trim() ? { brief: brief.trim() } : {}),
+        ...(mood.trim() ? { mood: mood.trim() } : {}),
+      });
+      if (out.image) await upload(out.image);
+      setProposals(out.proposals);
+      if (out.proposals[0]) {
+        const first = out.proposals[0];
+        setHeadline(first.headline.slice(0, 80));
+        setTagline(first.tagline);
+        if (first.ctaText) setCtaText(first.ctaText);
+      }
+      setBannerNotice(out.charged ? 'Banner y textos listos (1 crédito). Puedes retocarlos o elegir otra propuesta.' : 'Solo hemos podido preparar una parte y no se ha cobrado ningún crédito.');
     } catch (e) {
       handleAiError(e);
     } finally {
-      setAiBusy(null);
+      setAiBusy(false);
     }
   };
 
@@ -554,21 +579,44 @@ export default function ReservarPuntoPage() {
             <div className="space-y-4">
               <Card padding="md" className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-origen-bosque">Imagen</h2>
+                  <h2 className="text-sm font-semibold text-origen-bosque">Imagen de partida</h2>
                   {remaining !== null && <Badge variant="neutral" size="sm"><Coins className="mr-1 h-3 w-3" aria-hidden="true" />{remaining} créditos de IA</Badge>}
                 </div>
-                <p className="text-xs text-text-subtle">Formato {FORMAT_INFO[placement.format].label.toLowerCase()} ({FORMAT_INFO[placement.format].size}). Sube una foto real de tu producto o de tu obrador.</p>
+                <p className="text-xs text-text-subtle">
+                  Elige una foto de {targetType === 'PRODUCT' ? 'tu producto' : 'tu perfil'}: la IA la adapta a esta campaña en formato {FORMAT_INFO[placement.format].label.toLowerCase()} ({FORMAT_INFO[placement.format].size}).
+                </p>
+                {sourceImages.length > 0 && (
+                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Fotos disponibles">
+                    {sourceImages.map((url, i) => (
+                      <li key={url}>
+                        <button
+                          type="button"
+                          onClick={() => pickSource(url)}
+                          aria-pressed={sourceUrl === url}
+                          aria-label={`Usar la foto ${i + 1}`}
+                          data-testid="source-image"
+                          className={cn('block aspect-square w-full overflow-hidden rounded-lg border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera', sourceUrl === url ? 'border-origen-bosque' : 'border-border-subtle hover:border-origen-pradera/60')}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void onPickFile(e.target.files?.[0]); e.target.value = ''; }} data-testid="banner-file" />
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Button type="button" variant="outline" className="w-full sm:w-auto" loading={uploading} loadingText="Subiendo…" onClick={() => fileInput.current?.click()}>
-                    <Upload className="h-4 w-4" aria-hidden="true" />{imageUrl ? 'Cambiar foto' : 'Subir foto'}
-                  </Button>
-                  <Button type="button" variant="primary" className="w-full sm:w-auto" disabled={!sourceFile || uploading || aiBusy !== null} loading={aiBusy === 'image'} loadingText="Preparando banner…" onClick={() => void prepareWithAi()} data-testid="ai-image">
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />Preparar con IA · 1 crédito
-                  </Button>
-                </div>
+                <Button type="button" variant="outline" className="w-full sm:w-auto" loading={uploading} loadingText="Subiendo…" onClick={() => fileInput.current?.click()}>
+                  <Upload className="h-4 w-4" aria-hidden="true" />{sourceFile ? 'Cambiar foto' : 'Subir otra foto'}
+                </Button>
                 <Input label="Ambiente (opcional)" value={mood} onChange={(e) => setMood(e.target.value)} maxLength={80} placeholder="cálido, fresco, de campo…" />
-                <p className="text-xs text-text-subtle">La IA mejora luz y encuadre de tu foto sin cambiar lo que aparece. Solo se cobra si te entrega el banner.</p>
+                <div className="space-y-2 rounded-xl bg-origen-pastel/30 p-3">
+                  <Label className="text-xs font-medium text-text-subtle">¿Qué quieres destacar en la campaña? (opcional)</Label>
+                  <Textarea value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={400} rows={2} placeholder="Ej.: resaltar que es de pastoreo y curado en cueva" />
+                </div>
+                <Button type="button" variant="primary" className="w-full" disabled={!hasSource || uploading || aiBusy} loading={aiBusy} loadingText="Creando banner y textos…" onClick={() => void generateWithAi()} data-testid="ai-generate">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />Generar banner con IA · 1 crédito
+                </Button>
+                <p className="text-xs text-text-subtle">Imagen y textos por 1 crédito; solo se cobra si te entrega ambos. Volver a generar cuesta otro crédito. Sin IA, se usa la foto tal cual y escribes tú los textos.</p>
               </Card>
 
               <Card padding="md" className="space-y-3">
@@ -576,15 +624,8 @@ export default function ReservarPuntoPage() {
                 <Input label={`Titular (${headline.trim().length}/${HEADLINE_MAX})`} value={headline} onChange={(e) => setHeadline(e.target.value)} maxLength={80} />
                 <Input label={`Subtítulo (${tagline.trim().length}/${TAGLINE_MAX})`} value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={160} />
                 <Input label={`Botón (${ctaText.trim().length}/${CTA_MAX})`} value={ctaText} onChange={(e) => setCtaText(e.target.value)} maxLength={30} />
-                <div className="space-y-2 rounded-xl bg-origen-pastel/30 p-3">
-                  <Label className="text-xs font-medium text-text-subtle">¿Quieres decir algo en concreto? (opcional)</Label>
-                  <Textarea value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={400} rows={2} placeholder="Ej.: resaltar que es de pastoreo y curado en cueva" />
-                  <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto" disabled={aiBusy !== null} loading={aiBusy === 'copy'} loadingText="Redactando…" onClick={() => void proposeWithAi()} data-testid="ai-copy">
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />Proponer textos con IA · 1 crédito
-                  </Button>
-                </div>
-                {proposals.length > 0 && (
-                  <ul className="space-y-2" aria-label="Propuestas de texto">
+                {proposals.length > 1 && (
+                  <ul className="space-y-2" aria-label="Otras propuestas de texto">
                     {proposals.map((p, i) => (
                       <li key={i}>
                         <button type="button" onClick={() => { setHeadline(p.headline.slice(0, 80)); setTagline(p.tagline); if (p.ctaText) setCtaText(p.ctaText); }} className="w-full rounded-lg border border-border-subtle bg-surface-alt p-3 text-left text-sm hover:border-origen-pradera/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera">
@@ -615,11 +656,12 @@ export default function ReservarPuntoPage() {
               <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
             </div>
 
+            {bannerNotice && <div className="lg:col-span-2"><Alert variant="success"><AlertDescription>{bannerNotice}</AlertDescription></Alert></div>}
             {bannerError && <div className="lg:col-span-2"><Alert variant="error"><AlertDescription>{bannerError}</AlertDescription></Alert></div>}
             {issues.length > 0 && <ul className="text-xs text-text-subtle lg:col-span-2">{issues.map((i) => <li key={i}>• {i}</li>)}</ul>}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between lg:col-span-2">
               <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setStep('fechas')}>Atrás</Button>
-              <Button variant="primary" className="w-full sm:w-auto" disabled={issues.length > 0 || uploading || aiBusy !== null} onClick={() => setStep('pago')}>Continuar al pago</Button>
+              <Button variant="primary" className="w-full sm:w-auto" disabled={issues.length > 0 || uploading || aiBusy} onClick={() => setStep('pago')}>Continuar al pago</Button>
             </div>
           </section>
         )}
