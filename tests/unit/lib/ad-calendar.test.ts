@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMonth, dayState, inRange, isSelectable, monthLabel, nextSelection, toDayMap } from '@/lib/ad-calendar';
+import { buildMonth, dayState, inRange, isSelectable, monthLabel, packSelection, toDayMap } from '@/lib/ad-calendar';
 
 const FIRST = '2026-12-01';
 const map = toDayMap([
@@ -40,46 +40,34 @@ describe('buildMonth', () => {
   });
 });
 
-describe('nextSelection', () => {
+describe('packSelection', () => {
   const empty = { start: '', end: '' };
+  const LAST = '2027-05-31';
 
-  it('el primer clic abre el rango y el segundo lo cierra', () => {
-    const a = nextSelection(empty, '2026-12-05', map, FIRST);
-    expect(a).toEqual({ start: '2026-12-05', end: '' });
-    expect(nextSelection(a, '2026-12-08', map, FIRST)).toEqual({ start: '2026-12-05', end: '2026-12-08' });
-  });
-
-  it('un día suelto es un rango de un día (clic dos veces en el mismo día)', () => {
-    const a = nextSelection(empty, '2026-12-05', map, FIRST);
-    expect(nextSelection(a, '2026-12-05', map, FIRST)).toEqual({ start: '2026-12-05', end: '2026-12-05' });
+  it('un clic ocupa el pack de días seguidos desde ese día', () => {
+    expect(packSelection(empty, '2026-12-05', 1, map, FIRST, LAST)).toEqual({ start: '2026-12-05', end: '2026-12-05' });
+    expect(packSelection(empty, '2026-12-05', 3, map, FIRST, LAST)).toEqual({ start: '2026-12-05', end: '2026-12-07' });
+    expect(packSelection(empty, '2026-12-05', 5, map, FIRST, LAST)).toEqual({ start: '2026-12-05', end: '2026-12-09' });
   });
 
   it('no deja elegir días completos ni anteriores al primer contratable', () => {
-    expect(nextSelection(empty, '2026-12-03', map, FIRST).notice).toMatch(/no está disponible/);
-    expect(nextSelection(empty, '2026-11-30', map, FIRST).notice).toMatch(/no está disponible/);
+    expect(packSelection(empty, '2026-12-03', 1, map, FIRST, LAST).notice).toMatch(/no está disponible/);
+    expect(packSelection(empty, '2026-11-30', 1, map, FIRST, LAST).notice).toMatch(/no está disponible/);
   });
 
-  it('un rango que cruza un día completo se rechaza y conserva el inicio', () => {
-    const a = nextSelection(empty, '2026-12-02', map, FIRST);
-    const r = nextSelection(a, '2026-12-05', map, FIRST);
-    expect(r).toMatchObject({ start: '2026-12-02', end: '' });
-    expect(r.notice).toMatch(/ocupados entre esas fechas/);
+  it('un pack que cruza un día completo se rechaza y conserva la selección previa', () => {
+    const prev = { start: '2026-12-08', end: '2026-12-08' };
+    const r = packSelection(prev, '2026-12-02', 3, map, FIRST, LAST);
+    expect(r.notice).toMatch(/días ocupados/);
+    expect(r).toMatchObject(prev);
   });
 
-  it('un clic anterior al inicio, o con el rango ya cerrado, empieza uno nuevo', () => {
-    expect(nextSelection({ start: '2026-12-08', end: '' }, '2026-12-05', map, FIRST)).toEqual({ start: '2026-12-05', end: '' });
-    expect(nextSelection({ start: '2026-12-05', end: '2026-12-08' }, '2026-12-12', map, FIRST)).toEqual({ start: '2026-12-12', end: '' });
-  });
-
-  it('máximo 60 días seguidos', () => {
-    const r = nextSelection({ start: '2026-12-05', end: '' }, '2027-03-05', map, FIRST);
-    expect(r.notice).toMatch(/60 días/);
-    expect(r).toMatchObject({ start: '2026-12-05', end: '' });
+  it('un pack que se sale del calendario se rechaza', () => {
+    expect(packSelection(empty, '2027-05-30', 3, map, FIRST, LAST).notice).toMatch(/más allá del calendario/);
   });
 
   it('con cupo mayor que 1, los días con huecos sí se cruzan', () => {
-    const a = nextSelection(empty, '2026-12-09', map, FIRST);
-    expect(nextSelection(a, '2026-12-11', map, FIRST)).toEqual({ start: '2026-12-09', end: '2026-12-11' });
+    expect(packSelection(empty, '2026-12-09', 3, map, FIRST, LAST)).toEqual({ start: '2026-12-09', end: '2026-12-11' });
   });
 });
 
