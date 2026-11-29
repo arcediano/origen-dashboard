@@ -1,0 +1,647 @@
+'use client';
+
+/**
+ * Reservar un punto de publicidad (CPD): el productor elige DÓNDE se verá su banner, QUÉ promociona (un producto o su perfil),
+ * CUÁNDO (días desde mañana), diseña el banner con ayuda de la IA (imagen con FLUX y textos, 1 crédito cada uno) viendo cómo
+ * quedará y paga con tarjeta. La campaña queda pendiente de revisión; si se rechaza se devuelve todo el importe.
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, Check, Coins, Megaphone, Monitor, Smartphone, Sparkles, Upload } from 'lucide-react';
+import {
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Label,
+  PageError,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+  appShellPaddingClass,
+  NAV_HEIGHT_MOBILE_DASHBOARD,
+} from '@arcediano/ux-library';
+import { cn } from '@/lib/utils';
+import {
+  CTA_MAX,
+  FORMAT_INFO,
+  HEADLINE_MAX,
+  SURFACE_LABELS,
+  TAGLINE_MAX,
+  bannerIssues,
+  firstBookableDay,
+  formatDay,
+  formatEur,
+  isReservable,
+  targetsOf,
+  windowError,
+} from '@/lib/ad-reservation-flow';
+import {
+  fetchAdAvailability,
+  fetchAdPlacements,
+  type PlacementAvailability,
+  fetchMyTerritories,
+  type MyTerritory,
+  quoteReservation,
+  type AdPlacement,
+  type AdTargetType,
+  type CreateReservationInput,
+  type ReservationQuote,
+  type ReservationSummary,
+} from '@/lib/api/ad-reservations';
+import { fetchProducts } from '@/lib/api/products';
+import { fetchCategories, type CategoryOption } from '@/lib/api/categories';
+import { getProducerProfile } from '@/lib/api/producers';
+import { uploadFile } from '@/lib/api/media';
+import { AiAssistError, buildAdBannerWithAi, proposeAdBannerCopy, type AdBannerCopyProposal } from '@/lib/api/ai-assist';
+import { useAiCredits } from '@/hooks/useAiCredits';
+import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
+import { AdBannerPreview, type PreviewDevice } from './components/AdBannerPreview';
+import { AvailabilityCalendar } from './components/AvailabilityCalendar';
+import { ReservationPayment } from './components/ReservationPayment';
+
+type Step = 'punto' | 'destino' | 'fechas' | 'banner' | 'pago';
+const STEPS: { id: Step; label: string }[] = [
+  { id: 'punto', label: 'Dónde' },
+  { id: 'destino', label: 'Qué' },
+  { id: 'fechas', label: 'Cuándo' },
+  { id: 'banner', label: 'Banner' },
+  { id: 'pago', label: 'Pago' },
+];
+
+interface ProductChoice {
+  slug: string;
+  name: string;
+  categoryId: string;
+  description: string;
+  image: string | null;
+}
+
+interface ProducerChoice {
+  name: string;
+  tagline: string;
+  description: string;
+}
+
+function StepHeader({ current }: { current: Step }) {
+  const idx = STEPS.findIndex((s) => s.id === current);
+  return (
+    <nav aria-label="Pasos de la reserva">
+      {/* Móvil: «Paso 2 de 5 · Qué» y una barra de progreso (el listado completo no cabe en 360 px) */}
+      <div className="sm:hidden" data-testid="steps-compact">
+        <p className="text-sm text-origen-oscuro">
+          <strong className="text-origen-bosque">Paso {idx + 1} de {STEPS.length}</strong> · {STEPS[idx].label}
+        </p>
+        <div className="mt-2 flex gap-1" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <span key={s.id} className={cn('h-1.5 flex-1 rounded-full', i <= idx ? 'bg-origen-bosque' : 'bg-origen-pastel')} />
+          ))}
+        </div>
+      </div>
+      {/* Escritorio: los cinco pasos con su estado */}
+      <ol className="hidden items-center gap-1 sm:flex">
+        {STEPS.map((s, i) => (
+          <li key={s.id} className="flex shrink-0 items-center gap-1" aria-current={i === idx ? 'step' : undefined}>
+            <span
+              className={cn(
+                'flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold',
+                i < idx ? 'bg-origen-bosque text-white' : i === idx ? 'bg-origen-pradera/20 text-hoja-tinta ring-2 ring-origen-pradera' : 'bg-origen-pastel text-text-subtle',
+              )}
+            >
+              {i < idx ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
+            </span>
+            <span className={cn('text-sm font-medium', i === idx ? 'text-origen-bosque' : 'text-text-subtle')}>{s.label}</span>
+            {i < STEPS.length - 1 && <span className="mx-1 h-px w-6 bg-border" aria-hidden="true" />}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function ChoiceCard({ selected, onClick, children, testId }: { selected: boolean; onClick: () => void; children: React.ReactNode; testId?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      data-testid={testId}
+      className={cn(
+        'w-full rounded-xl border-2 p-4 text-left transition-colors',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
+        selected ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60',
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export default function ReservarPuntoPage() {
+  const [step, setStep] = useState<Step>('punto');
+  const [placements, setPlacements] = useState<AdPlacement[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [placement, setPlacement] = useState<AdPlacement | null>(null);
+
+  // Destino
+  const [targetType, setTargetType] = useState<AdTargetType | null>(null);
+  const [products, setProducts] = useState<ProductChoice[] | null>(null);
+  const [product, setProduct] = useState<ProductChoice | null>(null);
+  const [producer, setProducer] = useState<ProducerChoice | null>(null);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categorySlug, setCategorySlug] = useState('');
+  const [territories, setTerritories] = useState<MyTerritory[] | null>(null);
+  const [territorySlug, setTerritorySlug] = useState('');
+
+  // Fechas
+  // El tramo se elige en el calendario: empieza vacío (no se asume ninguna semana).
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const [availability, setAvailability] = useState<PlacementAvailability | null>(null);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  const [calendarNotice, setCalendarNotice] = useState<string | null>(null);
+  const [quote, setQuote] = useState<ReservationQuote | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [quoting, setQuoting] = useState(false);
+
+  // Banner
+  const [headline, setHeadline] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [ctaText, setCtaText] = useState('Descubrir');
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [mood, setMood] = useState('');
+  const [brief, setBrief] = useState('');
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [uploading, setUploading] = useState(false);
+  const [aiBusy, setAiBusy] = useState<'image' | 'copy' | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const [proposals, setProposals] = useState<AdBannerCopyProposal[]>([]);
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const { remaining } = useAiCredits();
+
+  const [paid, setPaid] = useState<ReservationSummary | null>(null);
+
+  useEffect(() => {
+    void fetchAdPlacements().then((r) => {
+      if (r.error || !r.data) setLoadError(r.error ?? 'No se han podido cargar los puntos.');
+      else setPlacements(r.data.filter(isReservable).sort((a, b) => a.sortOrder - b.sortOrder));
+    });
+  }, []);
+
+  const loadTargets = useCallback(async () => {
+    if (products !== null) return;
+    const [list, profile, cats, zones] = await Promise.all([
+      fetchProducts({ status: 'active', limit: 100 }),
+      getProducerProfile().catch(() => null),
+      fetchCategories().catch(() => [] as CategoryOption[]),
+      fetchMyTerritories(),
+    ]);
+    setCategories(cats);
+    setTerritories(zones.data ?? []);
+    setProducts(
+      (list.data?.items ?? []).map((p) => ({
+        slug: p.slug,
+        name: p.name,
+        categoryId: p.categoryId,
+        description: p.fullDescription ?? '',
+        image: p.mainImage?.url ?? null,
+      })),
+    );
+    const story = profile?.data?.story;
+    setProducer({
+      name: story?.businessName ?? profile?.data?.fiscal?.businessName ?? 'Mi negocio',
+      tagline: story?.tagline ?? '',
+      description: story?.description ?? '',
+    });
+  }, [products]);
+
+  const needsCategory = placement?.scope === 'CATEGORY';
+  const needsTerritory = placement?.scope === 'TERRITORY';
+  const productCategorySlug = useMemo(
+    () => (product ? (categories.find((c) => c.id === product.categoryId)?.slug ?? '') : ''),
+    [product, categories],
+  );
+  const contextCategory = needsCategory ? (targetType === 'PRODUCT' ? productCategorySlug : categorySlug) : '';
+
+  const destinoReady =
+    targetType !== null &&
+    (targetType === 'PRODUCT' ? product !== null : producer !== null) &&
+    (!needsCategory || contextCategory !== '') &&
+    (!needsTerritory || territorySlug !== '');
+
+  const subject = targetType === 'PRODUCT' ? product?.name : producer?.name;
+  // Cambiar de punto o de contexto cambia los días libres: el tramo elegido deja de ser fiable.
+  useEffect(() => {
+    setStart('');
+    setEnd('');
+    setQuote(null);
+    setCalendarNotice(null);
+  }, [placement?.key, contextCategory, territorySlug]);
+
+  const rangeChosen = start !== '' && end !== '';
+  const dateError = rangeChosen ? windowError(start, end) : null;
+
+  // Calendario del punto: ocupación de los próximos ~6 meses para el contexto elegido (categoría o zona).
+  useEffect(() => {
+    if (step !== 'fechas' || !placement) return;
+    let cancelled = false;
+    setAvailability(null);
+    setAvailabilityError(null);
+    const from = firstBookableDay();
+    const to = new Date(`${from}T00:00:00Z`);
+    to.setUTCDate(to.getUTCDate() + 179);
+    void fetchAdAvailability({
+      placement: placement.key,
+      start: from,
+      end: to.toISOString().slice(0, 10),
+      ...(contextCategory ? { categorySlug: contextCategory } : {}),
+      ...(needsTerritory && territorySlug ? { territorySlug } : {}),
+    }).then((r) => {
+      if (cancelled) return;
+      if (r.error || !r.data) setAvailabilityError(r.error ?? 'No se ha podido cargar el calendario.');
+      else setAvailability(r.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, placement, contextCategory, needsTerritory, territorySlug]);
+
+  const runQuote = useCallback(async () => {
+    if (!placement || !rangeChosen || dateError) return;
+    setQuoting(true);
+    setQuoteError(null);
+    const r = await quoteReservation({ placement: placement.key, start, end, ...(contextCategory ? { categorySlug: contextCategory } : {}), ...(needsTerritory && territorySlug ? { territorySlug } : {}) });
+    setQuoting(false);
+    if (r.error || !r.data) {
+      setQuote(null);
+      setQuoteError(r.error ?? 'No se ha podido calcular la reserva.');
+    } else setQuote(r.data);
+  }, [placement, start, end, rangeChosen, contextCategory, needsTerritory, territorySlug, dateError]);
+
+  useEffect(() => {
+    if (step !== 'fechas') return;
+    void runQuote();
+  }, [step, runQuote]);
+
+  const issues = bannerIssues({ headline, tagline, ctaText, imageUrl });
+
+  const handleAiError = (e: unknown) => {
+    if (e instanceof AiAssistError && e.code === 'AI_PRODUCER_QUOTA_EXCEEDED') {
+      setBannerError('Te has quedado sin créditos de IA. Añade créditos para usar esta ayuda.');
+      setCreditsOpen(true);
+    } else setBannerError(e instanceof Error ? e.message : 'No se ha podido usar el asistente de IA.');
+  };
+
+  const upload = async (file: File) => {
+    const { url } = await uploadFile(file, 'visual/ad-banners');
+    if (!url) throw new Error('No se ha podido subir la imagen.');
+    setImageUrl(url);
+  };
+
+  const onPickFile = async (file: File | undefined) => {
+    if (!file) return;
+    setBannerError(null);
+    setUploading(true);
+    try {
+      setSourceFile(file);
+      await upload(file);
+    } catch (e) {
+      setBannerError(e instanceof Error ? e.message : 'No se ha podido subir la imagen.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const prepareWithAi = async () => {
+    if (!sourceFile || !placement) return;
+    setBannerError(null);
+    setAiBusy('image');
+    try {
+      const banner = await buildAdBannerWithAi(sourceFile, placement.format, subject, mood.trim() || undefined);
+      await upload(banner);
+    } catch (e) {
+      handleAiError(e);
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const proposeWithAi = async () => {
+    if (!placement || !targetType) return;
+    setBannerError(null);
+    setAiBusy('copy');
+    try {
+      const description = targetType === 'PRODUCT' ? product?.description : [producer?.tagline, producer?.description].filter(Boolean).join('. ');
+      setProposals(
+        await proposeAdBannerCopy({
+          targetType,
+          name: subject ?? '',
+          ...(description ? { description: description.slice(0, 1200) } : {}),
+          placementLabel: placement.label,
+          ...(brief.trim() ? { brief: brief.trim() } : {}),
+        }),
+      );
+    } catch (e) {
+      handleAiError(e);
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const reservationInput: CreateReservationInput | null =
+    placement && targetType
+      ? {
+          placement: placement.key,
+          start,
+          end,
+          targetType,
+          ...(targetType === 'PRODUCT' && product ? { productSlug: product.slug } : {}),
+          ...(contextCategory ? { categorySlug: contextCategory } : {}),
+          ...(needsTerritory && territorySlug ? { territorySlug } : {}),
+          headline: headline.trim(),
+          ...(tagline.trim() ? { tagline: tagline.trim() } : {}),
+          ctaText: ctaText.trim(),
+          ...(imageUrl ? { imageUrl } : {}),
+        }
+      : null;
+
+  const shell = `container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8 space-y-4 sm:space-y-6`;
+
+  if (loadError) return <PageError title="No se han podido cargar los puntos" message={loadError} onRetry={() => window.location.reload()} />;
+
+  if (paid) {
+    return (
+      <div className={shell}>
+        <Card variant="section" padding="md" className="mx-auto max-w-xl text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-origen-pradera/10 text-hoja-tinta">
+            <Check className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h1 className="mt-3 text-xl font-semibold text-origen-bosque">¡Reserva pagada!</h1>
+          <p className="mt-1 text-sm text-text-subtle">
+            Tu banner queda en revisión. Si lo aprobamos, se publicará el {formatDay(start)} y se verá hasta el {formatDay(end)}. Si no lo aprobamos, te devolvemos todo el importe.
+          </p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Link href="/dashboard/account/publicidad"><Button variant="primary" className="w-full sm:w-auto">Ver mis campañas</Button></Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <div className={shell}>
+        <header>
+          <Link href="/dashboard/account/publicidad" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-hoja-tinta hover:underline">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Publicidad
+          </Link>
+          <h1 className="text-xl font-semibold text-origen-bosque sm:text-2xl">Reservar publicidad</h1>
+          <p className="mt-0.5 text-sm text-text-subtle">Elige dónde se verá tu banner, diséñalo con ayuda de la IA y paga con tarjeta.</p>
+        </header>
+        <StepHeader current={step} />
+
+        {/* 1 · Dónde */}
+        {step === 'punto' && (
+          <section className="space-y-3" aria-label="Elige un punto">
+            {placements === null ? (
+              <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
+                {[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-xl bg-origen-pastel/40" />)}
+              </div>
+            ) : placements.length === 0 ? (
+              <Card><EmptyState size="sm" icon={<Megaphone className="h-6 w-6" />} title="Sin puntos disponibles" description="Ahora mismo no hay puntos de publicidad abiertos a reserva. Vuelve a mirar más adelante." /></Card>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {placements.map((p) => (
+                  <ChoiceCard key={p.key} selected={placement?.key === p.key} onClick={() => { setPlacement(p); setTargetType(targetsOf(p).length === 1 ? targetsOf(p)[0] : null); setProduct(null); setQuote(null); }} testId={`placement-${p.key}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-origen-bosque">{p.label}</p>
+                      <Badge variant="neutral" size="sm">{SURFACE_LABELS[p.surface]}</Badge>
+                    </div>
+                    <p className="mt-1 text-sm text-text-subtle">{p.description}</p>
+                    <p className="mt-2 text-xs text-text-subtle">{FORMAT_INFO[p.format].label} · {FORMAT_INFO[p.format].size}</p>
+                    <p className="mt-2 text-sm"><strong className="text-origen-bosque">{formatEur(Math.round(p.dailyRate * 100))}</strong> <span className="text-text-subtle">/ día (IVA incl.)</span></p>
+                  </ChoiceCard>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end">
+              <Button variant="primary" className="w-full sm:w-auto" disabled={!placement} onClick={() => { void loadTargets(); setStep('destino'); }}>Continuar</Button>
+            </div>
+          </section>
+        )}
+
+        {/* 2 · Qué */}
+        {step === 'destino' && placement && (
+          <section className="space-y-4" aria-label="Qué promocionas">
+            {targetsOf(placement).length > 1 && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <ChoiceCard selected={targetType === 'PRODUCT'} onClick={() => setTargetType('PRODUCT')} testId="target-product">
+                  <p className="font-semibold text-origen-bosque">Un producto</p>
+                  <p className="mt-1 text-sm text-text-subtle">El banner lleva a la ficha del producto.</p>
+                </ChoiceCard>
+                <ChoiceCard selected={targetType === 'PRODUCER'} onClick={() => { setTargetType('PRODUCER'); setProduct(null); }} testId="target-producer">
+                  <p className="font-semibold text-origen-bosque">Mi perfil de productor</p>
+                  <p className="mt-1 text-sm text-text-subtle">Lleva a tu página. Lo revisa una persona del equipo antes de publicarse.</p>
+                </ChoiceCard>
+              </div>
+            )}
+            {targetType === 'PRODUCT' && (
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-text-subtle">Producto</Label>
+                {products === null ? (
+                  <div className="h-10 animate-pulse rounded-lg bg-origen-pastel/40" aria-busy="true" />
+                ) : products.length === 0 ? (
+                  <Alert variant="warning"><AlertDescription>No tienes productos publicados todavía. Solo se pueden promocionar productos activos.</AlertDescription></Alert>
+                ) : (
+                  <Select value={product?.slug ?? ''} onValueChange={(v) => setProduct(products.find((p) => p.slug === v) ?? null)}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Elige un producto…" /></SelectTrigger>
+                    <SelectContent>{products.map((p) => <SelectItem key={p.slug} value={p.slug}>{p.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                )}
+              </div>
+            )}
+            {targetType === 'PRODUCER' && producer && (
+              <p className="rounded-xl border border-border-subtle bg-surface-alt p-3 text-sm text-origen-oscuro">Promocionarás el perfil de <strong>{producer.name}</strong>.</p>
+            )}
+            {needsCategory && targetType === 'PRODUCER' && (
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-text-subtle">Categoría donde se verá el banner</Label>
+                <Select value={categorySlug} onValueChange={setCategorySlug}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Elige una categoría…" /></SelectTrigger>
+                  <SelectContent>{categories.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
+            {needsTerritory && (
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-text-subtle">Zona donde se verá el banner</Label>
+                {territories === null ? (
+                  <div className="h-10 animate-pulse rounded-lg bg-origen-pastel/40" aria-busy="true" />
+                ) : territories.length === 0 ? (
+                  <Alert variant="warning"><AlertDescription>No produces en ninguna de las zonas promocionadas ahora mismo, así que este punto no está disponible para ti. Solo puedes anunciarte en zonas donde produces.</AlertDescription></Alert>
+                ) : (
+                  <Select value={territorySlug} onValueChange={setTerritorySlug}>
+                    <SelectTrigger className="w-full" data-testid="territory-select"><SelectValue placeholder="Elige una zona…" /></SelectTrigger>
+                    <SelectContent>{territories.map((z) => <SelectItem key={z.slug} value={z.slug}>{z.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                )}
+              </div>
+            )}
+            {needsCategory && targetType === 'PRODUCT' && product && !productCategorySlug && (
+              <Alert variant="warning"><AlertDescription>No hemos podido identificar la categoría de este producto. Elige otro producto o revisa su categoría.</AlertDescription></Alert>
+            )}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+              <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setStep('punto')}>Atrás</Button>
+              <Button variant="primary" className="w-full sm:w-auto" disabled={!destinoReady} onClick={() => setStep('fechas')}>Continuar</Button>
+            </div>
+          </section>
+        )}
+
+        {/* 3 · Cuándo */}
+        {step === 'fechas' && placement && (
+          <section className="space-y-4" aria-label="Fechas">
+            <p className="text-sm text-text-subtle">
+              Elige el primer y el último día. Se reserva desde mañana y hasta 60 días seguidos; los días en rojo ya están completos en este punto.
+            </p>
+            {availabilityError && <Alert variant="error"><AlertDescription>{availabilityError}</AlertDescription></Alert>}
+            {!availability && !availabilityError && <div className="h-72 animate-pulse rounded-2xl bg-origen-pastel/40" aria-busy="true" />}
+            {availability && (
+              <AvailabilityCalendar
+                days={availability.days}
+                capacity={availability.capacity}
+                firstBookableDay={availability.firstBookableDay}
+                start={start}
+                end={end}
+                onChange={(s2, e2) => { setStart(s2); setEnd(e2); setQuote(null); }}
+                onNotice={setCalendarNotice}
+              />
+            )}
+            {calendarNotice && <Alert variant="warning"><AlertDescription>{calendarNotice}</AlertDescription></Alert>}
+            <p className="text-sm text-origen-oscuro" data-testid="range-summary" aria-live="polite">
+              {rangeChosen ? <>Del <strong>{formatDay(start)}</strong> al <strong>{formatDay(end)}</strong></> : start ? <>Primer día: <strong>{formatDay(start)}</strong>. Elige el último día.</> : 'Todavía no has elegido días.'}
+            </p>
+            {dateError && <Alert variant="warning"><AlertDescription>{dateError}</AlertDescription></Alert>}
+            {quoteError && <Alert variant="error"><AlertDescription>{quoteError}</AlertDescription></Alert>}
+            {quote && !dateError && (
+              <Card padding="md" data-testid="quote">
+                <p className="text-sm text-text-subtle">{quote.days} {quote.days === 1 ? 'día' : 'días'} × {formatEur(Math.round(quote.dailyRate * 100))}</p>
+                <p className="text-2xl font-semibold text-origen-bosque">{formatEur(quote.totalCents)} <span className="text-sm font-normal text-text-subtle">IVA incluido</span></p>
+                {!quote.available && (
+                  <Alert variant="error" className="mt-3"><AlertDescription>Estos días ya están ocupados en este punto: {quote.fullDays.slice(0, 6).map(formatDay).join(', ')}{quote.fullDays.length > 6 ? '…' : ''}. Prueba con otras fechas.</AlertDescription></Alert>
+                )}
+              </Card>
+            )}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+              <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setStep('destino')}>Atrás</Button>
+              <Button variant="primary" className="w-full sm:w-auto" disabled={!rangeChosen || !!dateError || quoting || !quote?.available} loading={quoting} onClick={() => setStep('banner')}>Continuar</Button>
+            </div>
+          </section>
+        )}
+
+        {/* 4 · Banner */}
+        {step === 'banner' && placement && (
+          <section className="grid gap-4 lg:grid-cols-2" aria-label="Diseña tu banner">
+            <div className="space-y-4">
+              <Card padding="md" className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-origen-bosque">Imagen</h2>
+                  {remaining !== null && <Badge variant="neutral" size="sm"><Coins className="mr-1 h-3 w-3" aria-hidden="true" />{remaining} créditos de IA</Badge>}
+                </div>
+                <p className="text-xs text-text-subtle">Formato {FORMAT_INFO[placement.format].label.toLowerCase()} ({FORMAT_INFO[placement.format].size}). Sube una foto real de tu producto o de tu obrador.</p>
+                <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void onPickFile(e.target.files?.[0]); e.target.value = ''; }} data-testid="banner-file" />
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button type="button" variant="outline" className="w-full sm:w-auto" loading={uploading} loadingText="Subiendo…" onClick={() => fileInput.current?.click()}>
+                    <Upload className="h-4 w-4" aria-hidden="true" />{imageUrl ? 'Cambiar foto' : 'Subir foto'}
+                  </Button>
+                  <Button type="button" variant="primary" className="w-full sm:w-auto" disabled={!sourceFile || uploading || aiBusy !== null} loading={aiBusy === 'image'} loadingText="Preparando banner…" onClick={() => void prepareWithAi()} data-testid="ai-image">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />Preparar con IA · 1 crédito
+                  </Button>
+                </div>
+                <Input label="Ambiente (opcional)" value={mood} onChange={(e) => setMood(e.target.value)} maxLength={80} placeholder="cálido, fresco, de campo…" />
+                <p className="text-xs text-text-subtle">La IA mejora luz y encuadre de tu foto sin cambiar lo que aparece. Solo se cobra si te entrega el banner.</p>
+              </Card>
+
+              <Card padding="md" className="space-y-3">
+                <h2 className="text-sm font-semibold text-origen-bosque">Texto</h2>
+                <Input label={`Titular (${headline.trim().length}/${HEADLINE_MAX})`} value={headline} onChange={(e) => setHeadline(e.target.value)} maxLength={80} />
+                <Input label={`Subtítulo (${tagline.trim().length}/${TAGLINE_MAX})`} value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={160} />
+                <Input label={`Botón (${ctaText.trim().length}/${CTA_MAX})`} value={ctaText} onChange={(e) => setCtaText(e.target.value)} maxLength={30} />
+                <div className="space-y-2 rounded-xl bg-origen-pastel/30 p-3">
+                  <Label className="text-xs font-medium text-text-subtle">¿Quieres decir algo en concreto? (opcional)</Label>
+                  <Textarea value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={400} rows={2} placeholder="Ej.: resaltar que es de pastoreo y curado en cueva" />
+                  <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto" disabled={aiBusy !== null} loading={aiBusy === 'copy'} loadingText="Redactando…" onClick={() => void proposeWithAi()} data-testid="ai-copy">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />Proponer textos con IA · 1 crédito
+                  </Button>
+                </div>
+                {proposals.length > 0 && (
+                  <ul className="space-y-2" aria-label="Propuestas de texto">
+                    {proposals.map((p, i) => (
+                      <li key={i}>
+                        <button type="button" onClick={() => { setHeadline(p.headline.slice(0, 80)); setTagline(p.tagline); if (p.ctaText) setCtaText(p.ctaText); }} className="w-full rounded-lg border border-border-subtle bg-surface-alt p-3 text-left text-sm hover:border-origen-pradera/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera">
+                          <span className="block font-semibold text-origen-bosque">{p.headline}</span>
+                          {p.tagline && <span className="block text-text-subtle">{p.tagline}</span>}
+                          <span className="mt-1 block text-xs text-hoja-tinta">Botón: {p.ctaText} · Usar esta propuesta</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            </div>
+
+            <div className="order-first space-y-3 lg:sticky lg:top-4 lg:order-none lg:self-start">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-origen-bosque">Así se verá</h2>
+                <div className="inline-flex rounded-lg border border-border-subtle p-0.5" role="group" aria-label="Dispositivo de la vista previa">
+                  {(['desktop', 'mobile'] as const).map((d) => (
+                    <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={cn('flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium', device === d ? 'bg-origen-bosque text-white' : 'text-text-subtle')}>
+                      {d === 'desktop' ? <Monitor className="h-3.5 w-3.5" aria-hidden="true" /> : <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />}
+                      {d === 'desktop' ? 'Escritorio' : 'Móvil'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} />
+              <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
+            </div>
+
+            {bannerError && <div className="lg:col-span-2"><Alert variant="error"><AlertDescription>{bannerError}</AlertDescription></Alert></div>}
+            {issues.length > 0 && <ul className="text-xs text-text-subtle lg:col-span-2">{issues.map((i) => <li key={i}>• {i}</li>)}</ul>}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between lg:col-span-2">
+              <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setStep('fechas')}>Atrás</Button>
+              <Button variant="primary" className="w-full sm:w-auto" disabled={issues.length > 0 || uploading || aiBusy !== null} onClick={() => setStep('pago')}>Continuar al pago</Button>
+            </div>
+          </section>
+        )}
+
+        {/* 5 · Pago */}
+        {step === 'pago' && placement && reservationInput && quote && (
+          <section className="mx-auto max-w-xl space-y-4" aria-label="Pago">
+            <Card padding="md" className="space-y-2">
+              <h2 className="text-sm font-semibold text-origen-bosque">Resumen</h2>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                <dt className="text-text-subtle">Punto</dt><dd className="text-right text-origen-oscuro">{placement.label}</dd>
+                <dt className="text-text-subtle">Promocionas</dt><dd className="text-right text-origen-oscuro">{subject}</dd>
+                <dt className="text-text-subtle">Días</dt><dd className="text-right text-origen-oscuro">{formatDay(start)} – {formatDay(end)} ({quote.days})</dd>
+                <dt className="font-semibold text-origen-bosque">Total</dt><dd className="text-right font-semibold text-origen-bosque">{formatEur(quote.totalCents)} (IVA incl.)</dd>
+              </dl>
+              <p className="text-xs text-text-subtle">Revisamos el banner antes de publicarlo. Si no lo aprobamos, te devolvemos todo el importe.</p>
+            </Card>
+            <ReservationPayment input={reservationInput} totalCents={quote.totalCents} onPaid={setPaid} onBack={() => setStep('banner')} />
+          </section>
+        )}
+      </div>
+      <AddCreditsModal open={creditsOpen} onOpenChange={setCreditsOpen} onCreditsPurchased={() => setCreditsOpen(false)} />
+    </div>
+  );
+}

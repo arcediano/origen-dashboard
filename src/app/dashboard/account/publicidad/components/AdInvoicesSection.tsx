@@ -38,27 +38,33 @@ function handleDownload(doc: AdInvoiceItem) {
 function AdInvoiceCard({ doc }: { doc: AdInvoiceItem }) {
   const credit = doc.kind === 'credit-note';
   return (
-    <div className="flex items-center gap-3.5 rounded-xl border border-border bg-surface-alt px-4 py-4 shadow-origen sm:rounded-2xl" data-testid="ad-invoice-card">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-origen-pastel shadow-subtle">
-        {credit ? <FileMinus className="h-5 w-5 text-origen-pino" /> : <Megaphone className="h-5 w-5 text-origen-pino" />}
+    <div className="rounded-xl border border-border bg-surface-alt p-4 shadow-origen sm:rounded-2xl" data-testid="ad-invoice-card">
+      {/* Fila 1: número y total (lo importante, sin truncar) */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pastel shadow-subtle">
+            {credit ? <FileMinus className="h-5 w-5 text-origen-pino" /> : <Megaphone className="h-5 w-5 text-origen-pino" />}
+          </div>
+          <p className="break-all text-sm font-bold text-origen-bosque">{doc.number}</p>
+        </div>
+        <span className="shrink-0 text-base font-bold tabular-nums text-origen-bosque">{formatEuros(doc.total)}</span>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="break-all text-sm font-bold text-origen-bosque">{doc.number}</p>
-        <p className="truncate text-xs text-text-subtle">{doc.description}</p>
-        <p className="truncate text-xs text-text-subtle">{credit ? `Rectifica ${doc.originalNumber}` : doc.periodLabel}</p>
-        <p className="mt-1 text-[11px] text-text-disabled">{formatDate(doc.issuedAt)}</p>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className="text-base font-bold tabular-nums text-origen-bosque">{formatEuros(doc.total)}</span>
-        <span className="text-[11px] tabular-nums text-text-subtle">
-          Base {formatEuros(doc.subtotal)} · IVA {formatEuros(doc.vatAmount)}
-        </span>
+
+      {/* Fila 2: concepto y periodo completos */}
+      <p className="mt-2 text-sm text-origen-oscuro">{doc.description}</p>
+      <p className="text-xs text-text-subtle">{credit ? `Rectifica ${doc.originalNumber}` : doc.periodLabel}</p>
+
+      {/* Fila 3: fecha, desglose y descarga */}
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-border-subtle pt-2">
+        <p className="min-w-0 text-[11px] tabular-nums text-text-subtle">
+          {formatDate(doc.issuedAt)} · Base {formatEuros(doc.subtotal)} · IVA {formatEuros(doc.vatAmount)}
+        </p>
         <Button
           variant="ghost"
           size="icon-sm"
           onClick={() => handleDownload(doc)}
           aria-label={`Descargar ${credit ? 'factura rectificativa' : 'factura de publicidad'} ${doc.number}`}
-          className="min-h-11 min-w-11"
+          className="min-h-11 min-w-11 shrink-0"
         >
           <Download className="h-4 w-4" />
         </Button>
@@ -89,7 +95,7 @@ export function AdInvoicesSection() {
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   return (
-    <section className="mt-8" aria-labelledby="ad-invoices-heading">
+    <section aria-labelledby="ad-invoices-heading">
       <h2 id="ad-invoices-heading" className="mb-1 text-lg font-semibold text-origen-bosque">
         Facturas de publicidad
       </h2>

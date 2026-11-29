@@ -4,22 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 const fetchReport = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/campaigns', () => ({ fetchCampaignReport: fetchReport }));
-// StatGrid anima su entrada y no pinta nada en jsdom: se sustituye por una lista plana con las mismas cifras.
-vi.mock('@arcediano/ux-library', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@arcediano/ux-library')>()),
-  StatGrid: ({ items }: { items: Array<{ label: string; value: string | number }> }) => (
-    <ul data-testid="kpis">
-      {items.map((i) => (
-        <li key={i.label}>
-          <span>{i.label}</span>
-          <strong>{i.value}</strong>
-        </li>
-      ))}
-    </ul>
-  ),
-}));
-
-import { CampaignPerformance } from '@/app/dashboard/campanas/components/CampaignPerformance';
+import { CampaignPerformance } from '@/app/dashboard/account/publicidad/components/CampaignPerformance';
 
 const report = (over: Record<string, unknown> = {}) => ({
   status: 200,
@@ -41,6 +26,12 @@ const report = (over: Record<string, unknown> = {}) => ({
 const labels = { 'catalog-hero-banner': 'Cabecera del catálogo', 'catalog-inline': 'Dentro de tienda' };
 
 describe('CampaignPerformance', () => {
+  it('muestra el resumen de campañas que le pasa la página', async () => {
+    fetchReport.mockResolvedValue(report());
+    render(<CampaignPerformance placementLabels={labels} summary="2 activas · 1 en revisión · 3 en total" />);
+    expect(await screen.findByText('2 activas · 1 en revisión · 3 en total')).toBeInTheDocument();
+  });
+
   beforeEach(() => fetchReport.mockReset());
 
   it('muestra impresiones, clics y CTR del periodo y el rendimiento por campaña, marcando las estimadas', async () => {
