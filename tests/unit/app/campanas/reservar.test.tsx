@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 const api = vi.hoisted(() => ({
   placements: vi.fn(),
+  territories: vi.fn(),
   quote: vi.fn(),
   products: vi.fn(),
   categories: vi.fn(),
@@ -16,6 +17,7 @@ const api = vi.hoisted(() => ({
 vi.mock('next/link', () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock('@/lib/api/ad-reservations', () => ({
   fetchAdPlacements: api.placements,
+  fetchMyTerritories: api.territories,
   quoteReservation: api.quote,
   createReservation: vi.fn(),
   confirmReservation: vi.fn(),
@@ -68,13 +70,14 @@ describe('Reservar un punto de publicidad', () => {
     api.products.mockResolvedValue({ status: 200, data: { items: [{ slug: 'queso-curado', name: 'Queso curado', categoryId: 'c1', fullDescription: 'Curado en cueva', mainImage: { url: 'https://cdn/q.jpg' } }] } });
     api.categories.mockResolvedValue([{ id: 'c1', name: 'Quesos', slug: 'quesos' }]);
     api.profile.mockResolvedValue({ data: { story: { businessName: 'Quesería Peña', tagline: 'Desde 1920' }, fiscal: null } });
+    api.territories.mockResolvedValue({ status: 200, data: [{ slug: 'val-daran', name: "Val d'Aran" }] });
     api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 7, dailyRate: 15, totalCents: 10500, capacity: 1, fullDays: [], available: true } });
   });
 
-  it('solo ofrece los puntos activos y reservables (sin los de zona ni los apagados)', async () => {
+  it('ofrece los puntos activos y reservables, también el de zona, y no los apagados', async () => {
     render(<ReservarPuntoPage />);
     expect(await screen.findByTestId('placement-catalog-hero-banner')).toHaveTextContent('15,00');
-    expect(screen.queryByTestId('placement-territory-hero-banner')).not.toBeInTheDocument();
+    expect(screen.getByTestId('placement-territory-hero-banner')).toBeInTheDocument();
     expect(screen.queryByText('Apagado')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
@@ -104,5 +107,25 @@ describe('Reservar un punto de publicidad', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByText(/ya están ocupados/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled());
+  });
+
+  it('un punto de zona pide elegir zona (de las que produce) antes de seguir', async () => {
+    render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('placement-territory-hero-banner'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(await screen.findByTestId('target-producer'));
+    expect(await screen.findByTestId('territory-select')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    expect(api.territories).toHaveBeenCalled();
+  });
+
+  it('sin zonas donde produce, el punto de zona avisa de que no está disponible para él', async () => {
+    api.territories.mockResolvedValue({ status: 200, data: [] });
+    render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('placement-territory-hero-banner'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(await screen.findByTestId('target-producer'));
+    expect(await screen.findByText(/No produces en ninguna de las zonas/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 });

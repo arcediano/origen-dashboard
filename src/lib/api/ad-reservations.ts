@@ -124,3 +124,18 @@ export async function cancelReservation(id: string): Promise<ApiResponse<Reserva
     return fail(err, 'No se ha podido cancelar la reserva');
   }
 }
+
+export interface MyTerritory {
+  slug: string;
+  name: string;
+}
+
+/** Zonas promocionables donde produce el productor: solo puede anunciarse en ellas. */
+export async function fetchMyTerritories(): Promise<ApiResponse<MyTerritory[]>> {
+  try {
+    const r = await gatewayClient.get<MyTerritory[]>('/territories/mine');
+    return { data: Array.isArray(r) ? r : [], status: 200 };
+  } catch (err) {
+    return fail(err, 'Error al cargar tus zonas');
+  }
+}
