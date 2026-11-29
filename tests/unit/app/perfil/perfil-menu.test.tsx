@@ -1,0 +1,34 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+
+vi.mock('next/link', () => ({ default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { firstName: 'Ana', lastName: 'Peña', email: 'ana@test.es' } }) }));
+vi.mock('@/hooks/useLogout', () => ({ useLogout: () => ({ logout: vi.fn() }) }));
+vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: null }) }));
+
+import PerfilPage from '@/app/dashboard/perfil/page';
+import { DASHBOARD_NAV_SECTIONS, MOBILE_ROOT_TABS } from '@/constants/sidebar';
+
+describe('Cuenta (pestaña móvil)', () => {
+  it('da acceso a Campañas y a los descuentos, que la barra inferior no incluye', () => {
+    render(<PerfilPage />);
+    expect(screen.getByRole('link', { name: /Campañas/ })).toHaveAttribute('href', '/dashboard/campanas');
+    expect(screen.getByRole('link', { name: /Oferta flash/ })).toHaveAttribute('href', '/dashboard/ofertas-flash');
+    expect(screen.getByRole('link', { name: /Ofertas por cantidad/ })).toHaveAttribute('href', '/dashboard/ofertas-por-cantidad');
+  });
+
+  it('conserva los accesos que ya tenía', () => {
+    render(<PerfilPage />);
+    for (const href of ['/dashboard/account', '/dashboard/disputas', '/dashboard/configuracion', '/ayuda']) {
+      expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull();
+    }
+  });
+
+  it('toda sección del menú lateral es alcanzable en móvil (barra inferior o pestaña Cuenta)', () => {
+    render(<PerfilPage />);
+    const tabs = new Set(MOBILE_ROOT_TABS.map((t) => t.href));
+    const sidebarLinks = DASHBOARD_NAV_SECTIONS.flatMap((s) => s.items).flatMap((i) => (i.submenu ? i.submenu.map((x) => x.href) : [i.href])).filter(Boolean) as string[];
+    const missing = sidebarLinks.filter((href) => !tabs.has(href) && !document.querySelector(`a[href="${href}"]`));
+    expect(missing).toEqual([]);
+  });
+});
