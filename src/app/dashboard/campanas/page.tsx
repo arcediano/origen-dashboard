@@ -7,6 +7,7 @@ import { Button, DateInput, Input, Label, PageHeader, StatGrid, EmptyState, Page
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import type { StatGridItem } from '@arcediano/ux-library';
 import { CampanasFilters } from './components/CampanasFilters';
+import { CampaignPerformance } from './components/CampaignPerformance';
 import {
   createCampaign,
   deleteCampaign,
@@ -417,6 +418,9 @@ export default function CampanasPage() {
 
           {/* KPIs */}
           <StatGrid items={kpis} columns={4} />
+
+          {/* Rendimiento medido: impresiones, clics y CTR reales */}
+          <CampaignPerformance placementLabels={PLACEMENT_LABELS} />
 
           {/* Form */}
           {showForm && (
