@@ -997,6 +997,52 @@ export async function fetchSellerCommissionCreditNotes(params?: {
   }
 }
 
+// ─── Facturas de publicidad (reservas de puntos de publicidad) ───────────────
+
+/** Factura de publicidad que Origen emite por una reserva pagada, o su rectificativa (importes en negativo) si se devolvió el importe. */
+export interface AdInvoiceItem {
+  id: string;
+  kind: 'invoice' | 'credit-note';
+  number: string;
+  issuedAt: string;
+  /** «Publicidad · Cabecera del catálogo»; en una rectificativa, el motivo. */
+  description: string;
+  /** «1 dic 2026 – 7 dic 2026 (7 días)»; vacío en una rectificativa. */
+  periodLabel: string;
+  subtotal: number;
+  vatAmount: number;
+  total: number;
+  /** Nº de la factura que rectifica (solo rectificativas). */
+  originalNumber: string | null;
+}
+
+/** GET /api/v1/orders/seller/ad-invoices */
+export async function fetchSellerAdInvoices(params?: {
+  page?: number;
+  limit?: number;
+}): Promise<ApiResponse<{ items: AdInvoiceItem[]; total: number; page: number; limit: number }>> {
+  try {
+    const res = await gatewayClient.get<{ items: AdInvoiceItem[]; total: number; page: number; limit: number }>(
+      '/orders/seller/ad-invoices',
+      {
+        params: {
+          ...(params?.page !== undefined ? { page: params.page } : {}),
+          ...(params?.limit !== undefined ? { limit: params.limit } : {}),
+        },
+      },
+    );
+    return { data: { items: res.items ?? [], total: res.total, page: res.page, limit: res.limit }, status: 200 };
+  } catch (err) {
+    console.error('[orders] fetchSellerAdInvoices', err);
+    const message = err instanceof GatewayError ? err.message : 'Error al cargar las facturas de publicidad';
+    return { error: message, status: err instanceof GatewayError ? err.status : 500 };
+  }
+}
+
+/** Ruta de descarga del PDF de una factura (`invoice`) o rectificativa (`credit-note`) de publicidad. */
+export const adInvoiceDownloadPath = (kind: AdInvoiceItem['kind'], id: string) =>
+  `/api/v1/orders/seller/ad-invoices/${kind}/${id}/download`;
+
 // ─── Deudas y contracargos del productor (libro por pedido) ──────────────────
 
 export type SellerDebtKind = 'REVERSAL_FAILED' | 'CHARGEBACK_LOST' | 'MANUAL' | 'STRIPE_FEE';
