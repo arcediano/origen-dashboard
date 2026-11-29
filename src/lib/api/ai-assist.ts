@@ -6,6 +6,7 @@
  */
 
 import { gatewayClient, GatewayError } from './client';
+import { notifyAiCreditsChanged } from '@/lib/ai-assist/credits-events';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
 import type {
   AiCreditPurchaseStatusResult,
@@ -21,7 +22,9 @@ import type {
 } from '@/lib/ai-assist/assisted-product';
 import type {
   ProfileDraftInput,
+  RefineInstruction,
   ProfilePhotoCollection,
+  ProfileReviewFieldKey,
   ProfileReviewFields,
   ProfileReviewResult,
 } from '@/lib/ai-assist/profile-review';
@@ -87,11 +90,13 @@ export async function createAssistedProduct(
   input: CreateAssistedProductInput,
 ): Promise<AssistedProductResponse> {
   try {
-    return await gatewayClient.post<AssistedProductResponse>(
+    const result = await gatewayClient.post<AssistedProductResponse>(
       '/ai-assist/assisted-product',
       input,
       { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
     );
+    notifyAiCreditsChanged();
+    return result;
   } catch (error) {
     throw toAiAssistError(error);
   }
@@ -124,11 +129,13 @@ export async function regenerateProductPhoto(
   productId: string,
 ): Promise<RegeneratedProductPhoto> {
   try {
-    return await gatewayClient.post<RegeneratedProductPhoto>(
+    const result = await gatewayClient.post<RegeneratedProductPhoto>(
       `/ai-assist/products/${encodeURIComponent(productId)}/regenerate-photo`,
       {},
       { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
     );
+    notifyAiCreditsChanged();
+    return result;
   } catch (error) {
     throw toAiAssistError(error);
   }
@@ -154,11 +161,13 @@ export async function reviewProfile(
   photos?: ProfileReviewPhotoInput[],
 ): Promise<ProfileReviewResult> {
   try {
-    return await gatewayClient.post<ProfileReviewResult>(
+    const result = await gatewayClient.post<ProfileReviewResult>(
       '/ai-assist/profile-review',
       { ...fields, ...(photos && photos.length > 0 ? { photos } : {}) },
       { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
     );
+    notifyAiCreditsChanged();
+    return result;
   } catch (error) {
     throw toAiAssistError(error);
   }
@@ -198,6 +207,7 @@ export async function adaptPhotoWithAi(file: File): Promise<File> {
       { imageBase64, mediaType: 'image/jpeg' },
       { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
     );
+    notifyAiCreditsChanged();
     const bytes = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
     const baseName = file.name.replace(/\.[^.]+$/, '') || 'foto';
     return new File([bytes], `${baseName}-ia.jpg`, { type: 'image/jpeg' });
@@ -212,9 +222,32 @@ export async function adaptPhotoWithAi(file: File): Promise<File> {
  */
 export async function draftProfile(input: ProfileDraftInput): Promise<ProfileReviewResult> {
   try {
-    return await gatewayClient.post<ProfileReviewResult>('/ai-assist/profile-draft', input, {
+    const result = await gatewayClient.post<ProfileReviewResult>('/ai-assist/profile-draft', input, {
       timeoutMs: PROFILE_REVIEW_TIMEOUT_MS,
     });
+    notifyAiCreditsChanged();
+    return result;
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
+/**
+ * Ajusta un texto del perfil que el asistente ya propuso ("más corto", "más cercano"…). No consume créditos: es un
+ * retoque de algo ya entregado, para que ninguna propuesta que no convence se sienta como créditos perdidos.
+ */
+export async function refineProfileText(
+  field: ProfileReviewFieldKey,
+  text: string,
+  instruction: RefineInstruction,
+): Promise<string> {
+  try {
+    const res = await gatewayClient.post<{ text: string }>(
+      '/ai-assist/refine-text',
+      { field, text, instruction },
+      { timeoutMs: 60_000 },
+    );
+    return res.text;
   } catch (error) {
     throw toAiAssistError(error);
   }

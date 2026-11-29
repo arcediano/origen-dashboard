@@ -38,8 +38,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@arcediano/ux-library';
-import { AiAssistError, draftProfile, getAiAssistQuota, reviewProfile } from '@/lib/api/ai-assist';
+import { AiAssistError, draftProfile, getAiAssistQuota, refineProfileText, reviewProfile } from '@/lib/api/ai-assist';
+import { ProfileBuyerPreview } from './ProfileBuyerPreview';
 import { PROFILE_DRAFT_FORM_ID, ProfileDraftForm } from './ProfileDraftForm';
+import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/components/ai-onboarding/AiProgressSteps';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
 import {
@@ -48,7 +50,9 @@ import {
   type ProfilePhotoCandidate,
   type ProfilePhotoCollection,
   type ProfilePhotoSuggestion,
+  REFINE_OPTIONS,
   type ProfileDraftInput,
+  type RefineInstruction,
   type ProfileReviewFieldKey,
   type ProfileReviewFields,
   type ProfileReviewSuggestion,
@@ -67,6 +71,8 @@ interface ProfileAiReviewButtonProps {
   onApplyPhoto?: (collection: ProfilePhotoCollection, itemId: string, file: File) => void;
   variant?: 'button' | 'banner';
   disabled?: boolean;
+  /** Nombre del negocio, para la vista previa "así lo verá el comprador". */
+  businessName?: string;
 }
 
 /** Convierte la data URL que devuelve el backend en un `File` para aplicarla como foto sustituida. */
@@ -83,6 +89,7 @@ export function ProfileAiReviewButton({
   onApplyPhoto,
   variant = 'button',
   disabled,
+  businessName,
 }: ProfileAiReviewButtonProps) {
   const [step, setStep] = useState<Step>('idle');
   const [mode, setMode] = useState<Mode>('review');
@@ -93,6 +100,11 @@ export function ProfileAiReviewButton({
     {} as Record<ProfilePhotoCollection, 'accepted' | 'discarded'>,
   );
   const [errorMessage, setErrorMessage] = useState('');
+  const [refining, setRefining] = useState<ProfileReviewFieldKey | null>(null);
+  const [refineError, setRefineError] = useState('');
+  /** Versiones anteriores de cada propuesta, para poder deshacer un ajuste. */
+  const [history, setHistory] = useState<Partial<Record<ProfileReviewFieldKey, string[]>>>({});
+  const [showPreview, setShowPreview] = useState(false);
   const [showAddCredits, setShowAddCredits] = useState(false);
   const [quota, setQuota] = useState<AiAssistQuota | null>(null);
 
@@ -193,6 +205,30 @@ export function ProfileAiReviewButton({
     }
   }
 
+  async function handleRefine(suggestion: ProfileReviewSuggestion, instruction: RefineInstruction) {
+    if (refining) return;
+    setRefining(suggestion.field);
+    setRefineError('');
+    try {
+      const refined = await refineProfileText(suggestion.field, suggestion.suggested, instruction);
+      setHistory((prev) => ({ ...prev, [suggestion.field]: [...(prev[suggestion.field] ?? []), suggestion.suggested] }));
+      setSuggestions((prev) => prev.map((s) => (s.field === suggestion.field ? { ...s, suggested: refined } : s)));
+    } catch (error) {
+      setRefineError(
+        error instanceof AiAssistError ? error.message : 'No hemos podido ajustar el texto. Inténtalo de nuevo.',
+      );
+    } finally {
+      setRefining(null);
+    }
+  }
+
+  function handleUndoRefine(field: ProfileReviewFieldKey) {
+    const previous = history[field]?.at(-1);
+    if (previous === undefined) return;
+    setHistory((prev) => ({ ...prev, [field]: (prev[field] ?? []).slice(0, -1) }));
+    setSuggestions((prev) => prev.map((s) => (s.field === field ? { ...s, suggested: previous } : s)));
+  }
+
   function handleAccept(suggestion: ProfileReviewSuggestion) {
     onApply(suggestion.field, suggestion.suggested);
     setDecided((prev) => ({ ...prev, [suggestion.field]: 'accepted' }));
@@ -225,6 +261,9 @@ export function ProfileAiReviewButton({
     setDecided({});
     setPhotoDecided({} as Record<ProfilePhotoCollection, 'accepted' | 'discarded'>);
     setErrorMessage('');
+    setHistory({});
+    setRefineError('');
+    setShowPreview(false);
   }
 
   const open = step !== 'idle';
@@ -234,6 +273,20 @@ export function ProfileAiReviewButton({
 
   const anyAccepted =
     Object.values(decided).includes('accepted') || Object.values(photoDecided).includes('accepted');
+  const loadingStages =
+    mode === 'draft'
+      ? ['Leyendo lo que nos has contado', 'Redactando eslogan, historia y producción', 'Comprobando que no inventa nada']
+      : [
+          'Leyendo tus textos',
+          'Proponiendo mejoras',
+          ...(photos.length > 0 ? ['Mejorando la luz de tus fotos'] : []),
+          'Comprobando que no cambia el significado',
+        ];
+  const stageIndex = useStageProgress(loadingStages.length, 7000, step === 'loading');
+  const previewValues: Partial<Record<ProfileReviewFieldKey, string>> = { ...fields };
+  for (const s of suggestions) {
+    if (decided[s.field] !== 'discarded') previewValues[s.field] = s.suggested;
+  }
   const textCount = Object.values(fields).filter((v) => v?.trim()).length;
   const remaining = quota ? Math.max(0, quota.total - quota.used) : null;
 
@@ -430,9 +483,12 @@ export function ProfileAiReviewButton({
           )}
 
           {step === 'loading' && (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <Loader2 className="h-6 w-6 animate-spin text-hoja-tinta" aria-hidden="true" />
-              <p className="text-sm text-text-subtle">{mode === 'draft' ? 'Redactando tu perfil…' : 'Revisando tu perfil…'}</p>
+            <div className="flex flex-col items-center gap-4 py-8 text-center">
+              <DialogTitle className="text-base">
+                {mode === 'draft' ? 'Redactando tu perfil…' : 'Revisando tu perfil…'}
+              </DialogTitle>
+              <AiProgressSteps stages={loadingStages} current={stageIndex} className="mx-auto max-w-xs" />
+              <p className="text-sm text-text-subtle">Puede tardar hasta un minuto. No cierres esta ventana.</p>
             </div>
           )}
 
@@ -485,7 +541,26 @@ export function ProfileAiReviewButton({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="max-h-[60vh] space-y-4 overflow-y-auto">
+              <div className="max-h-[60vh] space-y-4 overflow-y-auto px-3 pb-1">
+                {suggestions.length > 0 && (
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      aria-expanded={showPreview}
+                      onClick={() => setShowPreview((v) => !v)}
+                      data-testid="toggle-buyer-preview"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-subtle bg-white px-4 text-sm font-semibold text-origen-bosque hover:bg-origen-pradera/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
+                    >
+                      {showPreview ? 'Ocultar la vista del comprador' : 'Ver cómo lo verá el comprador'}
+                    </button>
+                    {showPreview && <ProfileBuyerPreview businessName={businessName} values={previewValues} />}
+                  </div>
+                )}
+                {refineError && (
+                  <p role="alert" className="text-sm font-medium text-feedback-danger-text">
+                    {refineError}
+                  </p>
+                )}
                 {suggestions.map((suggestion) => {
                   const state = decided[suggestion.field];
                   return (
@@ -521,6 +596,34 @@ export function ProfileAiReviewButton({
                       </p>
                       {suggestion.reason && <p className="text-sm italic text-text-subtle">{suggestion.reason}</p>}
 
+                      {!state && (
+                        <div className="space-y-2 pt-1" data-testid={`refine-${suggestion.field}`}>
+                          <p className="text-sm font-medium text-origen-bosque">¿No te convence? Ajústalo (gratis):</p>
+                          <div className="flex flex-wrap gap-2">
+                            {REFINE_OPTIONS.map(({ value, label }) => (
+                              <button
+                                key={value}
+                                type="button"
+                                disabled={refining !== null}
+                                onClick={() => void handleRefine(suggestion, value)}
+                                className="min-h-11 rounded-full border border-border-subtle bg-white px-4 text-sm font-medium text-origen-bosque hover:bg-origen-pradera/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50"
+                              >
+                                {refining === suggestion.field ? '…' : label}
+                              </button>
+                            ))}
+                            {(history[suggestion.field]?.length ?? 0) > 0 && (
+                              <button
+                                type="button"
+                                disabled={refining !== null}
+                                onClick={() => handleUndoRefine(suggestion.field)}
+                                className="min-h-11 px-2 text-sm font-semibold text-origen-bosque underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
+                              >
+                                Deshacer
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                       {!state && (
                         <div className="flex gap-2 pt-1">
                           <Button

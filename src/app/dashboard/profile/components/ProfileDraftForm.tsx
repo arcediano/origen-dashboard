@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { Camera, Plus, X } from 'lucide-react';
 import { Label, Textarea } from '@arcediano/ux-library';
 import { resizeLabelImage } from '@/lib/ai-assist/resize-label-image';
+import { VoiceInputButton, appendDictation } from '@/components/shared/VoiceInputButton';
 import {
   PROFILE_DRAFT_MAX_PHOTOS,
   PROFILE_DRAFT_QUESTIONS,
@@ -96,6 +97,12 @@ export function ProfileDraftForm({
               rows={3}
               className="min-h-[88px] resize-y bg-white text-base leading-6"
             />
+            <VoiceInputButton
+              label={`Dictar: ${label}`}
+              onText={(chunk) =>
+                setAnswers((prev) => ({ ...prev, [key]: appendDictation(prev[key] ?? '', chunk).slice(0, MAX_ANSWER) }))
+              }
+            />
           </div>
         ))}
 
@@ -117,6 +124,10 @@ export function ProfileDraftForm({
                 maxLength={MAX_NOTES}
                 rows={4}
                 className="min-h-[110px] resize-y bg-white text-base leading-6"
+              />
+              <VoiceInputButton
+                label="Dictar el texto"
+                onText={(chunk) => setNotes((prev) => appendDictation(prev, chunk).slice(0, MAX_NOTES))}
               />
             </div>
 

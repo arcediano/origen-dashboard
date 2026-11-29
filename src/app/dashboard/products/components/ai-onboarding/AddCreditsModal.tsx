@@ -36,6 +36,7 @@ import {
 } from '@arcediano/ux-library';
 import { CREDITS_VAT_RATE_PCT, splitVatIncluded, whatCreditsCover } from '@/lib/ai-assist/credit-costs';
 import { cn } from '@/lib/utils';
+import { notifyAiCreditsChanged } from '@/hooks/useAiCredits';
 import {
   checkoutAiCredits,
   checkoutAiCreditsWithSavedCard,
@@ -580,6 +581,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
 
   const handleSucceeded = () => {
     setSucceeded(true);
+    notifyAiCreditsChanged();
     onCreditsPurchased();
   };
 
