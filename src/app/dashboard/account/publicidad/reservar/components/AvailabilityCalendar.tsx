@@ -33,7 +33,7 @@ export interface AvailabilityCalendarProps {
   end: string;
   packDays: PackDays;
   onChange: (start: string, end: string) => void;
-  /** Aviso cuando un clic no se puede aplicar (día ocupado, tramo que cruza días completos, más de 60 días). */
+  /** Aviso cuando un clic no se puede aplicar (día ocupado, tramo que cruza días completos, pack que se sale del calendario). */
   onNotice?: (message: string | null) => void;
 }
 
