@@ -719,7 +719,7 @@ export default function ReservarPuntoPage() {
                       onClick={() => setTheme(t)}
                       className={cn('flex min-h-11 items-center gap-2 rounded-full border-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera', theme === t ? 'border-origen-bosque bg-origen-pradera/5 font-semibold text-origen-bosque' : 'border-border-subtle text-origen-oscuro')}
                     >
-                      <span className="h-4 w-4 rounded-full border border-border" style={{ background: AD_THEMES[t].background }} aria-hidden="true" />
+                      <span className="h-4 w-4 rounded-full border-2" style={{ background: AD_THEMES[t].background, borderColor: AD_THEMES[t].accent }} aria-hidden="true" />
                       {AD_THEMES[t].label}
                     </button>
                   ))}
