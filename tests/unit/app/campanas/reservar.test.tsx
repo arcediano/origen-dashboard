@@ -114,15 +114,17 @@ describe('Reservar un punto de publicidad', () => {
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
-  it('cada punto muestra un esquema de dónde se ve y el precio de los packs de 1, 3 y 5 días', async () => {
+  it('cada punto enseña dónde se ve (captura real si la hay, esquema si no) y solo el precio desde; los días se eligen después', async () => {
     render(<ReservarPuntoPage />);
     const card = await screen.findByTestId('placement-catalog-hero-banner');
-    expect(card.querySelector('[data-testid="placement-example"]')).not.toBeNull();
-    expect(card.querySelector('[data-testid="example-slot"]')).not.toBeNull();
-    expect(screen.getByTestId('price-catalog-hero-banner-1')).toHaveTextContent('15,00');
-    expect(screen.getByTestId('price-catalog-hero-banner-3')).toHaveTextContent('40,50');
-    expect(screen.getByTestId('price-catalog-hero-banner-3')).toHaveTextContent('-10 %');
-    expect(screen.getByTestId('price-catalog-hero-banner-5')).toHaveTextContent('60,00');
+    const real = card.querySelector('[data-testid="placement-example"]');
+    expect(real).toHaveAttribute('data-kind', 'real');
+    expect(real?.querySelector('img')).toHaveAttribute('src', '/ads-examples/catalog-hero-banner.jpg');
+    const zone = screen.getByTestId('placement-territory-hero-banner');
+    expect(zone.querySelector('[data-testid="placement-example"]')).toHaveAttribute('data-kind', 'schema');
+    expect(card).toHaveTextContent(/Desde\s*15,00/);
+    expect(card).toHaveTextContent('los días se eligen en el paso 3');
+    expect(screen.queryByTestId('price-catalog-hero-banner-3')).not.toBeInTheDocument();
   });
 
   it('recorre punto → destino → calendario y calcula el presupuesto al elegir un tramo de días', async () => {
