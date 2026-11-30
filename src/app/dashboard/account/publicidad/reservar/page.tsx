@@ -34,6 +34,7 @@ import {
   FORMAT_INFO,
   PACK_DAYS,
   PACK_DISCOUNT_PERCENT,
+  SHOWCASE_PRODUCTS,
   type PackDays,
   packTotalCents,
   HEADLINE_MAX,
@@ -93,6 +94,8 @@ interface ProductChoice {
   images: string[];
   /** Precio base (€), para enseñar «Desde X €» en la vista previa */
   price: number | null;
+  /** Ventas, para elegir sus productos más vendidos (collage del banner de perfil) */
+  sales: number;
 }
 
 interface ProducerChoice {
@@ -174,6 +177,7 @@ export default function ReservarPuntoPage() {
   const [products, setProducts] = useState<ProductChoice[] | null>(null);
   const [product, setProduct] = useState<ProductChoice | null>(null);
   const [producer, setProducer] = useState<ProducerChoice | null>(null);
+  const [useShowcase, setUseShowcase] = useState(true);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [categorySlug, setCategorySlug] = useState('');
   const [territories, setTerritories] = useState<MyTerritory[] | null>(null);
@@ -241,6 +245,7 @@ export default function ReservarPuntoPage() {
         image: p.mainImage?.url ?? null,
         images: uniqueUrls([p.mainImage?.url, ...(p.gallery ?? []).map((g) => g.url)]),
         price: typeof p.basePrice === 'number' && p.basePrice > 0 ? p.basePrice : null,
+        sales: typeof p.sales === 'number' ? p.sales : 0,
       })),
     );
     const story = profile?.data?.story;
@@ -338,6 +343,18 @@ export default function ReservarPuntoPage() {
     setCalendarNotice(r.notice ?? null);
     if (r.notice) { setStart(''); setEnd(''); } else { setStart(r.start); setEnd(r.end); }
   };
+
+  // Collage de sus 3 productos más vendidos (con foto): solo al promocionar el perfil y si tiene al menos 2.
+  const topProducts = useMemo(
+    () => [...(products ?? [])].filter((p) => !!p.image).sort((a, b) => b.sales - a.sales).slice(0, SHOWCASE_PRODUCTS),
+    [products],
+  );
+  const showcaseAvailable = targetType === 'PRODUCER' && topProducts.length >= 2;
+  const showcase = showcaseAvailable && useShowcase;
+  // La foto única es el respaldo del collage: sin elegir otra, se usa la del producto más vendido.
+  useEffect(() => {
+    if (showcase && !imageUrl && topProducts[0]?.image) setImageUrl(topProducts[0].image);
+  }, [showcase, imageUrl, topProducts]);
 
   // Banner de un perfil: el botón por defecto es «Conocer al productor» (si el productor no lo ha cambiado).
   useEffect(() => {
@@ -476,7 +493,7 @@ export default function ReservarPuntoPage() {
           ...(tagline.trim() ? { tagline: tagline.trim() } : {}),
           ctaText: ctaText.trim(),
           ...(imageUrl ? { imageUrl } : {}),
-          layout: 'SPLIT',
+          layout: showcase ? 'SHOWCASE' : 'SPLIT',
         }
       : null;
 
@@ -693,7 +710,29 @@ export default function ReservarPuntoPage() {
                 <p className="text-xs text-text-subtle">
                   Elige una foto de {targetType === 'PRODUCT' ? 'tu producto' : 'tu perfil'}. Se muestra <strong>sin retocar</strong> y llenando todo su espacio en el banner: con una foto cuadrada (como las de tu catálogo) se ve completa; si es apaisada, se recortan un poco los lados.
                 </p>
-                {sourceImages.length > 0 && (
+                {targetType === 'PRODUCER' && (
+                  <div role="radiogroup" aria-label="Imagen del banner de perfil" className="grid gap-2 sm:grid-cols-2" data-testid="showcase-choice">
+                    {[
+                      { id: 'collage', on: true, label: `Mis ${SHOWCASE_PRODUCTS} productos más vendidos`, hint: showcaseAvailable ? 'Fotos reales de tu catálogo, sin retocar: se ve qué vendes sin salir del banner.' : 'Necesitas al menos 2 productos activos con foto.', disabled: !showcaseAvailable },
+                      { id: 'photo', on: false, label: 'Una foto', hint: 'Una foto de tu perfil (portada, galería, local o equipo).', disabled: false },
+                    ].map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={o.on ? showcase : !showcase}
+                        disabled={o.disabled}
+                        data-testid={`showcase-${o.id}`}
+                        onClick={() => setUseShowcase(o.on)}
+                        className={cn('rounded-xl border-2 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:cursor-not-allowed disabled:opacity-60', (o.on ? showcase : !showcase) ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle')}
+                      >
+                        <span className="block text-sm font-semibold text-origen-bosque">{o.label}</span>
+                        <span className="mt-0.5 block text-xs text-text-subtle">{o.hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!showcase && sourceImages.length > 0 && (
                   <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Fotos disponibles">
                     {sourceImages.map((url, i) => (
                       <li key={url}>
@@ -712,10 +751,23 @@ export default function ReservarPuntoPage() {
                     ))}
                   </ul>
                 )}
+                {showcase && (
+                  <ul className="grid grid-cols-3 gap-2" aria-label="Productos del collage" data-testid="showcase-products">
+                    {topProducts.map((p) => (
+                      <li key={p.slug} className="overflow-hidden rounded-lg border border-border-subtle">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.image as string} alt={p.name} className="aspect-square w-full object-cover" loading="lazy" />
+                        <p className="truncate px-1.5 py-1 text-[11px] text-text-subtle">{p.name}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void onPickFile(e.target.files?.[0]); e.target.value = ''; }} data-testid="banner-file" />
-                <Button type="button" variant="outline" className="w-full sm:w-auto" loading={uploading} loadingText="Subiendo…" onClick={() => fileInput.current?.click()}>
-                  <Upload className="h-4 w-4" aria-hidden="true" />Subir otra foto
-                </Button>
+                {!showcase && (
+                  <Button type="button" variant="outline" className="w-full sm:w-auto" loading={uploading} loadingText="Subiendo…" onClick={() => fileInput.current?.click()}>
+                    <Upload className="h-4 w-4" aria-hidden="true" />Subir otra foto
+                  </Button>
+                )}
               </Card>
 
               <Card padding="md" className="space-y-3">
@@ -763,7 +815,7 @@ export default function ReservarPuntoPage() {
                   ))}
                 </div>
               </div>
-              <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} layout="SPLIT" producer={targetType === 'PRODUCER' && producer ? { name: producer.name, logoUrl: producer.logoUrl, city: producer.city } : null} priceFrom={targetType === 'PRODUCT' && product?.price ? formatEur(Math.round(product.price * 100)) : null} />
+              <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} layout="SPLIT" collage={showcase ? topProducts.map((p) => p.image as string) : null} producer={targetType === 'PRODUCER' && producer ? { name: producer.name, logoUrl: producer.logoUrl, city: producer.city } : null} priceFrom={targetType === 'PRODUCT' && product?.price ? formatEur(Math.round(product.price * 100)) : null} />
               <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
             </div>
 

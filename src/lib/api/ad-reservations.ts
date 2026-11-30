@@ -55,8 +55,8 @@ export interface CreateReservationInput extends ReservationContext {
   ctaText?: string;
   imageUrl?: string;
   imageMobileUrl?: string;
-  /** FULL (imagen a todo el banner) o SPLIT (foto entera + fondo temático). */
-  layout?: 'FULL' | 'SPLIT';
+  /** FULL (imagen a todo el banner), SPLIT (foto sobre el fondo crema de la marca) o SHOWCASE (SPLIT con el collage de los 3 productos más vendidos; solo perfil). */
+  layout?: 'FULL' | 'SPLIT' | 'SHOWCASE';
   theme?: string;
   paymentMethodId?: string;
 }
