@@ -1,11 +1,14 @@
 /**
  * @component PlacementExample
- * @description Esquema de la página donde se verá el banner de un punto de publicidad, con el hueco resaltado («Tu banner»), para que
- * el productor entienda de un vistazo dónde aparece sin leer la descripción. Es un dibujo esquemático (bloques grises), no una captura:
- * cada punto tiene su composición y los desconocidos caen en una según el formato.
+ * @description Dónde se verá el banner de un punto de publicidad, con el hueco resaltado, para que el productor lo identifique de un
+ * vistazo sin leer la descripción. Los puntos con captura real de la web (`public/ads-examples/<clave>.jpg`) la enseñan; el resto
+ * cae en un esquema (bloques grises) con una composición por punto o, si es desconocido, según el formato.
  */
 
 import { cn } from '@/lib/utils';
+
+/** Puntos con captura real de la web con el hueco del banner marcado. */
+export const REAL_SCREENSHOTS: ReadonlySet<string> = new Set(['catalog-hero-banner', 'category-hero-banner', 'homepage-producers-carousel']);
 import type { AdFormat } from '@/lib/api/ad-reservations';
 
 type Block = 'nav' | 'hero' | 'chips' | 'grid' | 'cards' | 'title' | 'list' | 'profile' | 'ad';
@@ -130,6 +133,17 @@ function render(block: Block, format: AdFormat, i: number) {
 }
 
 export function PlacementExample({ placementKey, format, className }: { placementKey: string; format: AdFormat; className?: string }) {
+  if (REAL_SCREENSHOTS.has(placementKey)) {
+    return (
+      <figure className={cn('w-full', className)} data-testid="placement-example" data-kind="real">
+        <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface-alt">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/ads-examples/${placementKey}.jpg`} alt="Captura de la web con el recuadro verde donde se verá tu banner" className="block h-auto w-full" loading="lazy" />
+        </div>
+        <figcaption className="mt-1 text-center text-[11px] text-text-subtle">Así se ve en la web: el recuadro verde es tu banner.</figcaption>
+      </figure>
+    );
+  }
   const layout = LAYOUTS[placementKey] ?? FALLBACK[format];
   const body = (
     <div className="space-y-2 p-2" aria-hidden="true">
@@ -137,7 +151,7 @@ export function PlacementExample({ placementKey, format, className }: { placemen
     </div>
   );
   return (
-    <figure className={cn('mx-auto w-full max-w-sm', className)} data-testid="placement-example">
+    <figure className={cn('mx-auto w-full max-w-sm', className)} data-testid="placement-example" data-kind="schema">
       {layout.app ? (
         <div className="mx-auto w-40 rounded-2xl border-2 border-border bg-surface-alt">{body}</div>
       ) : (

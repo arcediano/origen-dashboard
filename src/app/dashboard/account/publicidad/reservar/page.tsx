@@ -475,16 +475,7 @@ export default function ReservarPuntoPage() {
                     <p className="mt-1 text-sm text-text-subtle">{p.description}</p>
                     <p className="mt-2 text-xs text-text-subtle">{FORMAT_INFO[p.format].label} · {FORMAT_INFO[p.format].size}</p>
                     <PlacementExample placementKey={p.key} format={p.format} className="mt-3" />
-                    <ul className="mt-3 grid grid-cols-3 gap-1.5 text-center" aria-label="Precios por duración (IVA incluido)">
-                      {PACK_DAYS.map((d) => (
-                        <li key={d} className="rounded-lg bg-origen-pastel/40 px-1 py-1.5" data-testid={`price-${p.key}-${d}`}>
-                          <span className="block text-xs font-semibold text-origen-bosque">{d} {d === 1 ? 'día' : 'días'}</span>
-                          <span className="block text-sm text-origen-oscuro">{formatEur(packTotalCents(p.dailyRate, d))}</span>
-                          {PACK_DISCOUNT_PERCENT[d] > 0 && <span className="block text-[10px] font-medium text-hoja-tinta">-{PACK_DISCOUNT_PERCENT[d]} %</span>}
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-1.5 text-[11px] text-text-subtle">Días seguidos · IVA incluido</p>
+                    <p className="mt-3 text-sm"><span className="text-text-subtle">Desde </span><strong className="text-origen-bosque">{formatEur(Math.round(p.dailyRate * 100))}</strong> <span className="text-text-subtle">/ día (IVA incl.) · los días se eligen en el paso 3</span></p>
                   </ChoiceCard>
                 ))}
               </div>
