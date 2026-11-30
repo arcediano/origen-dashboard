@@ -15,6 +15,8 @@ export const PACK_DISCOUNT_PERCENT: Record<PackDays, number> = { 1: 0, 3: 10, 5:
 export function packTotalCents(dailyRate: number, days: PackDays): number {
   return Math.round((Math.round(dailyRate * 100) * days * (100 - PACK_DISCOUNT_PERCENT[days])) / 100);
 }
+/** Productos del collage del banner de perfil (los más vendidos con foto). */
+export const SHOWCASE_PRODUCTS = 3;
 export const HEADLINE_MAX = 50;
 export const TAGLINE_MAX = 100;
 export const CTA_MAX = 24;
