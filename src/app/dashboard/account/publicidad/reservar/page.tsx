@@ -100,6 +100,9 @@ interface ProducerChoice {
   tagline: string;
   description: string;
   images: string[];
+  /** Logo real y ciudad: salen en el banner de perfil (en la web, del perfil publicado) */
+  logoUrl: string | null;
+  city: string | null;
 }
 
 function uniqueUrls(urls: Array<string | null | undefined>): string[] {
@@ -246,9 +249,11 @@ export default function ReservarPuntoPage() {
       name: story?.businessName ?? profile?.data?.fiscal?.businessName ?? 'Mi negocio',
       tagline: story?.tagline ?? '',
       description: story?.description ?? '',
+      logoUrl: visual?.logoUrl ?? null,
+      city: profile?.data?.location?.city?.trim() || null,
+      // El logo no es una foto del banner: va aparte, tal cual, junto al nombre.
       images: uniqueUrls([
         visual?.bannerUrl,
-        visual?.logoUrl,
         ...[...(visual?.galleryImages ?? []), ...(visual?.locationImages ?? []), ...(visual?.teamPhotos ?? [])].map((i) => i.url),
       ]),
     });
@@ -333,6 +338,12 @@ export default function ReservarPuntoPage() {
     setCalendarNotice(r.notice ?? null);
     if (r.notice) { setStart(''); setEnd(''); } else { setStart(r.start); setEnd(r.end); }
   };
+
+  // Banner de un perfil: el botón por defecto es «Conocer al productor» (si el productor no lo ha cambiado).
+  useEffect(() => {
+    if (targetType === 'PRODUCER') setCtaText((c) => (c === 'Descubrir' ? 'Conocer al productor' : c));
+    else setCtaText((c) => (c === 'Conocer al productor' ? 'Descubrir' : c));
+  }, [targetType]);
 
   const issues = bannerIssues({ headline, tagline, ctaText, imageUrl });
 
@@ -752,7 +763,7 @@ export default function ReservarPuntoPage() {
                   ))}
                 </div>
               </div>
-              <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} layout="SPLIT" priceFrom={targetType === 'PRODUCT' && product?.price ? formatEur(Math.round(product.price * 100)) : null} />
+              <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} layout="SPLIT" producer={targetType === 'PRODUCER' && producer ? { name: producer.name, logoUrl: producer.logoUrl, city: producer.city } : null} priceFrom={targetType === 'PRODUCT' && product?.price ? formatEur(Math.round(product.price * 100)) : null} />
               <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
             </div>
 
