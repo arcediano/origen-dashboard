@@ -27,6 +27,8 @@ export interface AdBannerPreviewProps {
   priceFrom?: string | null;
   /** Anuncio de un productor: su logo real, nombre y ciudad (como en la web, donde salen del perfil). */
   producer?: { name: string; logoUrl: string | null; city: string | null } | null;
+  /** Collage de los productos más vendidos (fotos del catálogo, hasta 3): sustituye a la foto única en ancho y tarjeta. */
+  collage?: string[] | null;
 }
 
 function AdLabel({ className }: { className?: string }) {
@@ -62,8 +64,8 @@ function Placeholder() {
 const SPLIT_BACKGROUND =
   'radial-gradient(circle at 14% 20%, hsl(var(--pradera) / .22) 0 2px, transparent 3px), radial-gradient(circle at 82% 34%, hsl(var(--pradera) / .18) 0 1.5px, transparent 3px), radial-gradient(circle at 40% 84%, hsl(var(--pradera) / .2) 0 1.5px, transparent 3px), linear-gradient(135deg, hsl(var(--crema)) 0%, hsl(var(--pastel) / .6) 100%)';
 
-function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom, producer }: {
-  format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; priceFrom?: string | null; producer?: { name: string; logoUrl: string | null; city: string | null } | null;
+function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom, producer, collage }: {
+  format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; priceFrom?: string | null; producer?: { name: string; logoUrl: string | null; city: string | null } | null; collage?: string[] | null;
 }) {
   // Mismo diseño que la web: un solo estilo (fondo crema, doble reborde verde, foto que llena todo su espacio con marco blanco); móvil con la foto grande arriba.
   const photo = imageUrl ? (
@@ -76,6 +78,20 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
   ) : (
     <div className="h-full w-full overflow-hidden rounded-xl bg-white shadow-md"><Placeholder /></div>
   );
+  const tops = collage ?? [];
+  const collageEl =
+    tops.length >= 2 ? (
+      <span className="grid h-full w-full grid-cols-3 grid-rows-2 gap-1 rounded-xl bg-white p-1 shadow-md ring-1 ring-black/5" data-testid="preview-collage">
+        {tops.map((u, i) => (
+          <span key={u} className={cn('relative block overflow-hidden rounded-lg', i === 0 ? 'col-span-2 row-span-2' : tops.length === 2 ? 'col-span-1 row-span-2' : 'col-span-1')}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- fotos ya subidas del catálogo */}
+            <img src={u} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          </span>
+        ))}
+      </span>
+    ) : null;
+  const slimFormat = format === 'SLIM';
+  const media = collageEl && !slimFormat ? collageEl : photo;
   const cta = (small: boolean) => (
     <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-origen-bosque font-semibold text-white shadow-sm', small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm')}>{ctaText || 'Botón'}</span>
   );
@@ -112,7 +128,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
   if (format === 'CARD') {
     return frame(
       <div className="flex flex-col p-1.5">
-        <div className="p-2.5 pb-2" style={{ aspectRatio: '1 / 1' }}>{photo}</div>
+        <div className="p-2.5 pb-2" style={{ aspectRatio: '1 / 1' }}>{media}</div>
         <div className="flex flex-col gap-1.5 px-3 pb-3">
           {label(false)}
           {lockup}
@@ -136,7 +152,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
     </div>
   ) : (
     <div className="flex flex-col gap-3 p-4">
-      <div className="aspect-square w-full">{photo}</div>
+      <div className="aspect-square w-full">{media}</div>
       <div className="flex flex-col gap-1.5">
         {label(false)}
         {lockup}
@@ -160,13 +176,13 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
           {!slim && chips}
           <div className="self-start">{cta(slim)}</div>
         </div>
-        <div className={cn('shrink-0', slim ? 'h-28 w-28' : 'h-48 w-48')}>{photo}</div>
+        <div className={cn('shrink-0', slim ? 'h-28 w-28' : 'h-48 w-48')}>{media}</div>
       </div>
     </>,
   );
 }
 
-export function AdBannerPreview({ format, device, imageUrl, headline, tagline, ctaText, layout = 'FULL', priceFrom, producer }: AdBannerPreviewProps) {
+export function AdBannerPreview({ format, device, imageUrl, headline, tagline, ctaText, layout = 'FULL', priceFrom, producer, collage }: AdBannerPreviewProps) {
   const mobile = device === 'mobile';
   const title = headline.trim() || 'Tu titular aquí';
   const sub = tagline.trim();
@@ -193,7 +209,7 @@ export function AdBannerPreview({ format, device, imageUrl, headline, tagline, c
       data-layout={layout}
     >
       {layout === 'SPLIT' ? (
-        <SplitPreview format={format} mobile={mobile} imageUrl={imageUrl} title={title} sub={sub} ctaText={ctaText} priceFrom={priceFrom} producer={producer} />
+        <SplitPreview format={format} mobile={mobile} imageUrl={imageUrl} title={title} sub={sub} ctaText={ctaText} priceFrom={priceFrom} producer={producer} collage={collage} />
       ) : format === 'CARD' ? (
         <>
           <div className="relative" style={{ aspectRatio: '4 / 3' }}>

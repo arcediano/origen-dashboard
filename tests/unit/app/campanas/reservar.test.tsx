@@ -268,6 +268,40 @@ describe('Reservar un punto de publicidad', () => {
     expect(screen.getByTestId('ad-banner-preview')).toHaveTextContent('Verificado');
   });
 
+  const threeProducts = () =>
+    api.products.mockResolvedValue({
+      status: 200,
+      data: {
+        items: [
+          { slug: 'a', name: 'Queso A', categoryId: 'c1', basePrice: 10, sales: 5, mainImage: { url: 'https://cdn/a.jpg' }, gallery: [] },
+          { slug: 'b', name: 'Queso B', categoryId: 'c1', basePrice: 12, sales: 50, mainImage: { url: 'https://cdn/b.jpg' }, gallery: [] },
+          { slug: 'c', name: 'Queso C', categoryId: 'c1', basePrice: 9, sales: 20, mainImage: { url: 'https://cdn/c.jpg' }, gallery: [] },
+          { slug: 'd', name: 'Queso D', categoryId: 'c1', basePrice: 8, sales: 1, mainImage: { url: 'https://cdn/d.jpg' }, gallery: [] },
+          { slug: 'e', name: 'Sin foto', categoryId: 'c1', basePrice: 8, sales: 999, gallery: [] },
+        ],
+      },
+    });
+
+  it('perfil con productos: collage de sus 3 más vendidos con foto por defecto (se puede cambiar a una foto)', async () => {
+    threeProducts();
+    await goToBanner();
+    expect(screen.getByTestId('showcase-collage')).toHaveAttribute('aria-checked', 'true');
+    const imgs = [...screen.getByTestId('showcase-products').querySelectorAll('img')].map((i) => i.getAttribute('src'));
+    expect(imgs).toEqual(['https://cdn/b.jpg', 'https://cdn/c.jpg', 'https://cdn/a.jpg']); // por ventas, sin el que no tiene foto
+    expect(screen.getAllByTestId('preview-collage').length).toBeGreaterThan(0);
+    expect(screen.queryAllByTestId('source-image')).toHaveLength(0); // con collage no se elige foto
+    await userEvent.click(screen.getByTestId('showcase-photo'));
+    expect(screen.getByTestId('showcase-photo')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByTestId('preview-collage')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('source-image').length).toBe(2);
+  });
+
+  it('con menos de 2 productos con foto el collage no está disponible', async () => {
+    await goToBanner(); // el mock por defecto solo tiene 1 producto
+    expect(screen.getByTestId('showcase-collage')).toBeDisabled();
+    expect(screen.getByTestId('showcase-photo')).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('antes de pagar se revisan los textos: lo no permitido bloquea y no deja continuar', async () => {
     api.review.mockResolvedValue({ corrected: { headline: 'x', tagline: '', ctaText: '' }, changedFields: [], blocked: true, issues: [{ field: 'headline', type: 'inappropriate', message: 'Contiene lenguaje ofensivo.' }], aiChecked: true });
     await goToBanner();
