@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import React from 'react';
 
 const api = vi.hoisted(() => ({
   placements: vi.fn(),
@@ -10,8 +11,6 @@ const api = vi.hoisted(() => ({
   products: vi.fn(),
   categories: vi.fn(),
   profile: vi.fn(),
-  upload: vi.fn(),
-  aiGenerate: vi.fn(),
   review: vi.fn(),
 }));
 
@@ -27,22 +26,39 @@ vi.mock('@/lib/api/ad-reservations', () => ({
 vi.mock('@/lib/api/products', () => ({ fetchProducts: api.products }));
 vi.mock('@/lib/api/categories', () => ({ fetchCategories: api.categories }));
 vi.mock('@/lib/api/producers', () => ({ getProducerProfile: api.profile }));
-vi.mock('@/lib/api/media', () => ({ uploadFile: api.upload }));
 vi.mock('@/lib/api/ai-assist', () => ({
   AiAssistError: class extends Error {
     constructor(m: string, public code: string | null) {
       super(m);
     }
   },
-  generateAdBanner: api.aiGenerate,
   reviewAdBannerText: api.review,
-  getAiCreditCards: vi.fn().mockResolvedValue({ defaultId: null, methods: [] }),
-  getAiAssistQuota: vi.fn().mockResolvedValue({ enabled: true, used: 1, total: 5 }),
 }));
-vi.mock('@/app/dashboard/products/components/ai-onboarding/AddCreditsModal', () => ({ AddCreditsModal: () => null }));
 vi.mock('@/app/dashboard/account/publicidad/reservar/components/ReservationPayment', () => ({
   ReservationPayment: ({ totalCents }: { totalCents: number }) => <div data-testid="payment-step">{totalCents}</div>,
 }));
+
+const { MockTrigger } = vi.hoisted(() => ({ MockTrigger: (_: { 'data-testid'?: string; className?: string; children?: unknown }) => null }));
+// El Select de Radix no se maneja bien en jsdom: aquí es un <select> nativo con las mismas props.
+vi.mock('@arcediano/ux-library', async (orig) => {
+  const actual = await orig<Record<string, unknown>>();
+  return {
+    ...actual,
+    Select: ({ value, onValueChange, children }: { value?: string; onValueChange?: (v: string) => void; children: React.ReactNode }) => {
+      const trigger = React.Children.toArray(children).find((c) => React.isValidElement(c) && c.type === MockTrigger) as React.ReactElement<{ 'data-testid'?: string }> | undefined;
+      return (
+        <select role="combobox" data-testid={trigger?.props['data-testid']} value={value ?? ''} onChange={(e) => onValueChange?.(e.target.value)}>
+          <option value="" />
+          {children}
+        </select>
+      );
+    },
+    SelectTrigger: MockTrigger,
+    SelectValue: () => null,
+    SelectContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    SelectItem: ({ value, children }: { value: string; children: React.ReactNode }) => <option value={value}>{children}</option>,
+  };
+});
 
 import ReservarPuntoPage from '@/app/dashboard/account/publicidad/reservar/page';
 import { addDays, firstBookableDay } from '@/lib/ad-reservation-flow';
@@ -219,7 +235,7 @@ describe('Reservar un punto de publicidad', () => {
     await pick(FIRST);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    return screen.findByTestId('ai-generate');
+    return screen.findByTestId('banner-headline');
   };
 
   const fillTexts = async (headline: string, tagline = 'Curado con paciencia', cta = 'Probar') => {
@@ -229,30 +245,64 @@ describe('Reservar un punto de publicidad', () => {
     }
   };
 
-  it('el banner usa la foto entera elegida con el estilo único de Origen, y la IA solo propone textos (1 crédito = 2 intentos)', async () => {
-    api.aiGenerate
-      .mockResolvedValueOnce({ image: null, proposals: [{ headline: 'Queso de cueva', tagline: 'Curado con paciencia', ctaText: 'Probar' }], charged: true, attemptsLeft: 1, attemptToken: 't1' })
-      .mockResolvedValueOnce({ image: null, proposals: [{ headline: 'Sabor de la sierra', tagline: 'Hecho a mano', ctaText: 'Descubrir' }], charged: false, attemptsLeft: 0, attemptToken: 't2' });
-    const generate = await goToBanner();
-    expect(screen.getByTestId('attempts-info')).toHaveTextContent('1 crédito incluye 2 intentos');
+  it('el banner usa la foto entera elegida con el estilo único de Origen; los textos los escribe el productor, sin IA ni subir fotos', async () => {
+    await goToBanner();
+    // Ni asistente de IA ni créditos ni subida de fotos: la foto sale del catálogo/perfil y los textos se escriben a mano.
+    expect(screen.queryByTestId('ai-generate')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('attempts-info')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('banner-file')).not.toBeInTheDocument();
+    expect(screen.queryByText(/crédito/i)).not.toBeInTheDocument();
+    // Punto de partida: nombre del negocio y su lema (se pueden cambiar).
+    expect(screen.getByTestId('banner-headline')).toHaveValue('Quesería Peña');
+    expect(screen.getByTestId('banner-tagline')).toHaveValue('Desde 1920');
     const photos = screen.getAllByTestId('source-image');
     expect(photos.length).toBe(2); // banner y galería del perfil
     await userEvent.click(photos[1]);
     expect(screen.getByTestId('ad-banner-preview')).toHaveAttribute('data-layout', 'SPLIT');
     expect(screen.getByTestId('ad-banner-preview').querySelector('img')).toHaveAttribute('src', 'https://cdn/g.jpg');
     expect(screen.queryByTestId('themes')).not.toBeInTheDocument(); // un solo estilo para todos los anuncios
+  });
 
-    await userEvent.click(generate);
-    expect(await screen.findByDisplayValue('Queso de cueva')).toBeInTheDocument();
-    expect(api.aiGenerate).toHaveBeenCalledWith(expect.objectContaining({ layout: 'SPLIT', targetType: 'PRODUCER', name: 'Quesería Peña', format: 'WIDE' }));
-    expect(api.aiGenerate.mock.calls[0][0].attemptToken).toBeUndefined();
-    expect(screen.getByTestId('attempts-info')).toHaveTextContent('Te queda 1 intento gratis');
-    expect(await screen.findByText(/Te queda 1 intento gratis con este crédito/)).toBeInTheDocument();
+  it('al promocionar un producto la foto es SIEMPRE la suya: no se elige ni se sube otra, y el titular parte del nombre del producto', async () => {
+    render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(await screen.findByTestId('target-product'));
+    await userEvent.selectOptions(await screen.findByRole('combobox'), 'queso-curado');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByTestId('availability-calendar');
+    await pick(FIRST);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByTestId('banner-headline')).toHaveValue('Queso curado');
+    expect(screen.getByTestId('product-photo').querySelector('img')).toHaveAttribute('src', 'https://cdn/q.jpg');
+    expect(screen.queryAllByTestId('source-image')).toHaveLength(0);
+    expect(screen.queryByTestId('banner-file')).not.toBeInTheDocument();
+    expect(screen.getByTestId('ad-banner-preview').querySelector('img')).toHaveAttribute('src', 'https://cdn/q.jpg');
+    expect(screen.getByTestId('banner-cta')).toHaveValue('Descubrir');
+    expect(screen.getByRole('button', { name: 'Continuar al pago' })).toBeEnabled();
+  });
 
-    await userEvent.click(generate);
-    expect(await screen.findByDisplayValue('Sabor de la sierra')).toBeInTheDocument();
-    expect(api.aiGenerate.mock.calls[1][0].attemptToken).toBe('t1'); // el segundo intento lleva el token del primero
-    expect(screen.getByTestId('attempts-info')).toHaveTextContent('Has usado los 2 intentos');
+  it('un producto sin foto avisa y no deja continuar', async () => {
+    api.products.mockResolvedValue({ status: 200, data: { items: [{ slug: 'sin-foto', name: 'Sin foto', categoryId: 'c1', gallery: [] }] } });
+    render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(await screen.findByTestId('target-product'));
+    await userEvent.selectOptions(await screen.findByRole('combobox'), 'sin-foto');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByTestId('availability-calendar');
+    await pick(FIRST);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByTestId('product-no-photo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar al pago' })).toBeDisabled();
+  });
+
+  it('el botón del banner ofrece sugerencias de un toque', async () => {
+    await goToBanner();
+    await userEvent.click(screen.getByRole('button', { name: 'Ver mis productos' }));
+    expect(screen.getByTestId('banner-cta')).toHaveValue('Ver mis productos');
   });
 
   it('el banner de un perfil lleva su logo real, nombre, ciudad y «Verificado»; el logo no es una foto elegible y el botón es «Conocer al productor»', async () => {

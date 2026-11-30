@@ -2,19 +2,22 @@
 
 /**
  * Reservar un punto de publicidad (CPD): el productor elige DÓNDE se verá su banner, QUÉ promociona (un producto o su perfil),
- * CUÁNDO (días desde mañana), diseña el banner partiendo de una foto de su producto o de su perfil que la IA (FLUX) adapta a la
- * campaña junto con los textos (1 crédito por imagen y texto) viendo cómo quedará y paga con tarjeta. La campaña queda pendiente de revisión; si se rechaza se devuelve todo el importe.
+ * CUÁNDO (días desde mañana), escribe los textos del banner viendo cómo quedará y paga con tarjeta. La foto no se sube ni se
+ * retoca: es la de su producto (o, en un perfil, el collage de sus más vendidos o una foto de su perfil). Los textos los escribe
+ * él (sin asistente de IA); antes de pagar se corrige la ortografía y se bloquea lo no permitido. La campaña queda pendiente de
+ * revisión; si se rechaza se devuelve todo el importe.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, Coins, Megaphone, Monitor, Smartphone, Sparkles, Upload } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ImageIcon, Lightbulb, Megaphone, Monitor, Pencil, Smartphone } from 'lucide-react';
 import {
   Alert,
   AlertDescription,
   Badge,
   Button,
   Card,
+  CardIconHeader,
   EmptyState,
   Input,
   Label,
@@ -24,7 +27,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
 } from '@arcediano/ux-library';
@@ -66,10 +68,7 @@ import {
 import { fetchProducts } from '@/lib/api/products';
 import { fetchCategories, type CategoryOption } from '@/lib/api/categories';
 import { getProducerProfile } from '@/lib/api/producers';
-import { uploadFile } from '@/lib/api/media';
-import { AiAssistError, generateAdBanner, reviewAdBannerText, type AdBannerCopyProposal, type AdTextReview } from '@/lib/api/ai-assist';
-import { useAiCredits } from '@/hooks/useAiCredits';
-import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
+import { reviewAdBannerText, type AdTextReview } from '@/lib/api/ai-assist';
 import { AdBannerPreview, type PreviewDevice } from './components/AdBannerPreview';
 import { packSelection, toDayMap } from '@/lib/ad-calendar';
 import { PlacementExample } from './components/PlacementExample';
@@ -148,6 +147,17 @@ function StepHeader({ current }: { current: Step }) {
   );
 }
 
+/** Ayuda de un campo de texto y su contador (el del Input de la librería no cuenta valores precargados). */
+function FieldHint({ hint, value, max }: { hint?: string; value: string; max: number }) {
+  const n = value.trim().length;
+  return (
+    <p className="mt-1.5 flex items-start justify-between gap-3 text-xs text-text-subtle">
+      <span>{hint}</span>
+      <span className={cn('shrink-0 tabular-nums', n >= max && 'font-semibold text-feedback-warning-text')} aria-label={`${n} de ${max} caracteres`}>{n}/{max}</span>
+    </p>
+  );
+}
+
 function ChoiceCard({ selected, onClick, children, testId }: { selected: boolean; onClick: () => void; children: React.ReactNode; testId?: string }) {
   return (
     <button
@@ -200,22 +210,15 @@ export default function ReservarPuntoPage() {
   const [tagline, setTagline] = useState('');
   const [ctaText, setCtaText] = useState('Descubrir');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
-  const [attemptToken, setAttemptToken] = useState<string | undefined>(undefined);
-  const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [textBlock, setTextBlock] = useState<string[] | null>(null);
   const [spellFix, setSpellFix] = useState<AdTextReview | null>(null);
-  const [brief, setBrief] = useState('');
   const [device, setDevice] = useState<PreviewDevice>('desktop');
-  const [uploading, setUploading] = useState(false);
-  const [aiBusy, setAiBusy] = useState(false);
+  // En un móvil la vista previa parte de «Móvil»: es lo que más se parece a lo que ve el productor.
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)')?.matches) setDevice('mobile');
+  }, []);
   const [bannerError, setBannerError] = useState<string | null>(null);
-  const [bannerNotice, setBannerNotice] = useState<string | null>(null);
-  const [proposals, setProposals] = useState<AdBannerCopyProposal[]>([]);
-  const [creditsOpen, setCreditsOpen] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const { remaining } = useAiCredits();
 
   const [paid, setPaid] = useState<ReservationSummary | null>(null);
 
@@ -364,87 +367,27 @@ export default function ReservarPuntoPage() {
 
   const issues = bannerIssues({ headline, tagline, ctaText, imageUrl });
 
-  const handleAiError = (e: unknown) => {
-    if (e instanceof AiAssistError && e.code === 'AI_PRODUCER_QUOTA_EXCEEDED') {
-      setBannerError('Te has quedado sin créditos de IA. Añade créditos para usar esta ayuda.');
-      setCreditsOpen(true);
-    } else setBannerError(e instanceof Error ? e.message : 'No se ha podido usar el asistente de IA.');
-  };
-
-  const upload = async (file: File) => {
-    const { url } = await uploadFile(file, 'visual/ad-banners');
-    if (!url) throw new Error('No se ha podido subir la imagen.');
-    setImageUrl(url);
-  };
-
-  const sourceImages = targetType === 'PRODUCT' ? (product?.images ?? []) : (producer?.images ?? []);
+  // La foto del banner nunca se sube: en un producto es SIEMPRE la suya (la principal del catálogo); en un perfil, el collage de
+  // sus más vendidos o una foto de su perfil (portada, galería, local o equipo).
+  const productPhoto = targetType === 'PRODUCT' ? (product?.image ?? null) : null;
+  useEffect(() => {
+    setImageUrl(targetType === 'PRODUCT' ? productPhoto : null);
+  }, [targetType, productPhoto]);
+  const profilePhotos = targetType === 'PRODUCER' ? (producer?.images ?? []) : [];
   const clearReview = () => {
     setTextBlock(null);
     setSpellFix(null);
   };
 
-  // Subir una foto propia: se usa entera como foto del banner.
-  const onPickFile = async (file: File | undefined) => {
-    if (!file) return;
-    setBannerError(null);
-    setBannerNotice(null);
-    setUploading(true);
-    try {
-      await upload(file);
-      setSourceUrl(null);
-    } catch (e) {
-      setBannerError(e instanceof Error ? e.message : 'No se ha podido subir la imagen.');
-    } finally {
-      setUploading(false);
-    }
+  // Punto de partida de los textos, para que nadie se enfrente a un campo vacío: el nombre del producto (o del negocio) y,
+  // en un perfil, su lema. Solo si todavía no ha escrito nada.
+  const prefillTexts = () => {
+    const base = targetType === 'PRODUCT' ? product?.name : producer?.name;
+    if (headline.trim() === '' && base) setHeadline(base.slice(0, HEADLINE_MAX));
+    if (tagline.trim() === '' && targetType === 'PRODUCER' && producer?.tagline) setTagline(producer.tagline.slice(0, TAGLINE_MAX));
   };
 
-  const pickSource = (url: string) => {
-    setSourceUrl(url);
-    setImageUrl(url); // la foto elegida se usa entera, sin retocar
-    setBannerNotice(null);
-  };
-
-  const generateWithAi = async () => {
-    if (!placement || !targetType) return;
-    setBannerError(null);
-    setBannerNotice(null);
-    clearReview();
-    setAiBusy(true);
-    try {
-      const description = targetType === 'PRODUCT' ? product?.description : [producer?.tagline, producer?.description].filter(Boolean).join('. ');
-      const out = await generateAdBanner({
-        layout: 'SPLIT',
-        format: placement.format,
-        targetType,
-        name: subject ?? '',
-        ...(description ? { description: description.slice(0, 1200) } : {}),
-        placementLabel: placement.label,
-        ...(brief.trim() ? { brief: brief.trim() } : {}),
-        ...(attemptToken ? { attemptToken } : {}),
-      });
-      setAttemptToken(out.attemptToken);
-      setAttemptsLeft(out.attemptsLeft);
-      setProposals(out.proposals);
-      if (out.proposals[0]) {
-        const first = out.proposals[0];
-        setHeadline(first.headline.slice(0, 80));
-        setTagline(first.tagline);
-        if (first.ctaText) setCtaText(first.ctaText);
-        setBannerNotice(
-          out.charged
-            ? `Textos listos (1 crédito). Te queda ${out.attemptsLeft} intento gratis con este crédito.`
-            : 'Segundo intento gratis usado. Si vuelves a pedir textos, se cobrará otro crédito (con 2 intentos).',
-        );
-      } else {
-        setBannerNotice('No hemos podido redactar los textos y no se ha cobrado nada. Inténtalo de nuevo o escríbelos tú.');
-      }
-    } catch (e) {
-      handleAiError(e);
-    } finally {
-      setAiBusy(false);
-    }
-  };
+  const pickPhoto = (url: string) => setImageUrl(url); // la foto elegida se usa entera, sin retocar
 
   // Antes de pagar se revisan los textos: lo no permitido se bloquea y la ortografía se corrige (con tu visto bueno).
   const continueToPay = async () => {
@@ -529,7 +472,7 @@ export default function ReservarPuntoPage() {
             Publicidad
           </Link>
           <h1 className="text-xl font-semibold text-origen-bosque sm:text-2xl">Reservar publicidad</h1>
-          <p className="mt-0.5 text-sm text-text-subtle">Elige dónde se verá tu banner, diséñalo con ayuda de la IA y paga con tarjeta.</p>
+          <p className="mt-0.5 text-sm text-text-subtle">Elige dónde se verá tu banner, escribe sus textos y paga con tarjeta.</p>
         </header>
         <StepHeader current={step} />
 
@@ -693,28 +636,49 @@ export default function ReservarPuntoPage() {
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
               <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setStep('destino')}>Atrás</Button>
-              <Button variant="primary" className="w-full sm:w-auto" disabled={!rangeChosen || !!dateError || quoting || !quote?.available} loading={quoting} onClick={() => setStep('banner')}>Continuar</Button>
+              <Button variant="primary" className="w-full sm:w-auto" disabled={!rangeChosen || !!dateError || quoting || !quote?.available} loading={quoting} onClick={() => { prefillTexts(); setStep('banner'); }}>Continuar</Button>
             </div>
           </section>
         )}
 
         {/* 4 · Banner */}
         {step === 'banner' && placement && (
-          <section className="grid gap-4 lg:grid-cols-2" aria-label="Diseña tu banner">
+          <section className="grid gap-4 lg:grid-cols-2 lg:gap-6" aria-label="Diseña tu banner">
             <div className="space-y-4">
-              <Card padding="md" className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-origen-bosque">Foto</h2>
-                  {remaining !== null && <Badge variant="neutral" size="sm"><Coins className="mr-1 h-3 w-3" aria-hidden="true" />{remaining} créditos de IA</Badge>}
-                </div>
-                <p className="text-xs text-text-subtle">
-                  Elige una foto de {targetType === 'PRODUCT' ? 'tu producto' : 'tu perfil'}. Se muestra <strong>sin retocar</strong> y llenando todo su espacio en el banner: con una foto cuadrada (como las de tu catálogo) se ve completa; si es apaisada, se recortan un poco los lados.
-                </p>
+              {/* Foto: no se sube ni se cambia aquí */}
+              <Card variant="section" padding="md" className="space-y-3" data-testid="photo-card">
+                <CardIconHeader
+                  size="sm"
+                  icon={<ImageIcon className="h-5 w-5 text-hoja-tinta" />}
+                  title="Foto del banner"
+                  description={targetType === 'PRODUCT' ? 'Es la foto de tu producto, tal cual está en el catálogo.' : 'Elige entre tus productos más vendidos o una foto de tu perfil.'}
+                />
+                {targetType === 'PRODUCT' && (
+                  product?.image ? (
+                    <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-3" data-testid="product-photo">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={product.image} alt={product.name} className="h-20 w-20 shrink-0 rounded-lg border border-border-subtle object-cover sm:h-24 sm:w-24" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-origen-bosque">{product.name}</p>
+                        <p className="mt-0.5 text-xs text-text-subtle">
+                          Se usa sin retocar y llenando todo su espacio: una foto cuadrada se ve completa; si es apaisada, se recortan un poco los lados.
+                          {' '}Para cambiarla, edítala en <Link href="/dashboard/products" className="font-medium text-hoja-tinta underline">tus productos</Link>.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <Alert variant="warning" data-testid="product-no-photo">
+                      <AlertDescription>
+                        Este producto no tiene foto. Añádela en <Link href="/dashboard/products" className="font-medium underline">tus productos</Link> para poder promocionarlo.
+                      </AlertDescription>
+                    </Alert>
+                  )
+                )}
                 {targetType === 'PRODUCER' && (
                   <div role="radiogroup" aria-label="Imagen del banner de perfil" className="grid gap-2 sm:grid-cols-2" data-testid="showcase-choice">
                     {[
                       { id: 'collage', on: true, label: `Mis ${SHOWCASE_PRODUCTS} productos más vendidos`, hint: showcaseAvailable ? 'Fotos reales de tu catálogo, sin retocar: se ve qué vendes sin salir del banner.' : 'Necesitas al menos 2 productos activos con foto.', disabled: !showcaseAvailable },
-                      { id: 'photo', on: false, label: 'Una foto', hint: 'Una foto de tu perfil (portada, galería, local o equipo).', disabled: false },
+                      { id: 'photo', on: false, label: 'Una foto de mi perfil', hint: 'Portada, galería, local o equipo, tal cual las tienes en tu perfil.', disabled: false },
                     ].map((o) => (
                       <button
                         key={o.id}
@@ -724,7 +688,7 @@ export default function ReservarPuntoPage() {
                         disabled={o.disabled}
                         data-testid={`showcase-${o.id}`}
                         onClick={() => setUseShowcase(o.on)}
-                        className={cn('rounded-xl border-2 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:cursor-not-allowed disabled:opacity-60', (o.on ? showcase : !showcase) ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle')}
+                        className={cn('min-h-11 rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:cursor-not-allowed disabled:opacity-60', (o.on ? showcase : !showcase) ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60')}
                       >
                         <span className="block text-sm font-semibold text-origen-bosque">{o.label}</span>
                         <span className="mt-0.5 block text-xs text-text-subtle">{o.hint}</span>
@@ -732,13 +696,13 @@ export default function ReservarPuntoPage() {
                     ))}
                   </div>
                 )}
-                {!showcase && sourceImages.length > 0 && (
-                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Fotos disponibles">
-                    {sourceImages.map((url, i) => (
+                {targetType === 'PRODUCER' && !showcase && profilePhotos.length > 0 && (
+                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Fotos de tu perfil">
+                    {profilePhotos.map((url, i) => (
                       <li key={url}>
                         <button
                           type="button"
-                          onClick={() => pickSource(url)}
+                          onClick={() => pickPhoto(url)}
                           aria-pressed={imageUrl === url}
                           aria-label={`Usar la foto ${i + 1}`}
                           data-testid="source-image"
@@ -751,10 +715,13 @@ export default function ReservarPuntoPage() {
                     ))}
                   </ul>
                 )}
+                {targetType === 'PRODUCER' && !showcase && profilePhotos.length === 0 && (
+                  <Alert variant="warning"><AlertDescription>Tu perfil no tiene fotos todavía. Añádelas en tu perfil comercial para usarlas aquí.</AlertDescription></Alert>
+                )}
                 {showcase && (
                   <ul className="grid grid-cols-3 gap-2" aria-label="Productos del collage" data-testid="showcase-products">
                     {topProducts.map((p) => (
-                      <li key={p.slug} className="overflow-hidden rounded-lg border border-border-subtle">
+                      <li key={p.slug} className="overflow-hidden rounded-lg border border-border-subtle bg-surface-alt">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={p.image as string} alt={p.name} className="aspect-square w-full object-cover" loading="lazy" />
                         <p className="truncate px-1.5 py-1 text-[11px] text-text-subtle">{p.name}</p>
@@ -762,53 +729,60 @@ export default function ReservarPuntoPage() {
                     ))}
                   </ul>
                 )}
-                <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void onPickFile(e.target.files?.[0]); e.target.value = ''; }} data-testid="banner-file" />
-                {!showcase && (
-                  <Button type="button" variant="outline" className="w-full sm:w-auto" loading={uploading} loadingText="Subiendo…" onClick={() => fileInput.current?.click()}>
-                    <Upload className="h-4 w-4" aria-hidden="true" />Subir otra foto
-                  </Button>
-                )}
               </Card>
 
-              <Card padding="md" className="space-y-3">
-                <h2 className="text-sm font-semibold text-origen-bosque">Texto</h2>
-                <div className="space-y-2 rounded-xl bg-origen-pastel/30 p-3">
-                  <Label className="text-xs font-medium text-text-subtle">¿Qué quieres destacar en la campaña? (opcional)</Label>
-                  <Textarea value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={400} rows={2} placeholder="Ej.: resaltar que es de pastoreo y curado en cueva" />
-                  <Button type="button" variant="primary" className="w-full" disabled={uploading || aiBusy} loading={aiBusy} loadingText="Redactando…" onClick={() => void generateWithAi()} data-testid="ai-generate">
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />Proponer textos con IA · 1 crédito
-                  </Button>
-                  <p className="text-xs text-text-subtle" data-testid="attempts-info">
-                    <strong>1 crédito incluye 2 intentos</strong>: si no te convence, puedes volver a pedir textos una vez más sin coste.
-                    {attemptsLeft !== null && <> {attemptsLeft > 0 ? `Te queda ${attemptsLeft} intento gratis.` : 'Has usado los 2 intentos; otro intento costaría un crédito nuevo.'}</>}
-                  </p>
+              {/* Textos: los escribe el productor */}
+              <Card variant="section" padding="md" className="space-y-4" data-testid="text-card">
+                <CardIconHeader
+                  size="sm"
+                  icon={<Pencil className="h-5 w-5 text-hoja-tinta" />}
+                  title="Textos del banner"
+                  description="Escríbelos tú, con tus palabras. Ya te hemos puesto un punto de partida."
+                />
+                <div>
+                  <Input data-testid="banner-headline" label="Titular" value={headline} onChange={(e) => { setHeadline(e.target.value); clearReview(); }} maxLength={HEADLINE_MAX} />
+                  <FieldHint hint={targetType === 'PRODUCT' ? 'Lo primero que se lee. Ej.: «Queso curado de oveja»' : 'Ej.: «Quesos de oveja de Albarracín»'} value={headline} max={HEADLINE_MAX} />
                 </div>
-                <Input data-testid="banner-headline" label={`Titular (${headline.trim().length}/${HEADLINE_MAX})`} value={headline} onChange={(e) => { setHeadline(e.target.value); clearReview(); }} maxLength={80} />
-                <Input data-testid="banner-tagline" label={`Subtítulo (${tagline.trim().length}/${TAGLINE_MAX})`} value={tagline} onChange={(e) => { setTagline(e.target.value); clearReview(); }} maxLength={160} />
-                <Input data-testid="banner-cta" label={`Botón (${ctaText.trim().length}/${CTA_MAX})`} value={ctaText} onChange={(e) => { setCtaText(e.target.value); clearReview(); }} maxLength={30} />
-                <p className="text-xs text-text-subtle">Revisamos la ortografía y bloqueamos lenguaje ofensivo, enlaces, teléfonos o afirmaciones de salud antes de pagar.</p>
-                {proposals.length > 1 && (
-                  <ul className="space-y-2" aria-label="Otras propuestas de texto">
-                    {proposals.map((p, i) => (
-                      <li key={i}>
-                        <button type="button" onClick={() => { setHeadline(p.headline.slice(0, 80)); setTagline(p.tagline); if (p.ctaText) setCtaText(p.ctaText); }} className="w-full rounded-lg border border-border-subtle bg-surface-alt p-3 text-left text-sm hover:border-origen-pradera/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera">
-                          <span className="block font-semibold text-origen-bosque">{p.headline}</span>
-                          {p.tagline && <span className="block text-text-subtle">{p.tagline}</span>}
-                          <span className="mt-1 block text-xs text-hoja-tinta">Botón: {p.ctaText} · Usar esta propuesta</span>
-                        </button>
-                      </li>
+                <div>
+                  <Input data-testid="banner-tagline" label="Subtítulo (opcional)" value={tagline} onChange={(e) => { setTagline(e.target.value); clearReview(); }} maxLength={TAGLINE_MAX} />
+                  <FieldHint hint="Una frase con lo que te hace distinto: origen, elaboración o formato." value={tagline} max={TAGLINE_MAX} />
+                </div>
+                <div className="space-y-2">
+                  <div>
+                    <Input data-testid="banner-cta" label="Texto del botón" value={ctaText} onChange={(e) => { setCtaText(e.target.value); clearReview(); }} maxLength={CTA_MAX} />
+                    <FieldHint value={ctaText} max={CTA_MAX} />
+                  </div>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Sugerencias para el botón">
+                    {(targetType === 'PRODUCER' ? ['Conocer al productor', 'Ver mis productos', 'Visitar tienda'] : ['Descubrir', 'Comprar ahora', 'Ver producto']).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => { setCtaText(t); clearReview(); }}
+                        aria-pressed={ctaText === t}
+                        className={cn('min-h-9 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera', ctaText === t ? 'border-origen-bosque bg-origen-pradera/10 text-origen-bosque' : 'border-border-subtle bg-surface-alt text-text-subtle hover:border-origen-pradera/60')}
+                      >
+                        {t}
+                      </button>
                     ))}
-                  </ul>
-                )}
+                  </div>
+                </div>
+                <div className="flex gap-2.5 rounded-xl bg-origen-pastel/40 p-3 text-xs text-text-subtle" data-testid="text-tips">
+                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+                  <div className="space-y-1">
+                    <p><strong className="text-origen-bosque">Para que invite a hacer clic:</strong> un titular corto y concreto, y un solo mensaje.</p>
+                    <p>Antes de pagar corregimos la ortografía (tú decides si aplicarla) y no se admiten insultos, enlaces, teléfonos, redes sociales ni afirmaciones de salud.</p>
+                  </div>
+                </div>
               </Card>
             </div>
 
+            {/* Vista previa: arriba en móvil, fija a la derecha en escritorio */}
             <div className="order-first space-y-3 lg:sticky lg:top-4 lg:order-none lg:self-start">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-origen-bosque">Así se verá</h2>
-                <div className="inline-flex rounded-lg border border-border-subtle p-0.5" role="group" aria-label="Dispositivo de la vista previa">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Así se verá</h2>
+                <div className="inline-flex rounded-lg border border-border-subtle bg-surface-alt p-0.5" role="group" aria-label="Dispositivo de la vista previa">
                   {(['desktop', 'mobile'] as const).map((d) => (
-                    <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={cn('flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium', device === d ? 'bg-origen-bosque text-white' : 'text-text-subtle')}>
+                    <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={cn('flex min-h-9 items-center gap-1 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera', device === d ? 'bg-origen-bosque text-white' : 'text-text-subtle')}>
                       {d === 'desktop' ? <Monitor className="h-3.5 w-3.5" aria-hidden="true" /> : <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />}
                       {d === 'desktop' ? 'Escritorio' : 'Móvil'}
                     </button>
@@ -819,7 +793,6 @@ export default function ReservarPuntoPage() {
               <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
             </div>
 
-            {bannerNotice && <div className="lg:col-span-2"><Alert variant="success"><AlertDescription>{bannerNotice}</AlertDescription></Alert></div>}
             {textBlock && (
               <div className="lg:col-span-2" data-testid="text-block">
                 <Alert variant="error">
@@ -849,10 +822,16 @@ export default function ReservarPuntoPage() {
               </div>
             )}
             {bannerError && <div className="lg:col-span-2"><Alert variant="error"><AlertDescription>{bannerError}</AlertDescription></Alert></div>}
-            {issues.length > 0 && <ul className="text-xs text-text-subtle lg:col-span-2">{issues.map((i) => <li key={i}>• {i}</li>)}</ul>}
+            {issues.length > 0 && (
+              <ul className="space-y-1 text-xs text-text-subtle lg:col-span-2" data-testid="banner-issues">
+                {issues.map((i) => (
+                  <li key={i} className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-feedback-warning-text" aria-hidden="true" />{i}</li>
+                ))}
+              </ul>
+            )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between lg:col-span-2">
               <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setStep('fechas')}>Atrás</Button>
-              <Button variant="primary" className="w-full sm:w-auto" disabled={issues.length > 0 || uploading || aiBusy || reviewing} loading={reviewing} loadingText="Revisando textos…" onClick={() => void continueToPay()}>Continuar al pago</Button>
+              <Button variant="primary" className="w-full sm:w-auto" disabled={issues.length > 0 || reviewing} loading={reviewing} loadingText="Revisando textos…" onClick={() => void continueToPay()}>Continuar al pago</Button>
             </div>
           </section>
         )}
@@ -874,7 +853,6 @@ export default function ReservarPuntoPage() {
           </section>
         )}
       </div>
-      <AddCreditsModal open={creditsOpen} onOpenChange={setCreditsOpen} onCreditsPurchased={() => setCreditsOpen(false)} />
     </div>
   );
 }
