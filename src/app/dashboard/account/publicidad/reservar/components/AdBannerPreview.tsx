@@ -10,6 +10,7 @@
 import { ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FORMAT_INFO } from '@/lib/ad-reservation-flow';
+import { themeStyle } from '@/lib/ad-themes';
 import type { AdFormat } from '@/lib/api/ad-reservations';
 
 export type PreviewDevice = 'desktop' | 'mobile';
@@ -21,6 +22,13 @@ export interface AdBannerPreviewProps {
   headline: string;
   tagline: string;
   ctaText: string;
+  /** SPLIT: foto entera + fondo temático (por defecto FULL: imagen a todo el banner). */
+  layout?: 'FULL' | 'SPLIT';
+  theme?: string;
+  /** «Desde X €» del producto (lo pone la web del catálogo; aquí solo se enseña). */
+  priceFrom?: string | null;
+  /** «Hasta el 24 dic» (fin de la campaña) */
+  untilLabel?: string | null;
 }
 
 function AdLabel({ className }: { className?: string }) {
@@ -52,7 +60,58 @@ function Placeholder() {
   );
 }
 
-export function AdBannerPreview({ format, device, imageUrl, headline, tagline, ctaText }: AdBannerPreviewProps) {
+function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, priceFrom, untilLabel }: {
+  format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; theme?: string; priceFrom?: string | null; untilLabel?: string | null;
+}) {
+  const t = themeStyle(theme);
+  const fg = t.light ? 'text-white' : 'text-origen-oscuro';
+  const subFg = t.light ? 'text-white/85' : 'text-origen-oscuro/80';
+  const chip = cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', t.light ? 'bg-white/20 text-white' : 'bg-origen-bosque/10 text-origen-bosque');
+  const photo = imageUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element -- vista previa de una imagen ya subida (URL de S3/CDN)
+    <img src={imageUrl} alt="" className="h-full w-full rounded-xl object-contain" />
+  ) : (
+    <div className="h-full w-full overflow-hidden rounded-xl"><Placeholder /></div>
+  );
+  const cta = (
+    <span className={cn('inline-flex items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold', t.light ? 'bg-white text-origen-bosque' : 'bg-origen-bosque text-white')}>{ctaText || 'Botón'}</span>
+  );
+  const chips = (priceFrom || untilLabel) && (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {priceFrom && <span className={chip}>Desde {priceFrom}</span>}
+      {untilLabel && <span className={cn('text-[11px] font-medium', subFg)}>{untilLabel}</span>}
+    </div>
+  );
+  if (format === 'CARD') {
+    return (
+      <div className="relative" style={{ background: t.background }} data-testid="split-preview">
+        <AdLabel className="absolute right-2 top-2 z-10" />
+        <div className="p-3" style={{ aspectRatio: '4 / 3' }}>{photo}</div>
+        <div className={cn('space-y-1.5 px-3 pb-3', fg)}>
+          <p className="line-clamp-2 font-serif text-sm font-bold leading-tight">{title}</p>
+          {sub && <p className={cn('line-clamp-2 text-xs', subFg)}>{sub}</p>}
+          {chips}
+          {cta}
+        </div>
+      </div>
+    );
+  }
+  const slim = format === 'SLIM';
+  return (
+    <div className="relative grid grid-cols-[1fr_auto] items-stretch gap-3 p-3 sm:gap-5 sm:p-4" style={{ background: t.background }} data-testid="split-preview">
+      <AdLabel className="absolute right-2 top-2 z-10" />
+      <div className={cn('flex min-w-0 flex-col justify-center gap-1.5', fg)}>
+        <p className={cn('font-serif font-bold leading-tight', slim ? 'line-clamp-1 text-sm' : mobile ? 'line-clamp-3 text-base' : 'line-clamp-2 text-xl')}>{title}</p>
+        {sub && <p className={cn(subFg, slim ? 'line-clamp-1 text-xs' : mobile ? 'line-clamp-2 text-xs' : 'line-clamp-2 text-sm')}>{sub}</p>}
+        {!slim && chips}
+        <div className="self-start">{cta}</div>
+      </div>
+      <div className={cn('shrink-0', slim ? 'h-12 w-12' : mobile ? 'h-24 w-24' : 'h-36 w-36')}>{photo}</div>
+    </div>
+  );
+}
+
+export function AdBannerPreview({ format, device, imageUrl, headline, tagline, ctaText, layout = 'FULL', theme, priceFrom, untilLabel }: AdBannerPreviewProps) {
   const mobile = device === 'mobile';
   const title = headline.trim() || 'Tu titular aquí';
   const sub = tagline.trim();
@@ -76,8 +135,11 @@ export function AdBannerPreview({ format, device, imageUrl, headline, tagline, c
       data-testid="ad-banner-preview"
       data-format={format}
       data-device={device}
+      data-layout={layout}
     >
-      {format === 'CARD' ? (
+      {layout === 'SPLIT' ? (
+        <SplitPreview format={format} mobile={mobile} imageUrl={imageUrl} title={title} sub={sub} ctaText={ctaText} theme={theme} priceFrom={priceFrom} untilLabel={untilLabel} />
+      ) : format === 'CARD' ? (
         <>
           <div className="relative" style={{ aspectRatio: '4 / 3' }}>
             {image}

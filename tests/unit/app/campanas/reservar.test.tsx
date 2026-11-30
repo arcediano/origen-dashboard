@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   profile: vi.fn(),
   upload: vi.fn(),
   aiGenerate: vi.fn(),
+  review: vi.fn(),
 }));
 
 vi.mock('next/link', () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
@@ -34,6 +35,7 @@ vi.mock('@/lib/api/ai-assist', () => ({
     }
   },
   generateAdBanner: api.aiGenerate,
+  reviewAdBannerText: api.review,
   getAiCreditCards: vi.fn().mockResolvedValue({ defaultId: null, methods: [] }),
   getAiAssistQuota: vi.fn().mockResolvedValue({ enabled: true, used: 1, total: 5 }),
 }));
@@ -211,28 +213,77 @@ describe('Reservar un punto de publicidad', () => {
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
-  it('el banner parte de una foto del perfil y se genera con una sola llamada de IA (1 crédito)', async () => {
-    api.upload.mockResolvedValue({ url: 'https://cdn/banner-ia.jpg' });
-    api.aiGenerate.mockResolvedValue({
-      image: new File(['x'], 'banner.jpg', { type: 'image/jpeg' }),
-      proposals: [{ headline: 'Queso de cueva', tagline: 'Curado con paciencia', ctaText: 'Probar' }],
-      charged: true,
-    });
+  /** Llega al paso del banner (perfil, punto del catálogo, un día elegido). */
+  const goToBanner = async () => {
     await goToDates();
     await pick(FIRST);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    return screen.findByTestId('ai-generate');
+  };
 
-    const generate = await screen.findByTestId('ai-generate');
-    expect(generate).toBeDisabled(); // sin foto de partida no se puede generar
+  const fillTexts = async (headline: string, tagline = 'Curado con paciencia', cta = 'Probar') => {
+    for (const [id, value] of [['banner-headline', headline], ['banner-tagline', tagline], ['banner-cta', cta]] as const) {
+      await userEvent.clear(screen.getByTestId(id));
+      await userEvent.type(screen.getByTestId(id), value);
+    }
+  };
+
+  it('el banner usa la foto entera elegida con un fondo temático, y la IA solo propone textos (1 crédito = 2 intentos)', async () => {
+    api.aiGenerate
+      .mockResolvedValueOnce({ image: null, proposals: [{ headline: 'Queso de cueva', tagline: 'Curado con paciencia', ctaText: 'Probar' }], charged: true, attemptsLeft: 1, attemptToken: 't1' })
+      .mockResolvedValueOnce({ image: null, proposals: [{ headline: 'Sabor de la sierra', tagline: 'Hecho a mano', ctaText: 'Descubrir' }], charged: false, attemptsLeft: 0, attemptToken: 't2' });
+    const generate = await goToBanner();
+    expect(screen.getByTestId('attempts-info')).toHaveTextContent('1 crédito incluye 2 intentos');
     const photos = screen.getAllByTestId('source-image');
     expect(photos.length).toBe(2); // banner y galería del perfil
     await userEvent.click(photos[1]);
-    await userEvent.click(generate);
+    expect(screen.getByTestId('ad-banner-preview')).toHaveAttribute('data-layout', 'SPLIT');
+    expect(screen.getByTestId('ad-banner-preview').querySelector('img')).toHaveAttribute('src', 'https://cdn/g.jpg');
+    await userEvent.click(screen.getByTestId('theme-verano'));
+    expect(screen.getByTestId('theme-verano')).toHaveAttribute('aria-checked', 'true');
 
-    await waitFor(() => expect(api.aiGenerate).toHaveBeenCalledTimes(1));
-    expect(api.aiGenerate).toHaveBeenCalledWith(expect.objectContaining({ source: { url: 'https://cdn/g.jpg' }, targetType: 'PRODUCER', name: 'Quesería Peña', format: 'WIDE' }));
+    await userEvent.click(generate);
     expect(await screen.findByDisplayValue('Queso de cueva')).toBeInTheDocument();
-    expect(await screen.findByText(/Banner y textos listos/)).toBeInTheDocument();
+    expect(api.aiGenerate).toHaveBeenCalledWith(expect.objectContaining({ layout: 'SPLIT', targetType: 'PRODUCER', name: 'Quesería Peña', format: 'WIDE' }));
+    expect(api.aiGenerate.mock.calls[0][0].attemptToken).toBeUndefined();
+    expect(screen.getByTestId('attempts-info')).toHaveTextContent('Te queda 1 intento gratis');
+    expect(await screen.findByText(/Te queda 1 intento gratis con este crédito/)).toBeInTheDocument();
+
+    await userEvent.click(generate);
+    expect(await screen.findByDisplayValue('Sabor de la sierra')).toBeInTheDocument();
+    expect(api.aiGenerate.mock.calls[1][0].attemptToken).toBe('t1'); // el segundo intento lleva el token del primero
+    expect(screen.getByTestId('attempts-info')).toHaveTextContent('Has usado los 2 intentos');
+  });
+
+  it('antes de pagar se revisan los textos: lo no permitido bloquea y no deja continuar', async () => {
+    api.review.mockResolvedValue({ corrected: { headline: 'x', tagline: '', ctaText: '' }, changedFields: [], blocked: true, issues: [{ field: 'headline', type: 'inappropriate', message: 'Contiene lenguaje ofensivo.' }], aiChecked: true });
+    await goToBanner();
+    await userEvent.click(screen.getAllByTestId('source-image')[0]);
+    await fillTexts('Texto malo');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar al pago' }));
+    expect(await screen.findByTestId('text-block')).toHaveTextContent('Contiene lenguaje ofensivo');
+    expect(screen.queryByTestId('payment-step')).not.toBeInTheDocument();
+  });
+
+  it('las erratas se proponen corregidas: se pueden aceptar o dejar como están', async () => {
+    api.review.mockResolvedValue({ corrected: { headline: 'Queso curado', tagline: 'Hecho a mano', ctaText: 'Probar' }, changedFields: ['headline'], blocked: false, issues: [{ field: 'headline', type: 'spelling', message: 'Hemos corregido la ortografía.' }], aiChecked: true });
+    await goToBanner();
+    await userEvent.click(screen.getAllByTestId('source-image')[0]);
+    await fillTexts('Queso curao', 'Hecho a mano');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar al pago' }));
+    expect(await screen.findByTestId('spell-fix')).toHaveTextContent('Queso curao');
+    await userEvent.click(screen.getByTestId('apply-spell-fix'));
+    expect(await screen.findByTestId('payment-step')).toBeInTheDocument();
+  });
+
+  it('sin errores en los textos pasa directo al pago', async () => {
+    api.review.mockResolvedValue({ corrected: { headline: 'Queso curado', tagline: 'Hecho a mano', ctaText: 'Probar' }, changedFields: [], blocked: false, issues: [], aiChecked: true });
+    await goToBanner();
+    await userEvent.click(screen.getAllByTestId('source-image')[0]);
+    await fillTexts('Queso curado', 'Hecho a mano');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar al pago' }));
+    expect(await screen.findByTestId('payment-step')).toBeInTheDocument();
+    expect(api.review).toHaveBeenCalledWith(expect.objectContaining({ headline: 'Queso curado' }));
   });
 });
