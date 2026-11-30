@@ -63,79 +63,96 @@ function Placeholder() {
 function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, priceFrom, untilLabel }: {
   format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; theme?: string; priceFrom?: string | null; untilLabel?: string | null;
 }) {
-  // Mismo diseño que la web: móvil con la foto grande arriba y los textos debajo sin partirse; escritorio con la foto a un lado.
+  // Mismo diseño que la web: fondo crema con doble reborde, cinta del tema y foto entera con marco blanco; móvil con la foto grande arriba.
   const t = themeStyle(theme);
-  const fg = t.light ? 'text-white' : 'text-origen-oscuro';
-  const subFg = t.light ? 'text-white/85' : 'text-origen-oscuro/80';
-  const chip = cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', t.light ? 'bg-white/20 text-white' : 'bg-origen-bosque/10 text-origen-bosque');
+  const accent = t.accent;
   const photo = imageUrl ? (
-    <span className="relative block h-full w-full">
-      {/* eslint-disable-next-line @next/next/no-img-element -- vista previa de una imagen ya subida (URL de S3/CDN) */}
-      <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full rounded-xl object-contain" />
+    <span className="relative block h-full w-full rounded-xl bg-white p-1 shadow-md ring-1 ring-black/5">
+      <span className="relative block h-full w-full">
+        {/* eslint-disable-next-line @next/next/no-img-element -- vista previa de una imagen ya subida (URL de S3/CDN) */}
+        <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full rounded-lg object-contain" />
+      </span>
     </span>
   ) : (
-    <div className="h-full w-full overflow-hidden rounded-xl"><Placeholder /></div>
+    <div className="h-full w-full overflow-hidden rounded-xl bg-white shadow-md"><Placeholder /></div>
   );
   const cta = (small: boolean) => (
-    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold', small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm', t.light ? 'bg-white text-origen-bosque' : 'bg-origen-bosque text-white')}>{ctaText || 'Botón'}</span>
+    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-sm', small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm')} style={{ background: accent }}>{ctaText || 'Botón'}</span>
   );
+  const chipStyle = { background: `${accent}1a`, color: accent };
   const chips = (priceFrom || untilLabel) && (
     <div className="flex flex-wrap items-center gap-1.5">
-      {priceFrom && <span className={chip}>Desde {priceFrom}</span>}
-      {untilLabel && <span className={cn('text-[11px] font-medium', subFg)}>{untilLabel}</span>}
+      {priceFrom && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={chipStyle}>Desde {priceFrom}</span>}
+      {untilLabel && <span className="text-[11px] font-medium text-origen-oscuro/70">{untilLabel}</span>}
     </div>
   );
-  const badge = <AdLabel className="self-start" />;
+  const ribbon = t.ribbon ? (
+    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white" style={{ background: accent }}>{t.label}</span>
+  ) : null;
+  const top = (floating: boolean) => (
+    <div className={cn('flex flex-wrap items-center gap-1.5', floating && 'pr-24')}>
+      {ribbon}
+      <AdLabel className={floating ? 'absolute right-3 top-3 z-10' : undefined} />
+    </div>
+  );
+  const frame = (children: React.ReactNode) => (
+    <div className="relative rounded-2xl" style={{ background: t.background, border: `2px solid ${accent}` }} data-testid="split-preview">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-xl" style={{ border: `1px solid ${accent}55` }} />
+      {children}
+    </div>
+  );
+  const titleCls = 'text-balance font-serif font-bold text-origen-oscuro';
+  const subCls = 'text-origen-oscuro/75';
   if (format === 'CARD') {
-    return (
-      <div className="flex flex-col" style={{ background: t.background }} data-testid="split-preview">
-        <div className="p-3 pb-2" style={{ aspectRatio: '4 / 3' }}>{photo}</div>
-        <div className={cn('flex flex-col gap-1.5 px-3 pb-3', fg)}>
-          {badge}
-          <p className="line-clamp-2 text-balance font-serif text-lg font-bold leading-snug">{title}</p>
-          {sub && <p className={cn('line-clamp-2 text-sm', subFg)}>{sub}</p>}
+    return frame(
+      <div className="flex flex-col p-1.5">
+        <div className="p-2.5 pb-2" style={{ aspectRatio: '4 / 3' }}>{photo}</div>
+        <div className="flex flex-col gap-1.5 px-3 pb-3">
+          {top(false)}
+          <p className={cn(titleCls, 'line-clamp-2 text-lg leading-snug')}>{title}</p>
+          {sub && <p className={cn(subCls, 'line-clamp-2 text-sm')}>{sub}</p>}
           <div className="flex flex-wrap items-center justify-between gap-2">{chips}{cta(true)}</div>
         </div>
-      </div>
+      </div>,
     );
   }
   const slim = format === 'SLIM';
   const mobileEl = slim ? (
-    <div className="flex items-center gap-3 p-3" style={{ background: t.background }} data-testid="split-preview">
+    <div className="flex items-center gap-3 p-4">
       <div className="h-24 w-24 shrink-0">{photo}</div>
-      <div className={cn('flex min-w-0 flex-1 flex-col gap-1.5', fg)}>
-        {badge}
-        <p className="line-clamp-2 text-balance font-serif text-base font-bold leading-snug">{title}</p>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        {top(false)}
+        <p className={cn(titleCls, 'line-clamp-2 text-base leading-snug')}>{title}</p>
         <div className="self-start">{cta(true)}</div>
       </div>
     </div>
   ) : (
-    <div className="flex flex-col gap-3 p-3" style={{ background: t.background }} data-testid="split-preview">
+    <div className="flex flex-col gap-3 p-4">
       <div className="aspect-[4/3] w-full">{photo}</div>
-      <div className={cn('flex flex-col gap-1.5', fg)}>
-        {badge}
-        <p className="line-clamp-2 text-balance font-serif text-xl font-bold leading-snug">{title}</p>
-        {sub && <p className={cn('line-clamp-2 text-sm', subFg)}>{sub}</p>}
+      <div className="flex flex-col gap-1.5">
+        {top(false)}
+        <p className={cn(titleCls, 'line-clamp-2 text-xl leading-snug')}>{title}</p>
+        {sub && <p className={cn(subCls, 'line-clamp-2 text-sm')}>{sub}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">{chips}{cta(false)}</div>
       </div>
     </div>
   );
-  if (mobile) return mobileEl;
+  if (mobile) return frame(mobileEl);
   // «Escritorio» en una pantalla estrecha (p. ej. un móvil): igual que la web, cae al diseño móvil bajo el punto de corte `sm`.
-  return (
+  return frame(
     <>
       <div className="sm:hidden">{mobileEl}</div>
-      <div className="relative hidden grid-cols-[1fr_auto] items-center gap-5 p-4 sm:grid" style={{ background: t.background }} data-testid="split-preview-desktop">
-        <AdLabel className="absolute right-2 top-2 z-10" />
-        <div className={cn('flex min-w-0 flex-col justify-center gap-2', fg)}>
-          <p className={cn('text-balance font-serif font-bold', slim ? 'line-clamp-1 text-xl' : 'line-clamp-2 text-3xl leading-snug')}>{title}</p>
-          {sub && <p className={cn(subFg, slim ? 'line-clamp-1 text-sm' : 'line-clamp-2 text-base')}>{sub}</p>}
+      <div className="hidden grid-cols-[1fr_auto] items-center gap-6 p-6 sm:grid">
+        <div className="flex min-w-0 flex-col justify-center gap-2">
+          {top(true)}
+          <p className={cn(titleCls, slim ? 'line-clamp-1 text-xl' : 'line-clamp-2 text-3xl leading-snug')}>{title}</p>
+          {sub && <p className={cn(subCls, slim ? 'line-clamp-1 text-sm' : 'line-clamp-2 text-base')}>{sub}</p>}
           {!slim && chips}
           <div className="self-start">{cta(slim)}</div>
         </div>
         <div className={cn('shrink-0', slim ? 'h-28 w-28' : 'h-48 w-48')}>{photo}</div>
       </div>
-    </>
+    </>,
   );
 }
 
