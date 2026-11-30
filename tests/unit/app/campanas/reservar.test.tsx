@@ -229,7 +229,7 @@ describe('Reservar un punto de publicidad', () => {
     }
   };
 
-  it('el banner usa la foto entera elegida con un fondo temático, y la IA solo propone textos (1 crédito = 2 intentos)', async () => {
+  it('el banner usa la foto entera elegida con el estilo único de Origen, y la IA solo propone textos (1 crédito = 2 intentos)', async () => {
     api.aiGenerate
       .mockResolvedValueOnce({ image: null, proposals: [{ headline: 'Queso de cueva', tagline: 'Curado con paciencia', ctaText: 'Probar' }], charged: true, attemptsLeft: 1, attemptToken: 't1' })
       .mockResolvedValueOnce({ image: null, proposals: [{ headline: 'Sabor de la sierra', tagline: 'Hecho a mano', ctaText: 'Descubrir' }], charged: false, attemptsLeft: 0, attemptToken: 't2' });
@@ -240,8 +240,7 @@ describe('Reservar un punto de publicidad', () => {
     await userEvent.click(photos[1]);
     expect(screen.getByTestId('ad-banner-preview')).toHaveAttribute('data-layout', 'SPLIT');
     expect(screen.getByTestId('ad-banner-preview').querySelector('img')).toHaveAttribute('src', 'https://cdn/g.jpg');
-    await userEvent.click(screen.getByTestId('theme-verano'));
-    expect(screen.getByTestId('theme-verano')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByTestId('themes')).not.toBeInTheDocument(); // un solo estilo para todos los anuncios
 
     await userEvent.click(generate);
     expect(await screen.findByDisplayValue('Queso de cueva')).toBeInTheDocument();
