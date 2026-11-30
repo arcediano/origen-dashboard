@@ -63,18 +63,21 @@ function Placeholder() {
 function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, priceFrom, untilLabel }: {
   format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; theme?: string; priceFrom?: string | null; untilLabel?: string | null;
 }) {
+  // Mismo diseño que la web: móvil con la foto grande arriba y los textos debajo sin partirse; escritorio con la foto a un lado.
   const t = themeStyle(theme);
   const fg = t.light ? 'text-white' : 'text-origen-oscuro';
   const subFg = t.light ? 'text-white/85' : 'text-origen-oscuro/80';
   const chip = cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', t.light ? 'bg-white/20 text-white' : 'bg-origen-bosque/10 text-origen-bosque');
   const photo = imageUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element -- vista previa de una imagen ya subida (URL de S3/CDN)
-    <img src={imageUrl} alt="" className="h-full w-full rounded-xl object-contain" />
+    <span className="relative block h-full w-full">
+      {/* eslint-disable-next-line @next/next/no-img-element -- vista previa de una imagen ya subida (URL de S3/CDN) */}
+      <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full rounded-xl object-contain" />
+    </span>
   ) : (
     <div className="h-full w-full overflow-hidden rounded-xl"><Placeholder /></div>
   );
-  const cta = (
-    <span className={cn('inline-flex items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold', t.light ? 'bg-white text-origen-bosque' : 'bg-origen-bosque text-white')}>{ctaText || 'Botón'}</span>
+  const cta = (small: boolean) => (
+    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold', small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm', t.light ? 'bg-white text-origen-bosque' : 'bg-origen-bosque text-white')}>{ctaText || 'Botón'}</span>
   );
   const chips = (priceFrom || untilLabel) && (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -82,32 +85,57 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, pr
       {untilLabel && <span className={cn('text-[11px] font-medium', subFg)}>{untilLabel}</span>}
     </div>
   );
+  const badge = <AdLabel className="self-start" />;
   if (format === 'CARD') {
     return (
-      <div className="relative" style={{ background: t.background }} data-testid="split-preview">
-        <AdLabel className="absolute right-2 top-2 z-10" />
-        <div className="p-3" style={{ aspectRatio: '4 / 3' }}>{photo}</div>
-        <div className={cn('space-y-1.5 px-3 pb-3', fg)}>
-          <p className="line-clamp-2 font-serif text-sm font-bold leading-tight">{title}</p>
-          {sub && <p className={cn('line-clamp-2 text-xs', subFg)}>{sub}</p>}
-          {chips}
-          {cta}
+      <div className="flex flex-col" style={{ background: t.background }} data-testid="split-preview">
+        <div className="p-3 pb-2" style={{ aspectRatio: '4 / 3' }}>{photo}</div>
+        <div className={cn('flex flex-col gap-1.5 px-3 pb-3', fg)}>
+          {badge}
+          <p className="line-clamp-2 text-balance font-serif text-lg font-bold leading-snug">{title}</p>
+          {sub && <p className={cn('line-clamp-2 text-sm', subFg)}>{sub}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-2">{chips}{cta(true)}</div>
         </div>
       </div>
     );
   }
   const slim = format === 'SLIM';
-  return (
-    <div className="relative grid grid-cols-[1fr_auto] items-stretch gap-3 p-3 sm:gap-5 sm:p-4" style={{ background: t.background }} data-testid="split-preview">
-      <AdLabel className="absolute right-2 top-2 z-10" />
-      <div className={cn('flex min-w-0 flex-col justify-center gap-1.5', fg)}>
-        <p className={cn('font-serif font-bold leading-tight', slim ? 'line-clamp-1 text-sm' : mobile ? 'line-clamp-3 text-base' : 'line-clamp-2 text-xl')}>{title}</p>
-        {sub && <p className={cn(subFg, slim ? 'line-clamp-1 text-xs' : mobile ? 'line-clamp-2 text-xs' : 'line-clamp-2 text-sm')}>{sub}</p>}
-        {!slim && chips}
-        <div className="self-start">{cta}</div>
+  const mobileEl = slim ? (
+    <div className="flex items-center gap-3 p-3" style={{ background: t.background }} data-testid="split-preview">
+      <div className="h-24 w-24 shrink-0">{photo}</div>
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-1.5', fg)}>
+        {badge}
+        <p className="line-clamp-2 text-balance font-serif text-base font-bold leading-snug">{title}</p>
+        <div className="self-start">{cta(true)}</div>
       </div>
-      <div className={cn('shrink-0', slim ? 'h-12 w-12' : mobile ? 'h-24 w-24' : 'h-36 w-36')}>{photo}</div>
     </div>
+  ) : (
+    <div className="flex flex-col gap-3 p-3" style={{ background: t.background }} data-testid="split-preview">
+      <div className="aspect-[4/3] w-full">{photo}</div>
+      <div className={cn('flex flex-col gap-1.5', fg)}>
+        {badge}
+        <p className="line-clamp-2 text-balance font-serif text-xl font-bold leading-snug">{title}</p>
+        {sub && <p className={cn('line-clamp-2 text-sm', subFg)}>{sub}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2">{chips}{cta(false)}</div>
+      </div>
+    </div>
+  );
+  if (mobile) return mobileEl;
+  // «Escritorio» en una pantalla estrecha (p. ej. un móvil): igual que la web, cae al diseño móvil bajo el punto de corte `sm`.
+  return (
+    <>
+      <div className="sm:hidden">{mobileEl}</div>
+      <div className="relative hidden grid-cols-[1fr_auto] items-center gap-5 p-4 sm:grid" style={{ background: t.background }} data-testid="split-preview-desktop">
+        <AdLabel className="absolute right-2 top-2 z-10" />
+        <div className={cn('flex min-w-0 flex-col justify-center gap-2', fg)}>
+          <p className={cn('text-balance font-serif font-bold', slim ? 'line-clamp-1 text-xl' : 'line-clamp-2 text-3xl leading-snug')}>{title}</p>
+          {sub && <p className={cn(subFg, slim ? 'line-clamp-1 text-sm' : 'line-clamp-2 text-base')}>{sub}</p>}
+          {!slim && chips}
+          <div className="self-start">{cta(slim)}</div>
+        </div>
+        <div className={cn('shrink-0', slim ? 'h-28 w-28' : 'h-48 w-48')}>{photo}</div>
+      </div>
+    </>
   );
 }
 
