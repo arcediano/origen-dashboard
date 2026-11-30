@@ -114,14 +114,14 @@ describe('Reservar un punto de publicidad', () => {
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
-  it('cada punto enseña dónde se ve (captura real si la hay, esquema si no) y solo el precio desde; los días se eligen después', async () => {
+  it('cada punto muestra un esquema rotulado de su página, con el hueco del banner y dónde cae; solo el precio desde (los días van en el paso 3)', async () => {
     render(<ReservarPuntoPage />);
     const card = await screen.findByTestId('placement-catalog-hero-banner');
-    const real = card.querySelector('[data-testid="placement-example"]');
-    expect(real).toHaveAttribute('data-kind', 'real');
-    expect(real?.querySelector('img')).toHaveAttribute('src', '/ads-examples/catalog-hero-banner.jpg');
-    const zone = screen.getByTestId('placement-territory-hero-banner');
-    expect(zone.querySelector('[data-testid="placement-example"]')).toHaveAttribute('data-kind', 'schema');
+    expect(card.querySelector('[data-testid="example-slot"]')).not.toBeNull();
+    expect(card.querySelector('[data-testid="example-page"]')).toHaveTextContent('Tienda · todos los productos');
+    expect(card).toHaveTextContent('arriba del todo, sobre el listado');
+    expect(screen.getByTestId('placement-territory-hero-banner').querySelector('[data-testid="example-page"]')).toHaveTextContent('Página de una zona');
+    expect(card.querySelector('img')).toBeNull();
     expect(card).toHaveTextContent(/Desde\s*15,00/);
     expect(card).toHaveTextContent('los días se eligen en el paso 3');
     expect(screen.queryByTestId('price-catalog-hero-banner-3')).not.toBeInTheDocument();
