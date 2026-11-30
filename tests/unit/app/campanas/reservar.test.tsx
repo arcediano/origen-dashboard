@@ -82,7 +82,7 @@ describe('Reservar un punto de publicidad', () => {
     });
     api.products.mockResolvedValue({ status: 200, data: { items: [{ slug: 'queso-curado', name: 'Queso curado', categoryId: 'c1', fullDescription: 'Curado en cueva', mainImage: { url: 'https://cdn/q.jpg' }, gallery: [{ url: 'https://cdn/q2.jpg' }] }] } });
     api.categories.mockResolvedValue([{ id: 'c1', name: 'Quesos', slug: 'quesos' }]);
-    api.profile.mockResolvedValue({ data: { story: { businessName: 'Quesería Peña', tagline: 'Desde 1920' }, fiscal: null, visual: { logoUrl: null, bannerUrl: 'https://cdn/b.jpg', galleryImages: [{ key: 'k', url: 'https://cdn/g.jpg' }] } } });
+    api.profile.mockResolvedValue({ data: { story: { businessName: 'Quesería Peña', tagline: 'Desde 1920' }, location: { city: 'Albarracín' }, fiscal: null, visual: { logoUrl: 'https://cdn/logo.png', bannerUrl: 'https://cdn/b.jpg', galleryImages: [{ key: 'k', url: 'https://cdn/g.jpg' }] } } });
     api.territories.mockResolvedValue({ status: 200, data: [{ slug: 'val-daran', name: "Val d'Aran" }] });
     api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, dailyRate: 15, totalCents: 4050, discountPercent: 10, capacity: 1, fullDays: [], available: true } });
     api.availability.mockResolvedValue({ status: 200, data: availabilityData() });
@@ -253,6 +253,19 @@ describe('Reservar un punto de publicidad', () => {
     expect(await screen.findByDisplayValue('Sabor de la sierra')).toBeInTheDocument();
     expect(api.aiGenerate.mock.calls[1][0].attemptToken).toBe('t1'); // el segundo intento lleva el token del primero
     expect(screen.getByTestId('attempts-info')).toHaveTextContent('Has usado los 2 intentos');
+  });
+
+  it('el banner de un perfil lleva su logo real, nombre, ciudad y «Verificado»; el logo no es una foto elegible y el botón es «Conocer al productor»', async () => {
+    await goToBanner();
+    const photos = screen.getAllByTestId('source-image');
+    expect(photos.length).toBe(2); // banner y galería: el logo va aparte
+    expect(photos.some((p) => p.querySelector('img')?.getAttribute('src') === 'https://cdn/logo.png')).toBe(false);
+    const lockup = screen.getAllByTestId('preview-producer-lockup')[0]; // escritorio y móvil pintan el suyo
+    expect(lockup).toHaveTextContent('Quesería Peña');
+    expect(lockup).toHaveTextContent('Albarracín');
+    expect(lockup.querySelector('img')).toHaveAttribute('src', 'https://cdn/logo.png');
+    expect(screen.getByTestId('banner-cta')).toHaveValue('Conocer al productor');
+    expect(screen.getByTestId('ad-banner-preview')).toHaveTextContent('Verificado');
   });
 
   it('antes de pagar se revisan los textos: lo no permitido bloquea y no deja continuar', async () => {
