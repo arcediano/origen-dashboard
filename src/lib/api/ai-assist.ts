@@ -226,8 +226,10 @@ export interface AdBannerCopyProposal {
 }
 
 export interface AdBannerGenerateInput {
-  /** Imagen de partida: una foto ya subida (producto o perfil) o un archivo del productor. */
-  source: { url: string } | { file: File };
+  /** Imagen de partida (solo con el layout FULL, que genera imagen con FLUX). */
+  source?: { url: string } | { file: File };
+  /** SPLIT: foto entera + fondo temático; solo se proponen textos. */
+  layout?: 'FULL' | 'SPLIT';
   format: AdBannerFormat;
   targetType: 'PRODUCT' | 'PRODUCER';
   name: string;
@@ -235,24 +237,30 @@ export interface AdBannerGenerateInput {
   placementLabel?: string;
   brief?: string;
   mood?: string;
+  /** Token del intento anterior: el segundo intento con el mismo crédito no se cobra. */
+  attemptToken?: string;
 }
 
 export interface AdBannerGenerated {
-  /** Banner del formato del punto (null si la IA no pudo entregarlo). */
+  /** Banner del formato del punto (solo con FULL; con SPLIT es null). */
   image: File | null;
   proposals: AdBannerCopyProposal[];
-  /** true si se ha descontado el crédito (solo se cobra si se entrega imagen y texto). */
+  /** true si este intento ha descontado el crédito. */
   charged: boolean;
+  /** Intentos que quedan gratis con este crédito. */
+  attemptsLeft: number;
+  attemptToken: string;
 }
 
 /**
- * «Generar banner con IA» (1 crédito por imagen + texto): FLUX adapta la foto de partida a la campaña y se proponen
- * titulares. Si solo llega una de las dos cosas no se cobra.
+ * «Proponer textos con IA»: 1 crédito = 2 intentos (el segundo no se cobra). Con SPLIT solo se redactan los textos; con FULL, FLUX además
+ * adapta la foto. Solo se cobra si se entrega todo.
  */
 export async function generateAdBanner(input: AdBannerGenerateInput): Promise<AdBannerGenerated> {
   try {
-    const sourcePart =
-      'url' in input.source
+    const sourcePart = !input.source
+      ? {}
+      : 'url' in input.source
         ? { sourceImageUrl: input.source.url }
         : { imageBase64: await fileToDownscaledJpegBase64(input.source.file), mediaType: 'image/jpeg' as const };
     const res = await gatewayClient.post<{
@@ -260,10 +268,13 @@ export async function generateAdBanner(input: AdBannerGenerateInput): Promise<Ad
       mediaType: 'image/jpeg';
       proposals: AdBannerCopyProposal[];
       charged: boolean;
+      attemptsLeft: number;
+      attemptToken: string;
     }>(
       '/ai-assist/ad-banner/generate',
       {
         ...sourcePart,
+        layout: input.layout ?? 'FULL',
         format: input.format,
         targetType: input.targetType,
         name: input.name,
@@ -271,6 +282,7 @@ export async function generateAdBanner(input: AdBannerGenerateInput): Promise<Ad
         ...(input.placementLabel ? { placementLabel: input.placementLabel } : {}),
         ...(input.brief ? { brief: input.brief } : {}),
         ...(input.mood ? { mood: input.mood } : {}),
+        ...(input.attemptToken ? { attemptToken: input.attemptToken } : {}),
       },
       { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
     );
@@ -280,7 +292,29 @@ export async function generateAdBanner(input: AdBannerGenerateInput): Promise<Ad
       const bytes = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
       image = new File([bytes], `banner-${input.format.toLowerCase()}-ia.jpg`, { type: 'image/jpeg' });
     }
-    return { image, proposals: res.proposals ?? [], charged: res.charged };
+    return { image, proposals: res.proposals ?? [], charged: res.charged, attemptsLeft: res.attemptsLeft ?? 0, attemptToken: res.attemptToken };
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
+export type AdTextField = 'headline' | 'tagline' | 'ctaText';
+
+export interface AdTextReview {
+  /** Textos corregidos (iguales a los enviados si no había nada que corregir). */
+  corrected: Record<AdTextField, string>;
+  changedFields: AdTextField[];
+  /** true si no se puede publicar: hay que cambiar el texto. */
+  blocked: boolean;
+  issues: Array<{ field: AdTextField | null; type: 'spelling' | 'inappropriate' | 'contact' | 'health'; message: string }>;
+  /** false si no se pudo consultar la IA (solo se aplicaron las reglas fijas). */
+  aiChecked: boolean;
+}
+
+/** Revisa los textos del banner: corrige la ortografía y bloquea lo no permitido. No gasta créditos. */
+export async function reviewAdBannerText(texts: { headline: string; tagline?: string; ctaText?: string }): Promise<AdTextReview> {
+  try {
+    return await gatewayClient.post<AdTextReview>('/ai-assist/ad-banner/review-text', texts, { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS });
   } catch (error) {
     throw toAiAssistError(error);
   }
