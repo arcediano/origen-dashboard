@@ -65,12 +65,12 @@ const SPLIT_BACKGROUND =
 function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom, producer }: {
   format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; priceFrom?: string | null; producer?: { name: string; logoUrl: string | null; city: string | null } | null;
 }) {
-  // Mismo diseño que la web: un solo estilo (fondo crema, doble reborde verde, foto entera con marco blanco); móvil con la foto grande arriba.
+  // Mismo diseño que la web: un solo estilo (fondo crema, doble reborde verde, foto que llena todo su espacio con marco blanco); móvil con la foto grande arriba.
   const photo = imageUrl ? (
     <span className="relative block h-full w-full rounded-xl bg-white p-1 shadow-md ring-1 ring-black/5">
       <span className="relative block h-full w-full">
         {/* eslint-disable-next-line @next/next/no-img-element -- vista previa de una imagen ya subida (URL de S3/CDN) */}
-        <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full rounded-lg object-contain" />
+        <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full rounded-lg object-cover" />
       </span>
     </span>
   ) : (
@@ -112,7 +112,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
   if (format === 'CARD') {
     return frame(
       <div className="flex flex-col p-1.5">
-        <div className="p-2.5 pb-2" style={{ aspectRatio: '4 / 3' }}>{photo}</div>
+        <div className="p-2.5 pb-2" style={{ aspectRatio: '1 / 1' }}>{photo}</div>
         <div className="flex flex-col gap-1.5 px-3 pb-3">
           {label(false)}
           {lockup}
@@ -136,7 +136,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
     </div>
   ) : (
     <div className="flex flex-col gap-3 p-4">
-      <div className="aspect-[4/3] w-full">{photo}</div>
+      <div className="aspect-square w-full">{photo}</div>
       <div className="flex flex-col gap-1.5">
         {label(false)}
         {lockup}
