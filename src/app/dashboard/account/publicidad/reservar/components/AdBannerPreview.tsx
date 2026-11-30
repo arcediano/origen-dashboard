@@ -10,7 +10,6 @@
 import { ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FORMAT_INFO } from '@/lib/ad-reservation-flow';
-import { themeStyle } from '@/lib/ad-themes';
 import type { AdFormat } from '@/lib/api/ad-reservations';
 
 export type PreviewDevice = 'desktop' | 'mobile';
@@ -22,13 +21,10 @@ export interface AdBannerPreviewProps {
   headline: string;
   tagline: string;
   ctaText: string;
-  /** SPLIT: foto entera + fondo temático (por defecto FULL: imagen a todo el banner). */
+  /** SPLIT: foto entera sobre el fondo crema de la marca (por defecto FULL: imagen a todo el banner). */
   layout?: 'FULL' | 'SPLIT';
-  theme?: string;
   /** «Desde X €» del producto (lo pone la web del catálogo; aquí solo se enseña). */
   priceFrom?: string | null;
-  /** «Hasta el 24 dic» (fin de la campaña) */
-  untilLabel?: string | null;
 }
 
 function AdLabel({ className }: { className?: string }) {
@@ -60,12 +56,14 @@ function Placeholder() {
   );
 }
 
-function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, priceFrom, untilLabel }: {
-  format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; theme?: string; priceFrom?: string | null; untilLabel?: string | null;
+/** Mismo fondo que la web: crema de la marca con puntitos suaves. */
+const SPLIT_BACKGROUND =
+  'radial-gradient(circle at 14% 20%, hsl(var(--pradera) / .22) 0 2px, transparent 3px), radial-gradient(circle at 82% 34%, hsl(var(--pradera) / .18) 0 1.5px, transparent 3px), radial-gradient(circle at 40% 84%, hsl(var(--pradera) / .2) 0 1.5px, transparent 3px), linear-gradient(135deg, hsl(var(--crema)) 0%, hsl(var(--pastel) / .6) 100%)';
+
+function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom }: {
+  format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; priceFrom?: string | null;
 }) {
-  // Mismo diseño que la web: fondo crema con doble reborde, cinta del tema y foto entera con marco blanco; móvil con la foto grande arriba.
-  const t = themeStyle(theme);
-  const accent = t.accent;
+  // Mismo diseño que la web: un solo estilo (fondo crema, doble reborde verde, foto entera con marco blanco); móvil con la foto grande arriba.
   const photo = imageUrl ? (
     <span className="relative block h-full w-full rounded-xl bg-white p-1 shadow-md ring-1 ring-black/5">
       <span className="relative block h-full w-full">
@@ -77,27 +75,17 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, pr
     <div className="h-full w-full overflow-hidden rounded-xl bg-white shadow-md"><Placeholder /></div>
   );
   const cta = (small: boolean) => (
-    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-sm', small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm')} style={{ background: accent }}>{ctaText || 'Botón'}</span>
+    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-origen-bosque font-semibold text-white shadow-sm', small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm')}>{ctaText || 'Botón'}</span>
   );
-  const chipStyle = { background: `${accent}1a`, color: accent };
-  const chips = (priceFrom || untilLabel) && (
+  const chips = priceFrom && (
     <div className="flex flex-wrap items-center gap-1.5">
-      {priceFrom && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={chipStyle}>Desde {priceFrom}</span>}
-      {untilLabel && <span className="text-[11px] font-medium text-origen-oscuro/70">{untilLabel}</span>}
+      <span className="rounded-full bg-origen-bosque/10 px-2 py-0.5 text-[11px] font-semibold text-origen-bosque">Desde {priceFrom}</span>
     </div>
   );
-  const ribbon = t.ribbon ? (
-    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white" style={{ background: accent }}>{t.label}</span>
-  ) : null;
-  const top = (floating: boolean) => (
-    <div className={cn('flex flex-wrap items-center gap-1.5', floating && 'pr-24')}>
-      {ribbon}
-      <AdLabel className={floating ? 'absolute right-3 top-3 z-10' : undefined} />
-    </div>
-  );
+  const label = (floating: boolean) => <AdLabel className={floating ? 'self-start' : 'self-start'} />;
   const frame = (children: React.ReactNode) => (
-    <div className="relative rounded-2xl" style={{ background: t.background, border: `2px solid ${accent}` }} data-testid="split-preview">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-xl" style={{ border: `1px solid ${accent}55` }} />
+    <div className="relative rounded-2xl border-2 border-origen-bosque" style={{ background: SPLIT_BACKGROUND }} data-testid="split-preview">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-xl border border-origen-bosque/30" />
       {children}
     </div>
   );
@@ -108,7 +96,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, pr
       <div className="flex flex-col p-1.5">
         <div className="p-2.5 pb-2" style={{ aspectRatio: '4 / 3' }}>{photo}</div>
         <div className="flex flex-col gap-1.5 px-3 pb-3">
-          {top(false)}
+          {label(false)}
           <p className={cn(titleCls, 'line-clamp-2 text-lg leading-snug')}>{title}</p>
           {sub && <p className={cn(subCls, 'line-clamp-2 text-sm')}>{sub}</p>}
           <div className="flex flex-wrap items-center justify-between gap-2">{chips}{cta(true)}</div>
@@ -121,7 +109,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, pr
     <div className="flex items-center gap-3 p-4">
       <div className="h-24 w-24 shrink-0">{photo}</div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        {top(false)}
+        {label(false)}
         <p className={cn(titleCls, 'line-clamp-2 text-base leading-snug')}>{title}</p>
         <div className="self-start">{cta(true)}</div>
       </div>
@@ -130,7 +118,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, pr
     <div className="flex flex-col gap-3 p-4">
       <div className="aspect-[4/3] w-full">{photo}</div>
       <div className="flex flex-col gap-1.5">
-        {top(false)}
+        {label(false)}
         <p className={cn(titleCls, 'line-clamp-2 text-xl leading-snug')}>{title}</p>
         {sub && <p className={cn(subCls, 'line-clamp-2 text-sm')}>{sub}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">{chips}{cta(false)}</div>
@@ -142,9 +130,9 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, pr
   return frame(
     <>
       <div className="sm:hidden">{mobileEl}</div>
-      <div className="hidden grid-cols-[1fr_auto] items-center gap-6 p-6 sm:grid">
+      <div className="relative hidden grid-cols-[1fr_auto] items-center gap-6 p-6 sm:grid">
+        <AdLabel className="absolute right-3 top-3 z-10" />
         <div className="flex min-w-0 flex-col justify-center gap-2">
-          {top(true)}
           <p className={cn(titleCls, slim ? 'line-clamp-1 text-xl' : 'line-clamp-2 text-3xl leading-snug')}>{title}</p>
           {sub && <p className={cn(subCls, slim ? 'line-clamp-1 text-sm' : 'line-clamp-2 text-base')}>{sub}</p>}
           {!slim && chips}
@@ -156,7 +144,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, theme, pr
   );
 }
 
-export function AdBannerPreview({ format, device, imageUrl, headline, tagline, ctaText, layout = 'FULL', theme, priceFrom, untilLabel }: AdBannerPreviewProps) {
+export function AdBannerPreview({ format, device, imageUrl, headline, tagline, ctaText, layout = 'FULL', priceFrom }: AdBannerPreviewProps) {
   const mobile = device === 'mobile';
   const title = headline.trim() || 'Tu titular aquí';
   const sub = tagline.trim();
@@ -183,7 +171,7 @@ export function AdBannerPreview({ format, device, imageUrl, headline, tagline, c
       data-layout={layout}
     >
       {layout === 'SPLIT' ? (
-        <SplitPreview format={format} mobile={mobile} imageUrl={imageUrl} title={title} sub={sub} ctaText={ctaText} theme={theme} priceFrom={priceFrom} untilLabel={untilLabel} />
+        <SplitPreview format={format} mobile={mobile} imageUrl={imageUrl} title={title} sub={sub} ctaText={ctaText} priceFrom={priceFrom} />
       ) : format === 'CARD' ? (
         <>
           <div className="relative" style={{ aspectRatio: '4 / 3' }}>

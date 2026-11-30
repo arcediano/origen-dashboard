@@ -70,7 +70,6 @@ import { AiAssistError, generateAdBanner, reviewAdBannerText, type AdBannerCopyP
 import { useAiCredits } from '@/hooks/useAiCredits';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 import { AdBannerPreview, type PreviewDevice } from './components/AdBannerPreview';
-import { AD_THEMES, AD_THEME_LIST, type AdTheme } from '@/lib/ad-themes';
 import { packSelection, toDayMap } from '@/lib/ad-calendar';
 import { PlacementExample } from './components/PlacementExample';
 import { AvailabilityCalendar } from './components/AvailabilityCalendar';
@@ -195,7 +194,6 @@ export default function ReservarPuntoPage() {
   const [ctaText, setCtaText] = useState('Descubrir');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
-  const [theme, setTheme] = useState<AdTheme>(() => (['11', '12'].includes(madridToday().slice(5, 7)) ? 'navidad' : 'neutro'));
   const [attemptToken, setAttemptToken] = useState<string | undefined>(undefined);
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
   const [reviewing, setReviewing] = useState(false);
@@ -468,7 +466,6 @@ export default function ReservarPuntoPage() {
           ctaText: ctaText.trim(),
           ...(imageUrl ? { imageUrl } : {}),
           layout: 'SPLIT',
-          theme,
         }
       : null;
 
@@ -679,11 +676,11 @@ export default function ReservarPuntoPage() {
             <div className="space-y-4">
               <Card padding="md" className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-origen-bosque">Foto y fondo</h2>
+                  <h2 className="text-sm font-semibold text-origen-bosque">Foto</h2>
                   {remaining !== null && <Badge variant="neutral" size="sm"><Coins className="mr-1 h-3 w-3" aria-hidden="true" />{remaining} créditos de IA</Badge>}
                 </div>
                 <p className="text-xs text-text-subtle">
-                  Elige una foto de {targetType === 'PRODUCT' ? 'tu producto' : 'tu perfil'}. Se muestra <strong>entera y sin retocar</strong>, sobre un fondo con el estilo de Origen.
+                  Elige una foto de {targetType === 'PRODUCT' ? 'tu producto' : 'tu perfil'}. Se muestra <strong>entera y sin retocar</strong>, con el estilo de Origen.
                 </p>
                 {sourceImages.length > 0 && (
                   <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Fotos disponibles">
@@ -708,22 +705,6 @@ export default function ReservarPuntoPage() {
                 <Button type="button" variant="outline" className="w-full sm:w-auto" loading={uploading} loadingText="Subiendo…" onClick={() => fileInput.current?.click()}>
                   <Upload className="h-4 w-4" aria-hidden="true" />Subir otra foto
                 </Button>
-                <div role="radiogroup" aria-label="Fondo del banner" className="flex flex-wrap gap-2" data-testid="themes">
-                  {AD_THEME_LIST.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      role="radio"
-                      aria-checked={theme === t}
-                      data-testid={`theme-${t}`}
-                      onClick={() => setTheme(t)}
-                      className={cn('flex min-h-11 items-center gap-2 rounded-full border-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera', theme === t ? 'border-origen-bosque bg-origen-pradera/5 font-semibold text-origen-bosque' : 'border-border-subtle text-origen-oscuro')}
-                    >
-                      <span className="h-4 w-4 rounded-full border-2" style={{ background: AD_THEMES[t].background, borderColor: AD_THEMES[t].accent }} aria-hidden="true" />
-                      {AD_THEMES[t].label}
-                    </button>
-                  ))}
-                </div>
               </Card>
 
               <Card padding="md" className="space-y-3">
@@ -771,7 +752,7 @@ export default function ReservarPuntoPage() {
                   ))}
                 </div>
               </div>
-              <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} layout="SPLIT" theme={theme} priceFrom={targetType === 'PRODUCT' && product?.price ? formatEur(Math.round(product.price * 100)) : null} untilLabel={theme !== 'neutro' && end ? `Hasta el ${formatDay(end).replace(/ \d{4}$/, '')}` : null} />
+              <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} layout="SPLIT" priceFrom={targetType === 'PRODUCT' && product?.price ? formatEur(Math.round(product.price * 100)) : null} />
               <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
             </div>
 
