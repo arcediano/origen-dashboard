@@ -25,6 +25,8 @@ export interface AdBannerPreviewProps {
   layout?: 'FULL' | 'SPLIT';
   /** «Desde X €» del producto (lo pone la web del catálogo; aquí solo se enseña). */
   priceFrom?: string | null;
+  /** Anuncio de un productor: su logo real, nombre y ciudad (como en la web, donde salen del perfil). */
+  producer?: { name: string; logoUrl: string | null; city: string | null } | null;
 }
 
 function AdLabel({ className }: { className?: string }) {
@@ -60,8 +62,8 @@ function Placeholder() {
 const SPLIT_BACKGROUND =
   'radial-gradient(circle at 14% 20%, hsl(var(--pradera) / .22) 0 2px, transparent 3px), radial-gradient(circle at 82% 34%, hsl(var(--pradera) / .18) 0 1.5px, transparent 3px), radial-gradient(circle at 40% 84%, hsl(var(--pradera) / .2) 0 1.5px, transparent 3px), linear-gradient(135deg, hsl(var(--crema)) 0%, hsl(var(--pastel) / .6) 100%)';
 
-function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom }: {
-  format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; priceFrom?: string | null;
+function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom, producer }: {
+  format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; priceFrom?: string | null; producer?: { name: string; logoUrl: string | null; city: string | null } | null;
 }) {
   // Mismo diseño que la web: un solo estilo (fondo crema, doble reborde verde, foto entera con marco blanco); móvil con la foto grande arriba.
   const photo = imageUrl ? (
@@ -77,9 +79,25 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
   const cta = (small: boolean) => (
     <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-origen-bosque font-semibold text-white shadow-sm', small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm')}>{ctaText || 'Botón'}</span>
   );
-  const chips = priceFrom && (
+  const chipCls = 'rounded-full bg-origen-bosque/10 px-2 py-0.5 text-[11px] font-semibold text-origen-bosque';
+  const chips = (priceFrom || producer) && (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="rounded-full bg-origen-bosque/10 px-2 py-0.5 text-[11px] font-semibold text-origen-bosque">Desde {priceFrom}</span>
+      {priceFrom && <span className={chipCls}>Desde {priceFrom}</span>}
+      {producer && <span className={chipCls}>✓ Verificado</span>}
+    </div>
+  );
+  const lockup = producer && (
+    <div className="flex min-w-0 items-center gap-2" data-testid="preview-producer-lockup">
+      {producer.logoUrl && (
+        <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white p-0.5 shadow-sm ring-1 ring-black/10">
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo ya subido (URL de S3/CDN) */}
+          <img src={producer.logoUrl} alt="" className="h-full w-full rounded-full object-contain" />
+        </span>
+      )}
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-sm font-bold text-origen-oscuro">{producer.name}</span>
+        {producer.city && <span className="block truncate text-xs text-origen-oscuro/70">{producer.city}</span>}
+      </span>
     </div>
   );
   const label = (floating: boolean) => <AdLabel className={floating ? 'self-start' : 'self-start'} />;
@@ -97,6 +115,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
         <div className="p-2.5 pb-2" style={{ aspectRatio: '4 / 3' }}>{photo}</div>
         <div className="flex flex-col gap-1.5 px-3 pb-3">
           {label(false)}
+          {lockup}
           <p className={cn(titleCls, 'line-clamp-2 text-lg leading-snug')}>{title}</p>
           {sub && <p className={cn(subCls, 'line-clamp-2 text-sm')}>{sub}</p>}
           <div className="flex flex-wrap items-center justify-between gap-2">{chips}{cta(true)}</div>
@@ -110,6 +129,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
       <div className="h-24 w-24 shrink-0">{photo}</div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {label(false)}
+        {lockup}
         <p className={cn(titleCls, 'line-clamp-2 text-base leading-snug')}>{title}</p>
         <div className="self-start">{cta(true)}</div>
       </div>
@@ -119,6 +139,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
       <div className="aspect-[4/3] w-full">{photo}</div>
       <div className="flex flex-col gap-1.5">
         {label(false)}
+        {lockup}
         <p className={cn(titleCls, 'line-clamp-2 text-xl leading-snug')}>{title}</p>
         {sub && <p className={cn(subCls, 'line-clamp-2 text-sm')}>{sub}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">{chips}{cta(false)}</div>
@@ -133,6 +154,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
       <div className="relative hidden grid-cols-[1fr_auto] items-center gap-6 p-6 sm:grid">
         <AdLabel className="absolute right-3 top-3 z-10" />
         <div className="flex min-w-0 flex-col justify-center gap-2">
+          {lockup}
           <p className={cn(titleCls, slim ? 'line-clamp-1 text-xl' : 'line-clamp-2 text-3xl leading-snug')}>{title}</p>
           {sub && <p className={cn(subCls, slim ? 'line-clamp-1 text-sm' : 'line-clamp-2 text-base')}>{sub}</p>}
           {!slim && chips}
@@ -144,7 +166,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
   );
 }
 
-export function AdBannerPreview({ format, device, imageUrl, headline, tagline, ctaText, layout = 'FULL', priceFrom }: AdBannerPreviewProps) {
+export function AdBannerPreview({ format, device, imageUrl, headline, tagline, ctaText, layout = 'FULL', priceFrom, producer }: AdBannerPreviewProps) {
   const mobile = device === 'mobile';
   const title = headline.trim() || 'Tu titular aquí';
   const sub = tagline.trim();
@@ -171,7 +193,7 @@ export function AdBannerPreview({ format, device, imageUrl, headline, tagline, c
       data-layout={layout}
     >
       {layout === 'SPLIT' ? (
-        <SplitPreview format={format} mobile={mobile} imageUrl={imageUrl} title={title} sub={sub} ctaText={ctaText} priceFrom={priceFrom} />
+        <SplitPreview format={format} mobile={mobile} imageUrl={imageUrl} title={title} sub={sub} ctaText={ctaText} priceFrom={priceFrom} producer={producer} />
       ) : format === 'CARD' ? (
         <>
           <div className="relative" style={{ aspectRatio: '4 / 3' }}>
