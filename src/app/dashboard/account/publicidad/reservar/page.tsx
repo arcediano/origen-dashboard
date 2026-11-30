@@ -691,7 +691,7 @@ export default function ReservarPuntoPage() {
                   {remaining !== null && <Badge variant="neutral" size="sm"><Coins className="mr-1 h-3 w-3" aria-hidden="true" />{remaining} créditos de IA</Badge>}
                 </div>
                 <p className="text-xs text-text-subtle">
-                  Elige una foto de {targetType === 'PRODUCT' ? 'tu producto' : 'tu perfil'}. Se muestra <strong>entera y sin retocar</strong>, con el estilo de Origen.
+                  Elige una foto de {targetType === 'PRODUCT' ? 'tu producto' : 'tu perfil'}. Se muestra <strong>sin retocar</strong> y llenando todo su espacio en el banner: con una foto cuadrada (como las de tu catálogo) se ve completa; si es apaisada, se recortan un poco los lados.
                 </p>
                 {sourceImages.length > 0 && (
                   <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Fotos disponibles">
