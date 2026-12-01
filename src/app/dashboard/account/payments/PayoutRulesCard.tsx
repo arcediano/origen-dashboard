@@ -42,7 +42,7 @@ export function PayoutRulesCard({ policy, defaultExpanded = false }: PayoutRules
       icon: Landmark,
       when: `Día ${payoutRetentionDays}`,
       title: 'Origen transfiere el importe',
-      text: `Siempre ${payoutRetentionDays} días después de la entrega, sea cual sea el producto: nunca sale antes de que el comprador pueda reclamar.`,
+      text: `Siempre ${payoutRetentionDays} días naturales (fines de semana incluidos) después de la entrega, sea cual sea el producto: nunca sale antes de que el comprador pueda reclamar.`,
     },
   ];
 

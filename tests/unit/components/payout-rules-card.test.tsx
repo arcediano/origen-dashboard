@@ -8,7 +8,7 @@ describe('PayoutRulesCard', () => {
     expect(screen.getByText(/Todos los plazos se cuentan desde la fecha en que el pedido pasa a «Entregado»/)).toBeInTheDocument();
     expect(screen.getByText(/Hasta el día 5 o 14/)).toBeInTheDocument();
     expect(screen.getByText(/Día 15/)).toBeInTheDocument();
-    expect(screen.getByText(/Siempre 15 días después de la entrega, sea cual sea el producto/)).toBeInTheDocument();
+    expect(screen.getByText(/Siempre 15 días naturales \(fines de semana incluidos\) después de la entrega, sea cual sea el producto/)).toBeInTheDocument();
     // Ambos casos explicados: solo perecederos (5) y pedido con desistimiento (14, igualados)
     expect(screen.getByText(/solo tiene productos perecederos/)).toBeInTheDocument();
     expect(screen.getByText(/se igualan hasta el día 14 para todo el pedido/)).toBeInTheDocument();
