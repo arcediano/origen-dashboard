@@ -129,12 +129,13 @@ export function SierraPreview() {
   return (
     <section className="py-16 sm:py-24" aria-labelledby="sierra-preview">
       <div className="container mx-auto grid items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
-        <Reveal>
+        {/* En móvil primero el texto y debajo la imagen del móvil; en escritorio, la imagen a la izquierda. */}
+        <Reveal className="order-2 lg:order-1">
           <AppPhones />
           <p className="mt-6 text-center text-xs text-text-subtle lg:mt-8">Ejemplo ilustrativo con fotos de la tienda de pruebas de Origen: el nombre y el municipio son de muestra.</p>
         </Reveal>
 
-        <Reveal delay={0.1}>
+        <Reveal delay={0.1} className="order-1 lg:order-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-hoja-tinta">Así se ve tu producto</p>
             <h2 id="sierra-preview" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-4xl">
