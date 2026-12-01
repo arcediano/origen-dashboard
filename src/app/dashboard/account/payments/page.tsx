@@ -174,7 +174,8 @@ export default function PaymentsPage() {
                 />
               </div>
 
-              {hasDebt ? <DebtAlert debtAmountCents={debtCents} /> : <DebtsSection />}
+              {hasDebt && <DebtAlert debtAmountCents={debtCents} />}
+              <DebtsSection />
 
               <section className="space-y-3" data-testid="upcoming-payouts">
                 <CardIconHeader

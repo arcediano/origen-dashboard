@@ -73,4 +73,14 @@ describe('DebtsSection', () => {
     render(<DebtsSection />);
     expect(await screen.findByText('Vencida: no hay saldo en tu cuenta de Stripe')).toBeInTheDocument();
   });
+
+  it('cada tarjeta explica de dónde viene la deuda (tasa de Stripe por un fallo en el pedido)', async () => {
+    fetchSellerDebts.mockResolvedValue({
+      status: 200,
+      data: [{ ...base, id: 'd9', orderNumber: 'ORG-2026-00106', kind: 'STRIPE_FEE', status: 'OPEN', amount: 0.28, remaining: 0.28 }],
+    });
+    render(<DebtsSection />);
+    expect(await screen.findByText(/tasa de Stripe de una disputa del pedido ORG-2026-00106/)).toBeInTheDocument();
+    expect(screen.getByText(/a favor del comprador por un fallo/)).toBeInTheDocument();
+  });
 });

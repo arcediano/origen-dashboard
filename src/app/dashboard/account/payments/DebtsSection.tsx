@@ -15,6 +15,7 @@ import { es } from 'date-fns/locale';
 import { AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription, Badge, Card, CardContent, CardHeader, CardIconHeader, type BadgeProps } from '@arcediano/ux-library';
 import { PayoutCard } from './PayoutCard';
+import { debtCause } from './DebtAlert';
 import { fetchSellerDebts, type SellerDebtEntry } from '@/lib/api/orders';
 
 const euros = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
@@ -122,6 +123,7 @@ export function DebtsSection() {
                       {e.chargedAt ? ` · Cobrada el ${day(e.chargedAt)}` : ''}
                     </>
                   }
+                  meta={debtCause(e)}
                   amount={euros(e.status === 'SETTLED' || e.status === 'WAIVED' ? e.amount : e.remaining)}
                   onPress={e.orderId ? () => router.push(`/dashboard/orders/${e.orderId}`) : undefined}
                 />
