@@ -8,10 +8,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { AlertCircle, CalendarClock, CreditCard, History, Landmark, Snowflake } from 'lucide-react';
+import { AlertCircle, CalendarClock, ChevronRight, CreditCard, History, Settings, Snowflake } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -28,10 +29,11 @@ import {
 } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { loadProducerProfile } from '@/lib/api/onboarding';
-import { fetchSellerPayouts, type SellerPayoutItem } from '@/lib/api/orders';
+import { fetchSellerPayouts, DEFAULT_PAYOUT_POLICY_DAYS, type PayoutPolicyDays, type SellerPayoutItem } from '@/lib/api/orders';
 import { DebtsSection } from './DebtsSection';
 import { DebtAlert } from './DebtAlert';
 import { PayoutCard } from './PayoutCard';
+import { PayoutRulesCard } from './PayoutRulesCard';
 
 const PAYOUTS_LIMIT = 50;
 const VISIBLE_PAYOUTS = 5;
@@ -60,6 +62,7 @@ export default function PaymentsPage() {
   const [debtCents, setDebtCents] = useState(0);
   const [payouts, setPayouts] = useState<SellerPayoutItem[]>([]);
   const [payoutsTotal, setPayoutsTotal] = useState(0);
+  const [payoutPolicy, setPayoutPolicy] = useState<PayoutPolicyDays>(DEFAULT_PAYOUT_POLICY_DAYS);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -75,6 +78,11 @@ export default function PaymentsPage() {
         if (res.data) {
           setPayouts(res.data.items);
           setPayoutsTotal(res.data.total);
+          setPayoutPolicy({
+            payoutRetentionDays: res.data.payoutRetentionDays,
+            disputeWindowDays: res.data.disputeWindowDays,
+            returnWindowDays: res.data.returnWindowDays,
+          });
         }
       }
     } catch (error) {
@@ -231,16 +239,44 @@ export default function PaymentsPage() {
                 )}
               </section>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                <Button variant="outline" className="min-h-11 justify-start" onClick={() => router.push('/dashboard/account/payments/history')}>
-                  <History className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Ver historial de cobros
-                </Button>
-                <Button variant="outline" className="min-h-11 justify-start" onClick={() => router.push('/dashboard/account/payments/stripe')}>
-                  <Landmark className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Cuenta de cobro y plazos
-                </Button>
-              </div>
+              {/* Consulta puntual: cómo y cuándo se cobra cada venta (plegada) */}
+              <PayoutRulesCard policy={payoutPolicy} />
+
+              {/* Hub de subsecciones (guía §7.4): una fila por destino, con qué encontrarás en cada una */}
+              <Card padding="none" data-testid="payments-links">
+                <ul className="divide-y divide-border-subtle">
+                  {[
+                    {
+                      href: '/dashboard/account/payments/history',
+                      icon: History,
+                      title: 'Historial de cobros',
+                      description: 'Todo lo cobrado, programado, revertido o reembolsado',
+                    },
+                    {
+                      href: '/dashboard/account/payments/stripe',
+                      icon: Settings,
+                      title: 'Configurar cuenta de cobro',
+                      description: 'Datos bancarios y verificación de tu cuenta de Stripe',
+                    },
+                  ].map(({ href, icon: Icon, title, description }) => (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-origen-pastel/40 sm:px-5"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-origen-pradera/10">
+                          <Icon className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold text-origen-bosque">{title}</span>
+                          <span className="block text-xs text-muted-foreground line-clamp-1">{description}</span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
             </div>
           </MobilePullRefresh>
         )}
