@@ -1,23 +1,24 @@
 /**
  * @page Account - Payments
- * @version 2.1.0
- * @description Panel de cobros y liquidación, con componentes de UX Library.
- * StatCard (en grid manual, no StatGrid -- ver comentario junto a su uso)
- * para el estado de la cuenta, Card variant="section" para secciones,
- * Alert para mensajes de estado, y soporte para Stripe dashboard link.
+ * @version 3.0.0
+ * @description Cobros del productor, ordenado por la pregunta que viene a resolver:
+ * 1) ¿cuánto voy a cobrar y cuándo? y ¿qué debo a Origen? (dos StatCard arriba),
+ * 2) el detalle en pestañas (Próximos cobros · Deudas y contracargos · Historial),
+ * 3) consulta puntual plegada (cómo se cobra) y 4) la cuenta de Stripe, discreta, al final.
+ * Sin la cuenta conectada, la pantalla se reduce al alta de Stripe.
  */
 
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { Button, Badge, Card, CardContent, CardHeader, CardTitle, CardIconHeader, Alert, AlertDescription, PageLoader, PageError, MobilePullRefresh, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
-import { CreditCard, CheckCircle2, AlertCircle, ArrowUpRight, Landmark, ShieldCheck, CircleEllipsis, Loader2, X, Clock, Snowflake } from 'lucide-react';
+import { Button, Badge, Card, CardIconHeader, PageLoader, PageError, MobilePullRefresh, StatCard, Tabs, TabsList, TabsTrigger, TabsContent, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
+import { CreditCard, CheckCircle2, AlertCircle, ArrowUpRight, ShieldCheck, CircleEllipsis, Loader2, X, CalendarClock, Scale } from 'lucide-react';
 import { loadProducerProfile } from '@/lib/api/onboarding';
-import { fetchSellerPayouts, DEFAULT_PAYOUT_POLICY_DAYS, type PayoutPolicyDays, type SellerPayoutItem } from '@/lib/api/orders';
+import { fetchSellerPayouts, fetchSellerDebts, DEFAULT_PAYOUT_POLICY_DAYS, type PayoutPolicyDays, type SellerPayoutItem, type SellerDebtEntry } from '@/lib/api/orders';
 import { PayoutRulesCard } from './PayoutRulesCard';
 import { openStripeDashboard } from '@/lib/stripe/connect-client';
 import { useReadiness } from '@/contexts/ReadinessContext';
@@ -25,7 +26,7 @@ import { useStripeConnectPolling } from '@/lib/stripe/use-stripe-connect-polling
 import { StripeConnectOnboarding } from '@/components/features/stripe/stripe-connect-onboarding';
 import { PayoutHistorySection } from './PayoutHistorySection';
 import { DebtsSection } from './DebtsSection';
-import { DebtAlert } from './DebtAlert';
+import { UpcomingPayouts } from './UpcomingPayouts';
 
 interface StripeStatusResponse {
   success: boolean;
@@ -49,8 +50,8 @@ export default function PaymentsPage() {
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
   const [stripeAccountId, setStripeAccountId] = useState<string | null>(null);
   const [acceptedTermsAt, setAcceptedTermsAt] = useState<string | null>(null);
-  const [hasDebt, setHasDebt] = useState(false);
-  const [debtAmountCents, setDebtAmountCents] = useState(0);
+  const [debts, setDebts] = useState<SellerDebtEntry[]>([]);
+  const [tab, setTab] = useState<'proximos' | 'deudas' | 'historial'>('proximos');
   const [businessName, setBusinessName] = useState<string | null>(null);
   const [website, setWebsite] = useState<string | null>(null);
   const [firstName, setFirstName] = useState<string | null>(null);
@@ -74,8 +75,6 @@ export default function PaymentsPage() {
       setIsConnected(!!payment?.stripeConnected);
       setStripeAccountId(payment?.stripeAccountId ?? null);
       setAcceptedTermsAt(payment?.acceptedTermsAt ?? null);
-      setHasDebt(!!payment?.hasDebt);
-      setDebtAmountCents(payment?.debtAmountCents ?? 0);
       setBusinessName(story?.businessName ?? fiscal?.businessName ?? null);
       setWebsite(story?.website ?? null);
       // Nota: firstName, lastName, email no están disponibles en OnboardingData
@@ -170,16 +169,14 @@ export default function PaymentsPage() {
     };
   }, [stripeAccountId, loadPaymentState]);
 
-  // Cuenta atrás por pedido: solo tiene sentido con cuenta de cobro activa.
-  // Vista previa de los próximos 5 Transfers pendientes (ya vienen ordenados
-  // por fecha ascendente desde el backend) — no es una tabla paginada, solo
-  // detalle para complementar la explicación general de los plazos (PayoutRulesCard).
+  // Próximos cobros: los 10 Transfers pendientes más cercanos (ya vienen ordenados por fecha
+  // ascendente desde el backend); el resto se ve en el Historial.
   useEffect(() => {
     if (paymentStage !== 'connected') return;
     let mounted = true;
 
     void (async () => {
-      const res = await fetchSellerPayouts({ page: 1, limit: 5 });
+      const res = await fetchSellerPayouts({ page: 1, limit: 10 });
       if (!mounted) return;
       if (res.data) {
         setPayouts(res.data.items);
@@ -192,6 +189,18 @@ export default function PaymentsPage() {
       }
     })();
 
+    return () => {
+      mounted = false;
+    };
+  }, [paymentStage]);
+
+  // Deudas y contracargos: se cargan una vez con la cuenta activa (alimentan el resumen y la pestaña).
+  useEffect(() => {
+    if (paymentStage !== 'connected') return;
+    let mounted = true;
+    void fetchSellerDebts().then((r) => {
+      if (mounted && !r.error) setDebts(r.data ?? []);
+    });
     return () => {
       mounted = false;
     };
@@ -272,16 +281,14 @@ export default function PaymentsPage() {
     }
   };
 
-  // Contenido del Alert según el estado del pago. Antes había un segundo
-  // párrafo aparte (getBankAccountHelpText) que decía prácticamente lo
-  // mismo para el caso "connected" -- se fusiona en un único mensaje para
-  // no repetir el mismo aviso dos veces y ahorrar scroll en móvil.
-  const getAlertContent = () => {
-    if (paymentStage === 'connected') {
-      return 'Si necesitas cambiar tu cuenta bancaria o actualizar datos de pago, pulsa "Modificar cuenta en Stripe": se abre en una pestaña nueva y no pierdes esta página. Tu historial de cobros y configuración permanecerán intactos.';
-    }
-    return 'El formulario se abre aquí mismo, sin salir de Origen. Ten a mano tu IBAN, tu DNI/NIE o CIF y tu móvil: Stripe te enviará un código por SMS para verificar tu identidad (es un paso de seguridad de Stripe, solo la primera vez).';
-  };
+  // Resumen: lo que voy a cobrar y lo que debo, calculado de lo ya cargado (sin cifras inventadas).
+  const nextPayout = payouts.find((p) => !p.payoutFreeze?.frozen) ?? null;
+  const frozenCount = payouts.filter((p) => p.payoutFreeze?.frozen).length;
+  const openDebts = debts.filter((d) => d.status === 'OPEN' && d.remaining > 0);
+  const pendingDebts = debts.filter((d) => d.status === 'PENDING_REVIEW');
+  const owedTotal = [...openDebts, ...pendingDebts].reduce((sum, d) => sum + d.remaining, 0);
+  const activeDebtCount = openDebts.length + pendingDebts.length;
+  const euros = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
   if (isFirstLoad.current && isLoading) {
     return <PageLoader className="animate-fade-in" />;
@@ -292,16 +299,14 @@ export default function PaymentsPage() {
       <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
         <PageHeader
           title="Cobros"
-          description="Gestiona Stripe, el estado de tu cuenta y cómo cobras tus ventas"
+          description="Cuánto vas a cobrar, qué debes a Origen y el historial de tus pagos"
           badgeIcon={CreditCard}
           badgeText="Cobros"
           tooltip="Cobros"
-          tooltipDetailed="Conecta y gestiona tu cuenta de Stripe para recibir pagos, revisar verificaciones y evitar bloqueos."
+          tooltipDetailed="Aquí ves tus próximos cobros, las deudas o contracargos pendientes con Origen y el historial de pagos. La cuenta de Stripe, para cobrar, se gestiona al final de la página."
           showBackButton
           onBack={() => router.push('/dashboard/account')}
         />
-
-        {hasDebt && !isLoading && <DebtAlert debtAmountCents={debtAmountCents} />}
 
         {loadError && !isLoading ? (
           <PageError
@@ -326,39 +331,38 @@ export default function PaymentsPage() {
             }}
           >
             <div className="space-y-4 sm:space-y-6">
-              {/* Hero Section - Card variant="section" + CardIconHeader */}
+              {/* Alta de Stripe: solo mientras la cuenta no está activa. Con la cuenta activa, la pantalla es de dinero. */}
+              {paymentStage !== 'connected' && (
               <Card variant="section" padding="none">
                 <div className="p-4 sm:p-5 lg:p-6">
                   <div className="flex flex-col gap-3 sm:gap-4 lg:gap-5 lg:flex-row lg:items-end lg:justify-between">
                     <div className="max-w-2xl">
                       <CardIconHeader
                         icon={<CreditCard className="h-6 w-6 text-hoja-tinta" aria-hidden="true" />}
-                        title="Panel de cobros y liquidación"
+                        title="Cuenta de cobro"
                         size="md"
                       />
                       <h2 className="mt-3 text-lg sm:text-xl lg:text-2xl font-bold text-origen-bosque leading-tight">
-                        {paymentStage === 'connected'
-                          ? 'Tu cuenta está lista para recibir pagos'
-                          : paymentStage === 'pending'
-                            ? (isValidating ? 'Stripe está validando tu cuenta' : 'Te queda un paso para activar los cobros')
-                            : 'Conecta Stripe para empezar a cobrar'}
+                        {paymentStage === 'pending'
+                          ? (isValidating ? 'Stripe está validando tu cuenta' : 'Te queda un paso para activar los cobros')
+                          : 'Conecta Stripe para empezar a cobrar'}
                       </h2>
                       <p className="mt-2 max-w-xl text-sm sm:text-base leading-relaxed text-text-subtle">
                         {paymentStage === 'pending' && isValidating
                           ? 'Has completado el alta. Stripe está comprobando tus datos: suele tardar unos minutos y, como máximo, 1-2 días laborables. Esta página se actualiza sola y te avisaremos cuando los cobros estén activos.'
-                          : 'Revisa estado, verificación y acceso directo a Stripe para activar o actualizar tus datos de cobro.'}
+                          : 'Ten a mano tu IBAN, tu DNI/NIE o CIF y tu móvil: Stripe te enviará un código por SMS para verificar tu identidad (solo la primera vez). El formulario se abre aquí mismo, sin salir de Origen.'}
                       </p>
                     </div>
 
                     <div className="flex w-full flex-col gap-3 sm:w-auto lg:min-w-[300px]">
                       <div className="flex flex-wrap gap-2 items-center">
                         <Badge
-                          variant={paymentStage === 'connected' ? 'success' : paymentStage === 'pending' ? 'warning' : 'neutral'}
+                          variant={paymentStage === 'pending' ? 'warning' : 'neutral'}
                           size="sm"
                           className="flex items-center gap-1.5"
                         >
-                          {paymentStage === 'connected' ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : paymentStage === 'pending' ? <CircleEllipsis className="h-3.5 w-3.5" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />}
-                          {paymentStage === 'connected' ? 'Cobros activos' : paymentStage === 'pending' ? (isValidating ? 'En validación por Stripe' : 'Onboarding pendiente') : 'Sin cuenta de cobro'}
+                          {paymentStage === 'pending' ? <CircleEllipsis className="h-3.5 w-3.5" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+                          {paymentStage === 'pending' ? (isValidating ? 'En validación por Stripe' : 'Alta pendiente') : 'Sin cuenta de cobro'}
                         </Badge>
                         {acceptedTermsAt && (
                           <Badge variant="outline" size="sm" className="flex items-center gap-1.5">
@@ -374,21 +378,15 @@ export default function PaymentsPage() {
                       </div>
 
                       <Button
-                        onClick={
-                          paymentStage === 'connected'
-                            ? handleOpenDashboard
-                            : showEmbeddedOnboarding
-                              ? handleCloseEmbedded
-                              : handleOpenStripe
-                        }
-                        variant={showEmbeddedOnboarding && paymentStage !== 'connected' ? 'outline' : 'primary'}
+                        onClick={showEmbeddedOnboarding ? handleCloseEmbedded : handleOpenStripe}
+                        variant={showEmbeddedOnboarding ? 'outline' : 'primary'}
                         disabled={isOpeningStripe}
                         className="w-full sm:w-auto min-h-[44px]"
                       >
                         <span className="inline-flex items-center gap-2">
                           {isOpeningStripe ? (
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          ) : showEmbeddedOnboarding && paymentStage !== 'connected' ? (
+                          ) : showEmbeddedOnboarding ? (
                             <X className="h-4 w-4" aria-hidden="true" />
                           ) : (
                             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -396,20 +394,18 @@ export default function PaymentsPage() {
                           <span>
                             {isOpeningStripe
                               ? 'Abriendo Stripe...'
-                              : showEmbeddedOnboarding && paymentStage !== 'connected'
+                              : showEmbeddedOnboarding
                                 ? 'Cerrar formulario'
-                                : paymentStage === 'connected'
-                                  ? 'Modificar cuenta en Stripe'
-                                  : paymentStage === 'pending'
-                                    ? 'Continuar onboarding de Stripe'
-                                    : 'Crear cuenta de cobro'}
+                                : paymentStage === 'pending'
+                                  ? 'Continuar el alta en Stripe'
+                                  : 'Crear cuenta de cobro'}
                           </span>
                         </span>
                       </Button>
                     </div>
                   </div>
 
-                  {showEmbeddedOnboarding && paymentStage !== 'connected' && (
+                  {showEmbeddedOnboarding && (
                     <div
                       ref={embeddedPanelRef}
                       className="mt-4 sm:mt-5 lg:mt-6 border-t border-border-subtle pt-4 sm:pt-5"
@@ -434,178 +430,112 @@ export default function PaymentsPage() {
                   )}
                 </div>
               </Card>
-
-              {/*
-                Opción C del canvas de design (decisión del humano en vivo,
-                2026-09-04): franja de ancho completo con "Próximos cobros"
-                justo debajo del hero (lo primero que se ve tras el estado
-                general), y debajo un grid de 2 columnas ahora simétrico
-                (antes 1.7fr/1fr) para estado de cuenta / próximos pasos, con
-                la explicación de cómo funcionan los cobros colapsada dentro
-                de "Próximos pasos" en vez de ser su propia card aparte.
-              */}
-              {paymentStage === 'connected' && payouts.length > 0 && (
-                <div>
-                  <div className="mb-2.5 flex items-center justify-between px-0.5">
-                    <span className="flex items-center gap-2 text-sm font-bold text-origen-bosque">
-                      <Clock className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
-                      Próximos cobros
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {payouts.slice(0, 3).map((payout, index) => (
-                      <button
-                        key={payout.orderId}
-                        type="button"
-                        onClick={() => router.push(`/dashboard/orders/${payout.orderId}`)}
-                        className={`rounded-2xl border p-3.5 text-left transition-colors hover:border-origen-pradera/50 min-h-11 ${
-                          index === 0
-                            ? 'border-origen-pradera bg-linear-to-b from-white to-origen-crema'
-                            : 'border-border-subtle bg-surface-alt'
-                        }`}
-                      >
-                        <p className="text-xs font-semibold text-text-subtle truncate">Pedido {payout.orderNumber}</p>
-                        <p className="mt-1 text-xl font-extrabold text-origen-bosque tabular-nums">
-                          {payout.netAmount.toFixed(2)} €
-                        </p>
-                        {payout.payoutFreeze?.frozen ? (
-                          <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-amber-700">
-                            <Snowflake className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                            Retenido · {payout.payoutFreeze.reasonLabel ?? 'incidencia abierta'}
-                          </p>
-                        ) : (
-                          <>
-                            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground truncate">
-                              <Clock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                              Pago {formatDistanceToNow(new Date(payout.transferScheduledAt), { addSuffix: true, locale: es })}
-                              {' · '}
-                              {format(new Date(payout.transferScheduledAt), 'dd MMM yyyy', { locale: es })}
-                            </p>
-                            {payout.disputeDeadlineAt && (
-                              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                {new Date(payout.disputeDeadlineAt) > new Date()
-                                  ? `El comprador puede abrir disputa hasta el ${format(new Date(payout.disputeDeadlineAt), 'dd MMM', { locale: es })}`
-                                  : 'Plazo de disputa cerrado'}
-                              </p>
-                            )}
-                          </>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  {payoutsTotal > Math.min(payouts.length, 3) && (
-                    <p className="mt-2 text-center text-xs text-muted-foreground">
-                      +{payoutsTotal - Math.min(payouts.length, 3)} pedido{payoutsTotal - Math.min(payouts.length, 3) === 1 ? '' : 's'} más pendiente{payoutsTotal - Math.min(payouts.length, 3) === 1 ? '' : 's'} de cobro
-                    </p>
-                  )}
-                </div>
               )}
 
-              <PayoutRulesCard policy={payoutPolicy} />
+              {paymentStage === 'connected' && (
+                <>
+                  {/* 1 · Lo que el productor viene a mirar: cuánto cobra y qué debe */}
+                  <section aria-label="Resumen de cobros y deudas" className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setTab('proximos')}
+                      className="text-left"
+                      aria-label="Ver próximos cobros"
+                      data-testid="summary-next-payout"
+                    >
+                      <StatCard
+                        label="Próximo cobro"
+                        value={nextPayout ? euros(nextPayout.netAmount) : '—'}
+                        icon={<CalendarClock className="h-5 w-5" />}
+                        variant="bosque"
+                        subtitle={
+                          nextPayout
+                            ? `${format(new Date(nextPayout.transferScheduledAt), "d 'de' MMMM", { locale: es })} · Pedido ${nextPayout.orderNumber}${
+                                frozenCount > 0 ? ` · ${frozenCount} retenido${frozenCount === 1 ? '' : 's'}` : ''
+                              }`
+                            : frozenCount > 0
+                              ? `${frozenCount} cobro${frozenCount === 1 ? '' : 's'} retenido${frozenCount === 1 ? '' : 's'} por una incidencia`
+                              : 'No tienes cobros pendientes'
+                        }
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTab('deudas')}
+                      className="text-left"
+                      aria-label="Ver deudas y contracargos"
+                      data-testid="summary-debts"
+                    >
+                      <StatCard
+                        label="Pendiente con Origen"
+                        value={euros(owedTotal)}
+                        icon={<Scale className="h-5 w-5" />}
+                        variant={owedTotal > 0 ? 'mandarina' : 'neutral'}
+                        subtitle={
+                          activeDebtCount > 0
+                            ? `${activeDebtCount} deuda${activeDebtCount === 1 ? '' : 's'} o contracargo${activeDebtCount === 1 ? '' : 's'}`
+                            : 'Sin deudas ni contracargos'
+                        }
+                      />
+                    </button>
+                  </section>
 
-              <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
-                <Card className="rounded-xl sm:rounded-2xl" padding="none">
-                  <CardHeader className="p-4 sm:p-5 lg:p-6 border-b border-border-subtle">
-                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                      <Landmark className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
-                      Estado de la cuenta de cobro
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 sm:p-5 lg:p-6">
-                    {/*
-                      Filas compactas (text-sm/text-xs, patrón de
-                      security/page.tsx) en vez de StatCard: 3 datos de
-                      estado/identificador no son KPIs -- ni el componente
-                      ni su tamaño tipográfico encajaban con ningún patrón
-                      real del resto de la sección "Cuenta".
-                    */}
-                    <div className="divide-y divide-border-subtle">
-                      <div className="flex items-center justify-between gap-3 py-3 first:pt-0">
-                        <span className="text-sm font-medium text-text-subtle">Stripe</span>
-                        <div className="text-right">
-                          <p className="text-sm font-bold text-origen-bosque">
-                            {paymentStage === 'connected' ? 'Operativo' : paymentStage === 'pending' ? (isValidating ? 'En validación' : 'Pendiente') : 'No configurado'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {paymentStage === 'connected' ? 'Puedes editar tus datos cuando lo necesites.' : paymentStage === 'pending' ? (isValidating ? 'Stripe está validando tus datos; no hace falta que hagas nada.' : 'Verificación todavía en curso.') : 'Todavía no has iniciado el alta.'}
-                          </p>
-                        </div>
+                  {/* 2 · Detalle, cada cosa en su sitio */}
+                  <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
+                    <TabsList fullWidth>
+                      <TabsTrigger value="proximos">Próximos cobros</TabsTrigger>
+                      <TabsTrigger value="deudas">
+                        Deudas
+                        {activeDebtCount > 0 && (
+                          <Badge variant="warning" size="xs" className="ml-1.5">{activeDebtCount}</Badge>
+                        )}
+                      </TabsTrigger>
+                      <TabsTrigger value="historial">Historial</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="proximos" className="mt-4">
+                      <UpcomingPayouts payouts={payouts} total={payoutsTotal} onSeeHistory={() => setTab('historial')} />
+                    </TabsContent>
+                    <TabsContent value="deudas" className="mt-4">
+                      <DebtsSection entries={debts} />
+                    </TabsContent>
+                    <TabsContent value="historial" className="mt-4">
+                      <PayoutHistorySection />
+                    </TabsContent>
+                  </Tabs>
+
+                  {/* 3 · Consulta puntual, plegada */}
+                  <PayoutRulesCard policy={payoutPolicy} />
+
+                  {/* 4 · La cuenta de Stripe: necesaria, pero no es lo principal */}
+                  <Card variant="section" padding="none" data-testid="account-bar">
+                    <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <CardIconHeader
+                          icon={<CreditCard className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
+                          title="Cuenta de cobro en Stripe"
+                          description={stripeAccountId ?? undefined}
+                          size="sm"
+                        />
+                        <Badge variant="success" size="sm" className="hidden shrink-0 items-center gap-1.5 sm:flex">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Cobros activos
+                        </Badge>
+                        {isRefreshing && <Loader2 className="h-3.5 w-3.5 animate-spin text-hoja-tinta" aria-hidden="true" />}
                       </div>
-                      <div className="flex items-center justify-between gap-3 py-3">
-                        <span className="text-sm font-medium text-text-subtle">Verificación</span>
-                        <div className="text-right">
-                          <p className="text-sm font-bold text-origen-bosque">
-                            {acceptedTermsAt ? new Date(acceptedTermsAt).toLocaleDateString('es-ES') : 'Pendiente'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">Aceptación de términos de cobro.</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 py-3 last:pb-0">
-                        <span className="text-sm font-medium text-text-subtle shrink-0">Cuenta</span>
-                        <div className="text-right min-w-0">
-                          <p className="text-sm font-bold text-origen-bosque break-all">
-                            {stripeAccountId ?? 'Se generará al iniciar el alta'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">Identificador técnico de tu cuenta Stripe.</p>
-                        </div>
-                      </div>
+                      <Button onClick={handleOpenDashboard} variant="outline" disabled={isOpeningStripe} className="min-h-[44px] w-full sm:w-auto">
+                        <span className="inline-flex items-center gap-2">
+                          {isOpeningStripe ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
+                          {isOpeningStripe ? 'Abriendo Stripe...' : 'Modificar cuenta en Stripe'}
+                        </span>
+                      </Button>
                     </div>
-
-                    <Alert variant={paymentStage === 'connected' ? 'success' : 'default'} className="mt-4">
-                      <AlertDescription>
-                        {getAlertContent()}
-                      </AlertDescription>
-                    </Alert>
-                  </CardContent>
-                </Card>
-
-                <Card variant="section" className="rounded-xl sm:rounded-2xl" padding="none">
-                  <CardHeader className="p-4 sm:p-5 lg:p-6 border-b border-border-subtle">
-                    <CardIconHeader
-                      icon={<ShieldCheck className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
-                      title="Próximos pasos"
-                      size="md"
-                    />
-                  </CardHeader>
-                  <CardContent className="space-y-3 p-4 sm:p-5 lg:p-6">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between rounded-xl border border-border-subtle bg-surface-alt p-4 min-h-[44px] sm:min-h-auto">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-origen-bosque">{paymentStage === 'empty' ? 'Inicia tu cuenta Stripe' : paymentStage === 'pending' ? 'Completa la verificacion pendiente' : 'Mantén tus datos al dia'}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{paymentStage === 'empty' ? 'Sin cuenta activa no podrás recibir liquidaciones.' : paymentStage === 'pending' ? 'Finaliza el alta para habilitar cobros.' : 'Actualiza datos fiscales o bancarios cuando cambien.'}</p>
-                      </div>
-                      <Badge
-                        variant={paymentStage === 'empty' ? 'neutral' : paymentStage === 'pending' ? 'warning' : 'success'}
-                        size="xs"
-                        className="shrink-0 w-fit"
-                      >
-                        {paymentStage === 'empty' ? 'Pendiente' : paymentStage === 'pending' ? 'En progreso' : 'Hecho'}
-                      </Badge>
-                    </div>
-
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between rounded-xl border border-border-subtle bg-surface-alt p-4 min-h-[44px] sm:min-h-auto">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-origen-bosque">Documentacion y verificacion</p>
-                        <p className="mt-1 text-xs text-muted-foreground">Ten a mano documentación fiscal y bancaria para evitar pausas de pago.</p>
-                      </div>
-                      <Badge
-                        variant={paymentStage === 'connected' ? 'success' : 'neutral'}
-                        size="xs"
-                        className="shrink-0 w-fit"
-                      >
-                        {paymentStage === 'connected' ? 'Hecho' : 'Pendiente'}
-                      </Badge>
-                    </div>
-
-                    <div className="rounded-xl border border-border-subtle bg-surface-alt p-4">
-                      <p className="text-sm font-medium text-origen-bosque">Acceso directo y seguro</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Siempre entrarás con un enlace temporal válido generado para tu cuenta.</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {paymentStage === 'connected' && <DebtsSection />}
-              {paymentStage === 'connected' && <PayoutHistorySection />}
+                    <p className="border-t border-border-subtle px-4 py-3 text-xs text-muted-foreground sm:px-5">
+                      Para cambiar tu cuenta bancaria o tus datos de pago, se abre Stripe en una pestaña nueva; no pierdes
+                      esta página ni tu historial.
+                    </p>
+                  </Card>
+                </>
+              )}
             </div>
           </MobilePullRefresh>
         )}

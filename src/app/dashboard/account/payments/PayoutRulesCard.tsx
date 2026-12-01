@@ -14,14 +14,16 @@
  */
 
 import { PackageCheck, ShieldAlert, Landmark } from 'lucide-react';
-import { Alert, AlertDescription, Card, CardContent, CardHeader, CardIconHeader } from '@arcediano/ux-library';
+import { AccordionCard, Alert, AlertDescription } from '@arcediano/ux-library';
 import type { PayoutPolicyDays } from '@/lib/api/orders';
 
 interface PayoutRulesCardProps {
   policy: PayoutPolicyDays;
+  /** Plegada por defecto: es consulta puntual, no lo que el productor viene a mirar. */
+  defaultExpanded?: boolean;
 }
 
-export function PayoutRulesCard({ policy }: PayoutRulesCardProps) {
+export function PayoutRulesCard({ policy, defaultExpanded = false }: PayoutRulesCardProps) {
   const { payoutRetentionDays, disputeWindowDays, returnWindowDays } = policy;
   const steps = [
     {
@@ -45,16 +47,14 @@ export function PayoutRulesCard({ policy }: PayoutRulesCardProps) {
   ];
 
   return (
-    <Card variant="section" className="rounded-xl sm:rounded-2xl" padding="none" data-testid="payout-rules-card">
-      <CardHeader className="p-4 sm:p-5 lg:p-6 border-b border-border-subtle">
-        <CardIconHeader
-          icon={<Landmark className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
-          title="Cómo y cuándo cobras cada venta"
-          description="Los plazos cuentan desde que el pedido figura como entregado."
-          size="md"
-        />
-      </CardHeader>
-      <CardContent className="space-y-4 p-4 sm:p-5 lg:p-6">
+    <AccordionCard
+      icon={<Landmark className="h-5 w-5 text-white" aria-hidden="true" />}
+      title="Cómo y cuándo cobras cada venta"
+      description="Los plazos cuentan desde que el pedido figura como entregado."
+      defaultExpanded={defaultExpanded}
+      data-testid="payout-rules-card"
+    >
+      <div className="space-y-4">
         <ol className="grid gap-3 sm:grid-cols-3">
           {steps.map((step, index) => (
             <li key={step.when} className="flex items-start gap-3 rounded-2xl border border-border-subtle bg-surface-alt p-3.5">
@@ -80,7 +80,7 @@ export function PayoutRulesCard({ policy }: PayoutRulesCardProps) {
             se devuelve el dinero al comprador antes de pagarte, el pago no llega a ejecutarse.
           </AlertDescription>
         </Alert>
-      </CardContent>
-    </Card>
+      </div>
+    </AccordionCard>
   );
 }

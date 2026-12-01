@@ -1,43 +1,57 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-
-const fetchSellerDebts = vi.fn();
-vi.mock('@/lib/api/orders', () => ({ fetchSellerDebts: () => fetchSellerDebts() }));
-
-import { DebtsSection } from '@/app/dashboard/account/payments/DebtsSection';
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { DebtsSection, debtCause } from '@/app/dashboard/account/payments/DebtsSection';
+import type { SellerDebtEntry } from '@/lib/api/orders';
 
 const base = { orderId: 'o1', reason: '', createdAt: '2026-11-25T10:00:00Z', resolvedAt: null };
+const debt = (o: Partial<SellerDebtEntry>): SellerDebtEntry =>
+  ({ ...base, id: 'd1', orderNumber: 'ORG-2026-00071', kind: 'CHARGEBACK_LOST', status: 'PENDING_REVIEW', amount: 85.48, remaining: 85.48, ...o }) as SellerDebtEntry;
 
 describe('DebtsSection', () => {
-  beforeEach(() => fetchSellerDebts.mockReset());
-
-  it('no muestra nada si el productor no tiene deudas', async () => {
-    fetchSellerDebts.mockResolvedValue({ data: [], status: 200 });
-    const { container } = render(<DebtsSection />);
-    await Promise.resolve();
-    expect(container).toBeEmptyDOMElement();
+  it('sin deudas dice claramente que no hay nada pendiente', () => {
+    render(<DebtsSection entries={[]} />);
+    expect(document.querySelector('[title="No tienes deudas ni contracargos"]')).not.toBeNull();
   });
 
-  it('un contracargo perdido muestra el pedido, el importe y avisa de que no se descuenta automáticamente', async () => {
-    fetchSellerDebts.mockResolvedValue({
-      status: 200,
-      data: [{ ...base, id: 'd1', orderNumber: 'ORG-2026-00071', kind: 'CHARGEBACK_LOST', status: 'PENDING_REVIEW', amount: 85.48, remaining: 85.48 }],
-    });
-    render(<DebtsSection />);
-    expect(await screen.findByText(/Contracargo perdido · Pedido ORG-2026-00071/)).toBeInTheDocument();
-    expect(screen.getByText('85,48 €')).toBeInTheDocument();
-    expect(screen.getByText('Lo gestionaremos contigo')).toBeInTheDocument();
-    expect(screen.getByText(/No se te descuenta nada automáticamente/)).toBeInTheDocument();
+  it('un contracargo perdido va en «Lo gestionaremos contigo»: pedido, importe y aviso de que no se descuenta solo', () => {
+    render(<DebtsSection entries={[debt({})]} />);
+    const group = screen.getByTestId('debts-pending');
+    expect(within(group).getByText('Lo gestionaremos contigo')).toBeInTheDocument();
+    expect(within(group).getByText(/Contracargo perdido · Pedido ORG-2026-00071/)).toBeInTheDocument();
+    expect(within(group).getAllByText('85,48 €').length).toBeGreaterThan(0);
+    expect(within(group).getByText(/No se te descuenta nada automáticamente/)).toBeInTheDocument();
+    expect(screen.queryByTestId('debts-open')).toBeNull();
   });
 
-  it('una deuda confirmada explica que se descuenta de los próximos cobros', async () => {
-    fetchSellerDebts.mockResolvedValue({
-      status: 200,
-      data: [{ ...base, id: 'd2', orderNumber: 'ORG-2026-00064', kind: 'REVERSAL_FAILED', status: 'OPEN', amount: 58, remaining: 38 }],
-    });
-    render(<DebtsSection />);
-    expect(await screen.findByText('38,00 €')).toBeInTheDocument();
-    expect(screen.getByText('Se descuenta de tus próximos cobros')).toBeInTheDocument();
-    expect(screen.getByText(/no se te hace ningún cargo en el banco/)).toBeInTheDocument();
+  it('una deuda confirmada va en «Se descuenta de tus próximos cobros» y muestra lo que queda, no el original', () => {
+    render(<DebtsSection entries={[debt({ id: 'd2', orderNumber: 'ORG-2026-00064', kind: 'REVERSAL_FAILED', status: 'OPEN', amount: 58, remaining: 38 })]} />);
+    const group = screen.getByTestId('debts-open');
+    expect(within(group).getByText('Se descuenta de tus próximos cobros')).toBeInTheDocument();
+    expect(within(group).getAllByText('38,00 €').length).toBeGreaterThan(0);
+    expect(within(group).getByText(/No se te hace ningún cargo en el banco/)).toBeInTheDocument();
+    expect(screen.queryByTestId('debts-pending')).toBeNull();
+  });
+
+  it('cada deuda explica de dónde viene y enlaza el pedido', () => {
+    render(<DebtsSection entries={[debt({ id: 'd3', orderId: 'ea9a', orderNumber: 'ORG-2026-00106', kind: 'STRIPE_FEE', status: 'OPEN', amount: 0.28, remaining: 0.28 })]} />);
+    expect(screen.getByText(/tasa de Stripe de una disputa del pedido ORG-2026-00106/)).toBeInTheDocument();
+    expect(screen.getByText(/a favor del comprador por un fallo/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ver el pedido ORG-2026-00106/ })).toHaveAttribute('href', '/dashboard/orders/ea9a');
+  });
+
+  it('las ya resueltas quedan aparte, sin mezclarse con lo pendiente', () => {
+    render(<DebtsSection entries={[debt({ id: 'd4', status: 'SETTLED', remaining: 0, resolvedAt: '2026-11-30T10:00:00Z' }), debt({ id: 'd5', status: 'WAIVED', remaining: 0 })]} />);
+    const resolved = screen.getByTestId('debts-resolved');
+    expect(within(resolved).getAllByTestId('seller-debt-resolved')).toHaveLength(2);
+    expect(within(resolved).getByText(/Saldada el/)).toBeInTheDocument();
+    expect(within(resolved).getByText('Condonada')).toBeInTheDocument();
+    expect(screen.queryByTestId('debts-open')).toBeNull();
+    expect(screen.queryByTestId('debts-pending')).toBeNull();
+  });
+
+  it('describe cada origen de deuda', () => {
+    expect(debtCause({ kind: 'REVERSAL_FAILED', orderNumber: 'ORG-2' })).toMatch(/devolución del pedido ORG-2/);
+    expect(debtCause({ kind: 'CHARGEBACK_LOST', orderNumber: 'ORG-3' })).toMatch(/contracargo perdido del pedido ORG-3/);
+    expect(debtCause({ kind: 'MANUAL', orderNumber: null })).toMatch(/anterior/);
   });
 });

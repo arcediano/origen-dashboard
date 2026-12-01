@@ -15,7 +15,7 @@ import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { History, CalendarClock, CheckCircle2, RotateCcw, Undo2, Snowflake } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, CardIconHeader, Alert, AlertDescription, Pagination, Table, EmptyState, type Column, type BadgeProps } from '@arcediano/ux-library';
+import { Badge, Card, CardContent, Alert, AlertDescription, Pagination, Table, EmptyState, type Column, type BadgeProps } from '@arcediano/ux-library';
 import { fetchSellerPayoutHistory, type SellerPayoutHistoryItem, type SellerPayoutHistoryStatus } from '@/lib/api/orders';
 
 const PAGE_SIZE = 10;
@@ -178,22 +178,12 @@ export function PayoutHistorySection() {
   ];
 
   return (
-    <Card variant="section" className="rounded-xl sm:rounded-2xl" padding="none">
-      <CardHeader className="p-4 sm:p-5 lg:p-6 border-b border-border-subtle">
-        <CardIconHeader
-          icon={<History className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
-          title="Historial de cobros"
-          size="md"
-        />
-      </CardHeader>
+    <Card variant="section" className="rounded-xl sm:rounded-2xl" padding="none" data-testid="payout-history">
       <CardContent className="p-4 sm:p-5 lg:p-6 space-y-4">
-        <Alert variant="info">
-          <AlertDescription>
-            Cuando un cobro se marca como &quot;Cobrado&quot;, Origen ya ha transferido el importe a tu cuenta de
-            Stripe. Desde ahí, Stripe lo deposita en tu cuenta bancaria según tu propio calendario de pagos —
-            esto puede añadir uno o varios días hábiles adicionales antes de que lo veas reflejado en tu banco.
-          </AlertDescription>
-        </Alert>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          «Cobrado» significa que Origen ya transfirió el importe a tu cuenta de Stripe. Desde ahí, Stripe lo ingresa en
+          tu banco según tu calendario de pagos, lo que puede añadir uno o varios días hábiles.
+        </p>
 
         {error && !isLoading ? (
           <Alert variant="error">

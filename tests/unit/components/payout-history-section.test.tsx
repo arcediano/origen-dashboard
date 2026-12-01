@@ -101,7 +101,7 @@ describe('PayoutHistorySection', () => {
     render(<PayoutHistorySection />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Origen ya ha transferido el importe a tu cuenta de/i)).toBeInTheDocument();
+      expect(screen.getByText(/Origen ya transfirió el importe a tu cuenta de Stripe/i)).toBeInTheDocument();
     });
   });
 
