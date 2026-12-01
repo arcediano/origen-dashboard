@@ -30,7 +30,7 @@ describe('Landing /sierra-del-rincon', () => {
   it('tiene una sola cabecera principal y las secciones clave', () => {
     render(<SierraDelRinconPage />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    for (const t of [/Produc[ií]s muy bien/, /Cinco pasos/, /Una ficha cuidada/, /Todo lo necesario para vender/, /Paso a paso/, /Lo que suelen preguntarme/, /Hablemos/]) {
+    for (const t of [/Produc[ií]s muy bien/, /Cinco pasos/, /Tu producto, tal y como lo ver/, /Todo lo necesario para vender/, /Paso a paso/, /Lo que suelen preguntarme/, /Hablemos/]) {
       expect(screen.getByRole('heading', { name: t })).toBeInTheDocument();
     }
   });
