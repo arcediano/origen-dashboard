@@ -168,6 +168,7 @@
     --oscuro:    155 54% 7%;        /* #081C15 - Verde Negro     (Texto principal) */
     --pastel:    155 60% 91%;       /* #D8F3DC - Verde Pastel    (Fondos suaves)   */
     --mandarina: 34 100% 67%;       /* #FFB347 - Naranja         (Acento compl.)   */
+    --sol:       45 95% 55%;        /* #F5BA1A - Amarillo miel   (Acento: igual que origen-web; lo usa la landing de la Sierra del Rincón) */
     --cereza:    352 73% 58%;       /* #E05470 - Cereza          (urgencia y favoritos, alineado con origen-web/origen-admin) */
 
     /* ----- ESTADOS HOVER ----- */
