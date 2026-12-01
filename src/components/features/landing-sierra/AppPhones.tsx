@@ -10,7 +10,7 @@ import { ArrowLeft, ChevronRight, MapPin, Search, ShoppingCart, SlidersHorizonta
 const PRODUCTS = [
   { name: 'Sandía', detail: '1 kg', price: '4,95 €', img: '/sierra-del-rincon/sandia.webp' },
   { name: 'Pera de conferencia', detail: '1 kg', price: '4,50 €', img: '/sierra-del-rincon/pera.webp' },
-  { name: 'Manzana ecológica 1 kg', detail: '1 kg', price: '3,50 €', img: '/sierra-del-rincon/manzana.webp' },
+  { name: 'Manzana de la Sierra del Rincón', detail: '1 kg', price: '3,50 €', img: '/sierra-del-rincon/manzana.webp' },
   { name: 'Guanciale ahumado con leña de roble', detail: '300 g', price: '6,50 €', img: '/sierra-del-rincon/guanciale.webp' },
 ];
 
@@ -73,7 +73,7 @@ function CatalogPhone({ className }: { className?: string }) {
 
 function ProductPhone({ className }: { className?: string }) {
   return (
-    <PhoneFrame label="Ficha de producto en Origen: Manzana ecológica de 1 kg, 3,50 euros" className={className}>
+    <PhoneFrame label="Ficha de producto en Origen: Manzana de la Sierra del Rincón, de Montejo de la Sierra, 1 kg, 3,50 euros" className={className}>
       <div aria-hidden="true">
         <div className="relative bg-origen-menta/40">
           <span className="absolute left-3 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow"><ArrowLeft className="h-4 w-4 text-origen-bosque" /></span>
@@ -82,17 +82,17 @@ function ProductPhone({ className }: { className?: string }) {
         <div className="-mt-4 rounded-t-3xl bg-white px-4 pb-6 pt-4">
           <div className="flex gap-1.5">
             <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-[10px] font-semibold text-hoja-tinta">Frutas y Verduras</span>
-            <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-[10px] font-semibold text-hoja-tinta">Ecológico</span>
+            <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-[10px] font-semibold text-hoja-tinta">Sierra del Rincón</span>
           </div>
-          <p className="mt-2.5 text-xl font-extrabold leading-tight text-origen-bosque">Manzana ecológica 1 kg</p>
+          <p className="mt-2.5 text-xl font-extrabold leading-tight text-origen-bosque">Manzana de la Sierra del Rincón</p>
           <p className="text-xs text-text-subtle">1 kg</p>
           <p className="mt-1.5 text-2xl font-extrabold text-origen-bosque">3,50 €</p>
 
           <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-origen-pradera/50 p-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-origen-menta/60 text-hoja-tinta"><Store className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[9px] text-text-subtle">Elaborado por</span>
-              <span className="block truncate text-xs font-bold text-origen-bosque">Colmado de bienes</span>
+              <span className="block text-[9px] text-text-subtle">Producido en</span>
+              <span className="block text-xs font-bold leading-tight text-origen-bosque">Montejo de la Sierra</span>
               <span className="block text-[9px] font-semibold text-hoja-tinta">Ver productor</span>
             </span>
             <ChevronRight className="h-4 w-4 text-hoja-tinta" />
@@ -106,7 +106,7 @@ function ProductPhone({ className }: { className?: string }) {
 
           <div className="mt-3 flex items-center gap-2">
             <span className="flex h-10 items-center gap-3 rounded-xl border border-border-subtle px-3 text-sm font-bold text-origen-bosque">−<span>1</span>+</span>
-            <span className="flex h-10 flex-1 items-center justify-center rounded-xl bg-origen-bosque text-xs font-bold text-white">Añadir a la cesta</span>
+            <span className="flex h-10 flex-1 items-center justify-center rounded-xl bg-origen-bosque px-1 text-[11px] font-bold whitespace-nowrap text-white xl:text-xs">Añadir a la cesta</span>
           </div>
         </div>
       </div>
@@ -117,12 +117,12 @@ function ProductPhone({ className }: { className?: string }) {
 /** Dos móviles solapados en escritorio (dentro de su columna); uno solo en pantallas pequeñas. */
 export function AppPhones() {
   return (
-    <div className="relative mx-auto w-full max-w-md lg:h-[42rem] lg:w-[31rem]">
+    <div className="relative mx-auto w-full max-w-md lg:w-[24rem] xl:w-[31rem]">
       <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-linear-to-br from-origen-menta/70 via-origen-pastel/40 to-origen-sol/30 blur-2xl" aria-hidden="true" />
-      <div className="mx-auto w-[17.5rem] sm:w-[19rem] lg:absolute lg:left-0 lg:top-4 lg:z-10 lg:mx-0 lg:w-[16rem] lg:-rotate-2">
+      <div className="mx-auto w-[17.5rem] sm:w-[19rem] lg:relative lg:z-10 lg:mx-0 lg:mt-4 lg:w-[13rem] xl:w-[16rem] lg:-rotate-2">
         <ProductPhone />
       </div>
-      <div className="absolute right-0 top-20 hidden w-[15.5rem] rotate-3 lg:block">
+      <div className="absolute right-0 top-16 hidden w-[12.5rem] xl:top-20 xl:w-[15.5rem] rotate-3 lg:block">
         <CatalogPhone />
       </div>
     </div>
