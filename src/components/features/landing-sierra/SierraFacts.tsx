@@ -23,7 +23,7 @@ const FACTS: Fact[] = [
   { icon: HandHeart, title: 'Alta gratuita', text: 'Sin cuota ni permanencia', tile: 'from-origen-sol to-[#e0a000] text-origen-bosque', tint: 'from-origen-sol/15' },
   { icon: Clock, title: 'Registro en 5 min', text: 'Un formulario, sin papeleo', tile: 'from-origen-pradera to-origen-hoja text-white', tint: 'from-origen-pradera/25' },
   { icon: UserCheck, title: 'Revisión en 24‑48 h', text: 'Una persona valida tu perfil', tile: 'from-origen-hoja to-origen-pino text-white', tint: 'from-origen-hoja/15' },
-  { icon: PackageCheck, title: 'Venta a toda España', text: 'Con envíos integrados', tile: 'from-origen-pino to-origen-bosque text-white', tint: 'from-origen-mandarina/15' },
+  { icon: PackageCheck, title: 'Venta a toda España', text: 'Tú gestionas tus pedidos y envíos', tile: 'from-origen-pino to-origen-bosque text-white', tint: 'from-origen-mandarina/15' },
 ];
 
 function IconTile({ fact, index }: { fact: Fact; index: number }) {
