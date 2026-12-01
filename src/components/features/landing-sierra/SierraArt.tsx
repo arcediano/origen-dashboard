@@ -1,0 +1,160 @@
+/**
+ * Ilustraciones de la landing de la Sierra del Rincón (SVG propio, sin imágenes externas): paisaje de la sierra con su pueblo,
+ * productos de ejemplo y el aro de cifra. Todo decorativo (aria-hidden) salvo que se indique.
+ */
+
+import type { ReactNode } from 'react';
+
+/** Paisaje de sierra por capas, con un pueblo, pinares y sol. Ocupa todo el ancho de su contenedor. */
+export function SierraLandscape({ className }: { className?: string }) {
+  const pine = 'M0,0 l-11,28 h7 l-9,24 h9 l-7,20 h22 l-7,-20 h9 l-9,-24 h7z';
+  return (
+    <svg viewBox="0 0 1440 640" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#0f3a2c" />
+          <stop offset="0.55" stopColor="#215943" />
+          <stop offset="1" stopColor="#d9b46a" />
+        </linearGradient>
+        <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#ffe9a8" stopOpacity="0.95" />
+          <stop offset="0.45" stopColor="#f3c26b" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#f3c26b" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="far" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#5f9a82" />
+          <stop offset="1" stopColor="#3f7a63" />
+        </linearGradient>
+        <linearGradient id="mid" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#2f7058" />
+          <stop offset="1" stopColor="#1f5a45" />
+        </linearGradient>
+        <linearGradient id="near" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#164634" />
+          <stop offset="1" stopColor="#0d2f23" />
+        </linearGradient>
+        <path id="pine" d={pine} />
+      </defs>
+
+      <rect width="1440" height="640" fill="url(#sky)" />
+      <circle cx="1130" cy="190" r="190" fill="url(#sun)" />
+      <circle cx="1130" cy="190" r="46" fill="#ffeeb8" opacity="0.95" />
+
+      {/* pájaros */}
+      <g fill="none" stroke="#f6e7c1" strokeWidth="2.4" strokeLinecap="round" opacity="0.8">
+        <path d="M820 120 q10 -12 20 0 q10 -12 20 0" />
+        <path d="M880 150 q8 -9 16 0 q8 -9 16 0" />
+        <path d="M770 160 q7 -8 14 0 q7 -8 14 0" />
+      </g>
+
+      <path d="M0,330 C120,260 220,310 340,240 C460,170 560,262 680,220 C800,178 900,270 1040,208 C1160,158 1280,240 1440,190 L1440,640 L0,640Z" fill="url(#far)" opacity="0.85" />
+
+      <path d="M0,430 C140,360 260,420 400,370 C540,320 640,410 780,360 C920,310 1040,390 1180,350 C1290,320 1380,360 1440,340 L1440,640 L0,640Z" fill="url(#mid)" />
+
+      {/* el pueblo, en la ladera media */}
+      <g transform="translate(852 336)">
+        <g fill="#f1e2c4"><rect x="0" y="12" width="26" height="20" /><rect x="34" y="6" width="22" height="26" /><rect x="64" y="14" width="30" height="18" /><rect x="102" y="9" width="20" height="23" /></g>
+        <g fill="#b8532f"><path d="M-3,12 L13,-2 L29,12Z" /><path d="M31,6 L45,-8 L59,6Z" /><path d="M61,14 L79,0 L97,14Z" /><path d="M99,9 L112,-4 L125,9Z" /></g>
+        <rect x="42" y="-26" width="6" height="22" fill="#f1e2c4" />
+        <path d="M40,-26 L45,-36 L50,-26Z" fill="#b8532f" />
+        <g fill="#3a2a1a" opacity="0.55"><rect x="9" y="20" width="5" height="7" /><rect x="42" y="16" width="5" height="7" /><rect x="76" y="22" width="5" height="7" /><rect x="109" y="19" width="4" height="6" /></g>
+      </g>
+
+      {/* pinares de media distancia */}
+      <g fill="#1a4d3a" opacity="0.9">
+        {[120, 170, 230, 330, 400, 560, 620, 690, 1000, 1060, 1230, 1300, 1370].map((x, i) => (
+          <use key={x} href="#pine" transform={`translate(${x} ${392 + ((i * 13) % 30)}) scale(${0.8 + ((i * 7) % 5) / 14})`} />
+        ))}
+      </g>
+
+      <path d="M0,520 C160,470 300,530 460,492 C620,452 760,522 920,492 C1080,462 1240,522 1440,484 L1440,640 L0,640Z" fill="url(#near)" />
+      <g fill="#0d2f23">
+        {[60, 140, 210, 470, 540, 760, 840, 1120, 1190, 1280, 1370].map((x, i) => (
+          <use key={x} href="#pine" transform={`translate(${x} ${470 + ((i * 11) % 34)}) scale(${1.15 + ((i * 5) % 6) / 8})`} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/* ── Productos de ejemplo (ilustraciones) ─────────────────────────────────── */
+
+export function HoneyJar({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 150" className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="honey" x1="0" x2="1">
+          <stop offset="0" stopColor="#c98a1b" />
+          <stop offset="0.5" stopColor="#f0b43a" />
+          <stop offset="1" stopColor="#b9780f" />
+        </linearGradient>
+      </defs>
+      <rect x="14" y="30" width="92" height="104" rx="22" fill="url(#honey)" />
+      <rect x="22" y="12" width="76" height="24" rx="8" fill="#6b4a2b" />
+      <rect x="22" y="12" width="76" height="8" rx="4" fill="#8a6339" />
+      <rect x="28" y="62" width="64" height="48" rx="8" fill="#fbf3dc" />
+      <path d="M60 74 l9 5 v10 l-9 5 -9 -5 v-10z" fill="#d99a1c" />
+      <rect x="38" y="98" width="44" height="3" rx="1.5" fill="#b89b6a" />
+      <rect x="22" y="40" width="10" height="70" rx="5" fill="#fff" opacity="0.22" />
+    </svg>
+  );
+}
+
+export function CheeseWheel({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 150 120" className={className} aria-hidden="true" focusable="false">
+      <ellipse cx="75" cy="94" rx="62" ry="14" fill="#000" opacity="0.12" />
+      <path d="M12 56 v30 a63 18 0 0 0 126 0 v-30z" fill="#e8c36a" />
+      <ellipse cx="75" cy="56" rx="63" ry="22" fill="#f4d886" />
+      <path d="M75 56 L138 56 a63 22 0 0 0 -22 -17z" fill="#e4b95a" opacity="0.55" />
+      <g fill="#d3a645"><ellipse cx="50" cy="52" rx="7" ry="3.5" /><ellipse cx="92" cy="60" rx="6" ry="3" /><ellipse cx="72" cy="46" rx="4" ry="2" /></g>
+      <path d="M12 86 a63 18 0 0 0 126 0" fill="none" stroke="#c9953a" strokeWidth="2" opacity="0.5" />
+    </svg>
+  );
+}
+
+export function OilBottle({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 80 170" className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="oil" x1="0" x2="1">
+          <stop offset="0" stopColor="#3f6b2c" />
+          <stop offset="0.5" stopColor="#7fae45" />
+          <stop offset="1" stopColor="#355a25" />
+        </linearGradient>
+      </defs>
+      <rect x="32" y="4" width="16" height="16" rx="3" fill="#2b2b2b" />
+      <path d="M32 20 h16 v26 c0 8 18 14 18 38 v66 a10 10 0 0 1 -10 10 h-32 a10 10 0 0 1 -10 -10 v-66 c0 -24 18 -30 18 -38z" fill="url(#oil)" />
+      <rect x="18" y="92" width="44" height="48" rx="6" fill="#fbf3dc" />
+      <circle cx="40" cy="108" r="8" fill="#6a9a3a" />
+      <rect x="26" y="124" width="28" height="3" rx="1.5" fill="#b89b6a" />
+      <rect x="22" y="62" width="7" height="86" rx="3.5" fill="#fff" opacity="0.22" />
+    </svg>
+  );
+}
+
+/** Aro con cifra: gráfico de datos clave. `progress` de 0 a 1. */
+export function StatRing({ progress, children, label }: { progress: number; children: ReactNode; label: string }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative mx-auto h-24 w-24" role="img" aria-label={label}>
+      <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90" aria-hidden="true" focusable="false">
+        <circle cx="40" cy="40" r={r} fill="none" stroke="currentColor" strokeWidth="6" className="text-origen-pastel" />
+        <circle
+          cx="40"
+          cy="40"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - progress)}
+          className="text-origen-hoja"
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center text-center text-sm font-extrabold leading-tight text-origen-bosque">{children}</div>
+    </div>
+  );
+}
