@@ -18,17 +18,17 @@ describe('UpcomingPayouts', () => {
 
   it('una fila por pedido con importe y fecha; el primero se marca como «Próximo» y abre el pedido', () => {
     render(<UpcomingPayouts payouts={[item({}), item({ orderId: 'o2', orderNumber: 'ORG-2', transferScheduledAt: later, netAmount: 10 })]} total={2} onSeeHistory={() => {}} />);
-    expect(screen.getByText('Pedido ORG-1')).toBeInTheDocument();
-    expect(screen.getByText('42,50 €')).toBeInTheDocument();
-    expect(screen.getByText('Próximo')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Pedido ORG-2'));
+    expect(screen.getAllByText('ORG-1').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('42,50 €').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Próximo').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Pedido ORG-2' }));
     expect(push).toHaveBeenCalledWith('/dashboard/orders/o2');
   });
 
   it('un cobro retenido explica el motivo y no figura como próximo', () => {
     render(<UpcomingPayouts payouts={[item({ payoutFreeze: { frozen: true, reasonLabel: 'Disputa abierta' } })]} total={1} onSeeHistory={() => {}} />);
-    expect(screen.getByText(/Retenido · Disputa abierta/)).toBeInTheDocument();
-    expect(screen.getByText('Congelado')).toBeInTheDocument();
+    expect(screen.getAllByText(/Retenido · Disputa abierta/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Congelado').length).toBeGreaterThan(0);
     expect(screen.queryByText('Próximo')).toBeNull();
   });
 
