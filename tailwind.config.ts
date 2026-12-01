@@ -72,6 +72,7 @@ const config: Config = {
           oscuro: "hsl(var(--oscuro))",      // #081C15 - Verde Negro
           pastel: "hsl(var(--pastel))",      // #D8F3DC - Verde Pastel
           mandarina: "hsl(var(--mandarina))", // #FFB347 - Naranja Mandarina
+          sol: "hsl(var(--sol))",             // #F5BA1A - Amarillo miel (acento; igual que origen-web)
           cereza: "hsl(var(--cereza))",       // #E05470 - Cereza (urgencia y favoritos)
         },
 

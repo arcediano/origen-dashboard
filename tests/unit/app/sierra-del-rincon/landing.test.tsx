@@ -19,6 +19,9 @@ describe('Landing /sierra-del-rincon', () => {
     expect(hero).toHaveAttribute('rel', expect.stringContaining('noopener'));
     expect(screen.getByTestId('contact-whatsapp')).toHaveAttribute('href', WHATSAPP_URL);
     expect(screen.getByTestId('float-whatsapp')).toHaveAttribute('href', WHATSAPP_URL);
+    // Burbuja fija visible en todos los tamaños de pantalla (sin `hidden`/`lg:hidden`).
+    expect(screen.getByTestId('float-whatsapp').className).toContain('fixed');
+    expect(screen.getByTestId('float-whatsapp').className).not.toMatch(/(^|\s)(lg:|sm:|md:)?hidden(\s|$)/);
   });
 
   it('el alta propia sigue siendo /auth/register, solo marcada con el origen', () => {
