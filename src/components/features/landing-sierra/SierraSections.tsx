@@ -300,7 +300,10 @@ export function SierraFaq() {
 /* ── Contacto final ──────────────────────────────────────────────────────── */
 export function SierraContact() {
   return (
-    <section className="relative isolate overflow-hidden bg-linear-to-br from-origen-bosque via-origen-pino to-origen-hoja py-16 text-white sm:py-24" aria-labelledby="sierra-contact">
+    <section className="relative isolate overflow-hidden bg-origen-bosque py-16 text-white sm:py-24" aria-labelledby="sierra-contact">
+      {/* Fondo: mesa de productos locales en la plaza de un pueblo (imagen ilustrativa), bajo un velo verde para que el texto se lea bien */}
+      <Image src="/sierra-del-rincon/plaza.webp" alt="" fill sizes="100vw" className="-z-20 object-cover object-[35%_center]" aria-hidden="true" />
+      <div className="absolute inset-0 -z-10 bg-linear-to-br from-origen-bosque/85 via-origen-pino/70 to-origen-hoja/55" aria-hidden="true" />
       <div className="absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-origen-sol/20 blur-3xl" aria-hidden="true" />
       <div className="container mx-auto px-4 text-center sm:px-6 lg:px-8">
         <Sparkles className="mx-auto h-8 w-8 text-origen-sol" aria-hidden="true" />
@@ -336,6 +339,7 @@ export function SierraContact() {
         <p className="mx-auto mt-10 max-w-2xl text-xs uppercase tracking-[0.18em] text-white/70">
           Montejo de la Sierra · Prádena del Rincón · La Hiruela · Horcajuelo de la Sierra · Puebla de la Sierra
         </p>
+        <p className="mt-4 text-[11px] text-white/60">Imagen de fondo ilustrativa.</p>
       </div>
     </section>
   );
