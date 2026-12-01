@@ -38,10 +38,10 @@ describe('Landing /sierra-del-rincon', () => {
     }
   });
 
-  it('no promete cifras de ventas y dice que el alta es gratuita', () => {
+  it('no promete cifras de ventas y dice que no hay cuotas ni permanencia', () => {
     render(<SierraDelRinconPage />);
     expect(screen.getByText(/No te voy a prometer cifras/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Alta gratuita/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Sin cuotas ni permanencia/).length).toBeGreaterThan(0);
   });
 
   it('define título y descripción para buscadores', () => {
