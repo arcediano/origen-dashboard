@@ -34,6 +34,7 @@ import { DebtsSection } from './DebtsSection';
 import { DebtAlert } from './DebtAlert';
 import { PayoutCard } from './PayoutCard';
 import { PayoutRulesCard } from './PayoutRulesCard';
+import { PayoutScheduleNotice } from './PayoutScheduleNotice';
 
 const PAYOUTS_LIMIT = 50;
 const VISIBLE_PAYOUTS = 5;
@@ -63,6 +64,8 @@ export default function PaymentsPage() {
   const [payouts, setPayouts] = useState<SellerPayoutItem[]>([]);
   const [payoutsTotal, setPayoutsTotal] = useState(0);
   const [payoutPolicy, setPayoutPolicy] = useState<PayoutPolicyDays>(DEFAULT_PAYOUT_POLICY_DAYS);
+  // El aviso del calendario solo sale con el plazo real de la política (no con el valor por defecto si falla la carga).
+  const [policyLoaded, setPolicyLoaded] = useState(false);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -78,6 +81,7 @@ export default function PaymentsPage() {
         if (res.data) {
           setPayouts(res.data.items);
           setPayoutsTotal(res.data.total);
+          setPolicyLoaded(true);
           setPayoutPolicy({
             payoutRetentionDays: res.data.payoutRetentionDays,
             disputeWindowDays: res.data.disputeWindowDays,
@@ -181,6 +185,8 @@ export default function PaymentsPage() {
                   hint={hasDebt ? 'Se cobra de tu cuenta de Stripe' : 'Estás al día'}
                 />
               </div>
+
+              {policyLoaded && <PayoutScheduleNotice days={payoutPolicy.payoutRetentionDays} />}
 
               {hasDebt && <DebtAlert debtAmountCents={debtCents} />}
               <DebtsSection />
