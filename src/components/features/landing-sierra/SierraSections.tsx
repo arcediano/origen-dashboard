@@ -126,6 +126,27 @@ export function SierraFlow() {
             </Reveal>
           ))}
         </ol>
+
+        <Reveal>
+          <div className="mx-auto mt-16 grid max-w-4xl items-center gap-8 overflow-hidden rounded-[2rem] border border-border-subtle bg-white shadow-lg md:grid-cols-[minmax(0,19rem)_1fr] md:gap-10">
+            <figure className="relative aspect-[4/5] w-full md:h-full md:min-h-[24rem]">
+              <Image
+                src="/sierra-del-rincon/puerta.webp" alt="Una mujer sonríe al recibir en la puerta de su casa una caja de cartón con miel, queso, manzanas y romero"
+                fill sizes="(min-width: 768px) 19rem, 100vw" className="object-cover object-top"
+              />
+              <figcaption className="sr-only">Imagen ilustrativa.</figcaption>
+            </figure>
+            <div className="px-6 pb-8 md:py-10 md:pl-0 md:pr-10">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-hoja-tinta">De la sierra a tu puerta</p>
+              <h3 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-3xl">Al otro lado, alguien abre una caja con lo que tú has hecho</h3>
+              <p className="mt-4 leading-relaxed text-text-subtle">
+                Tu miel, tu queso o tu fruta salen del pueblo y llegan a casa de quien los ha elegido, con tu nombre y tu historia detrás.
+                Esa es la idea: que lo que haces con tanto cuidado llegue más lejos.
+              </p>
+              <p className="mt-4 text-xs text-text-subtle">Imagen ilustrativa.</p>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
