@@ -4,6 +4,8 @@
  */
 
 import {
+  BarChart3,
+  CalendarPlus,
   CreditCard,
   LayoutDashboard,
   Layers,
@@ -184,6 +186,28 @@ const ANALYTICS_ITEMS: MenuItem[] = [
       },
     ],
   },
+  {
+    id: 'publicidad',
+    label: 'Publicidad',
+    icon: Megaphone,
+    submenu: [
+      {
+        id: 'publicidad-campanas',
+        label: 'Campañas y rendimiento',
+        href: '/dashboard/account/publicidad',
+        icon: BarChart3,
+        // Solo la página principal: «Reservar» tiene su propia entrada.
+        matchPaths: ['/dashboard/account/publicidad'],
+      },
+      {
+        id: 'publicidad-reservar',
+        label: 'Reservar publicidad',
+        href: '/dashboard/account/publicidad/reservar',
+        icon: CalendarPlus,
+        matchPaths: ['/dashboard/account/publicidad/reservar*'],
+      },
+    ],
+  },
 ];
 
 // @deprecated Sección "Negocio" removida del sidebar (consolidada en header avatar menu "Mi cuenta").
@@ -343,6 +367,11 @@ export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumbIt
       href: isPaymentsPath && rawHref === '/dashboard/configuracion' ? '/dashboard/account' : href,
       label,
     });
+  }
+
+  // Publicidad vive en Marketing (menú lateral), no bajo «Cuenta»: sin el escalón «Cuenta» en la ruta de migas.
+  if (pathname.startsWith('/dashboard/account/publicidad')) {
+    return breadcrumbs.filter((crumb) => crumb.href !== '/dashboard/account');
   }
 
   if (pathname.startsWith('/dashboard/products/') && pathname.endsWith('/edit')) {

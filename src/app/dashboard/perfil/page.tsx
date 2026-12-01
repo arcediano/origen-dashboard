@@ -15,7 +15,7 @@ import { useLogout } from '@/hooks/useLogout';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { mapBlockerToText, splitStatusBlocker } from '@/lib/readiness-blockers';
 import { Avatar, AvatarFallback, Badge, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
-import { AlertTriangle, ChevronRight, Eye, EyeOff, HelpCircle, Layers, LogOut, Scale, Settings2, User, Zap } from 'lucide-react';
+import { AlertTriangle, BarChart3, CalendarPlus, ChevronRight, Eye, EyeOff, HelpCircle, Layers, LogOut, Scale, Settings2, User, Zap } from 'lucide-react';
 
 export default function PerfilPage() {
   const { user } = useAuth();
@@ -46,7 +46,7 @@ export default function PerfilPage() {
       href: '/dashboard/disputas',
       icon: Scale,
     },
-    // Descuentos: en escritorio viven en el menú lateral; en móvil la barra inferior no los incluye, así que se llega desde aquí. (Publicidad vive en Mi cuenta.)
+    // Marketing (Descuentos y Publicidad): en escritorio viven en el menú lateral; en móvil la barra inferior no los incluye, así que se llega desde aquí, con las mismas entradas y el mismo orden que el menú lateral.
     {
       id: 'oferta-flash',
       label: 'Oferta flash',
@@ -60,6 +60,20 @@ export default function PerfilPage() {
       description: 'Descuentos al comprar varias unidades',
       href: '/dashboard/ofertas-por-cantidad',
       icon: Layers,
+    },
+    {
+      id: 'publicidad-campanas',
+      label: 'Campañas de publicidad',
+      description: 'Tus campañas, su rendimiento y las facturas de publicidad',
+      href: '/dashboard/account/publicidad',
+      icon: BarChart3,
+    },
+    {
+      id: 'publicidad-reservar',
+      label: 'Reservar publicidad',
+      description: 'Reserva un punto de publicidad para tus productos',
+      href: '/dashboard/account/publicidad/reservar',
+      icon: CalendarPlus,
     },
     {
       id: 'configuraciones',

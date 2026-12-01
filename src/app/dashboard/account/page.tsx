@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import Link from 'next/link';
-import { ChevronRight, CreditCard, HelpCircle, KeyRound, Megaphone, MonitorCog, Receipt, Settings2, Store } from 'lucide-react';
+import { ChevronRight, CreditCard, HelpCircle, KeyRound, MonitorCog, Receipt, Settings2, Store } from 'lucide-react';
 import { appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, Card, CardContent, CardHeader, CardTitle, CardIconHeader } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 
@@ -27,13 +27,6 @@ export default function AccountPage() {
       href: '/dashboard/account/facturacion',
       icon: Receipt,
       meta: 'Facturación',
-    },
-    {
-      title: 'Publicidad',
-      description: 'Reserva puntos de publicidad, consulta su rendimiento y tus facturas.',
-      href: '/dashboard/account/publicidad',
-      icon: Megaphone,
-      meta: 'Publicidad',
     },
     {
       title: 'Perfil comercial',

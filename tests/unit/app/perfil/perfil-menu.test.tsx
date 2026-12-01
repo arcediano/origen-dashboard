@@ -10,9 +10,10 @@ import PerfilPage from '@/app/dashboard/perfil/page';
 import { DASHBOARD_NAV_SECTIONS, MOBILE_ROOT_TABS } from '@/constants/sidebar';
 
 describe('Cuenta (pestaña móvil)', () => {
-  it('da acceso a los descuentos, que la barra inferior no incluye (la publicidad vive en Mi cuenta)', () => {
+  it('da acceso a Marketing (descuentos y publicidad), que la barra inferior no incluye, con las mismas entradas que el menú lateral', () => {
     render(<PerfilPage />);
-    expect(screen.queryByRole('link', { name: /Campañas/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Campañas de publicidad/ })).toHaveAttribute('href', '/dashboard/account/publicidad');
+    expect(screen.getByRole('link', { name: /Reservar publicidad/ })).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
     expect(screen.getByRole('link', { name: /Oferta flash/ })).toHaveAttribute('href', '/dashboard/ofertas-flash');
     expect(screen.getByRole('link', { name: /Ofertas por cantidad/ })).toHaveAttribute('href', '/dashboard/ofertas-por-cantidad');
   });
