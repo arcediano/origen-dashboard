@@ -1,10 +1,10 @@
 import type { ElementType } from 'react';
 import {
-  ArrowRight, BadgeCheck, Camera, ClipboardList, CreditCard, HeartHandshake, MapPin, MessageCircle, Package, ShoppingBasket, Sparkles, Star,
+  ArrowRight, BadgeCheck, Camera, ChevronLeft, Heart, ClipboardList, CreditCard, HeartHandshake, MapPin, MessageCircle, Package, ShoppingBag, ShoppingBasket, Sparkles, Star,
   Store, Truck, Wand2,
 } from 'lucide-react';
 import { Reveal } from './Reveal';
-import { CheeseWheel, HoneyJar, OilBottle, StatRing } from './SierraArt';
+import { MontejoHoneyScene, StatRing } from './SierraArt';
 import { MUNICIPALITIES, PHONE_DISPLAY, REGISTER_URL, WHATSAPP_NUMBER, WHATSAPP_URL } from './constants';
 
 function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
@@ -119,27 +119,55 @@ export function SierraPreview() {
         <Reveal>
           <div className="relative mx-auto w-full max-w-sm">
             <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-linear-to-br from-origen-menta/60 to-origen-sol/30 blur-2xl" aria-hidden="true" />
-            <div className="rounded-[2.5rem] border-[10px] border-origen-oscuro bg-surface-alt p-3 shadow-2xl" role="img" aria-label="Ejemplo ilustrativo de la ficha de un producto en Origen">
-              <div className="flex items-center justify-between px-2 pb-2 text-[11px] font-semibold text-origen-bosque">
-                <span>Origen.</span>
-                <span className="rounded-full bg-origen-pastel px-2 py-0.5 text-hoja-tinta">Sierra del Rincón</span>
+            <div className="overflow-hidden rounded-[2.5rem] border-[10px] border-origen-oscuro bg-surface-alt shadow-2xl" role="img" aria-label="Ejemplo ilustrativo de la ficha de un producto de Montejo de la Sierra en Origen">
+              {/* barra de estado y cabecera de la tienda */}
+              <div className="flex items-center justify-between bg-surface-alt px-5 pb-1 pt-2.5 text-[10px] font-bold text-origen-bosque">
+                <span>9:41</span>
+                <span className="flex items-center gap-1" aria-hidden="true"><span className="h-1.5 w-3 rounded-sm bg-origen-bosque" /><span className="h-1.5 w-1.5 rounded-full bg-origen-bosque" /></span>
               </div>
-              <div className="flex items-end justify-center gap-2 rounded-2xl bg-linear-to-b from-[#f7e7c4] to-[#e9cf9b] px-4 pt-8">
-                <HoneyJar className="h-28 w-auto" />
-                <CheeseWheel className="-mx-1 h-24 w-auto" />
-                <OilBottle className="h-32 w-auto" />
+              <div className="flex items-center justify-between border-b border-border-subtle px-4 pb-2.5 pt-1">
+                <ChevronLeft className="h-4 w-4 text-origen-bosque" aria-hidden="true" />
+                <span className="text-sm font-extrabold tracking-tight text-origen-bosque">Origen.</span>
+                <span className="flex items-center gap-2.5 text-origen-bosque" aria-hidden="true"><Heart className="h-4 w-4" /><ShoppingBag className="h-4 w-4" /></span>
               </div>
-              <div className="space-y-2 px-2 pb-3 pt-4">
-                <p className="text-base font-extrabold leading-tight text-origen-bosque">Tu producto, con su foto y su nombre</p>
-                <p className="flex items-center gap-1.5 text-xs text-text-subtle"><MapPin className="h-3.5 w-3.5 text-hoja-tinta" aria-hidden="true" />Tu pueblo · Sierra del Rincón</p>
-                <p className="text-xs leading-relaxed text-text-subtle">Tu historia, cómo lo elaboras y por qué es especial. Escrita contigo, con tus palabras.</p>
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-xl font-extrabold text-origen-bosque">Tu precio</span>
-                  <span className="rounded-xl bg-origen-bosque px-4 py-2 text-xs font-bold text-white">Añadir a la cesta</span>
+
+              <div className="relative">
+                <MontejoHoneyScene className="block aspect-[6/5] w-full" />
+                <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold text-origen-bosque shadow">
+                  <MapPin className="h-3 w-3 text-hoja-tinta" aria-hidden="true" />Montejo de la Sierra
+                </span>
+                <span className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5" aria-hidden="true">
+                  <span className="h-1.5 w-4 rounded-full bg-white" /><span className="h-1.5 w-1.5 rounded-full bg-white/60" /><span className="h-1.5 w-1.5 rounded-full bg-white/60" />
+                </span>
+              </div>
+
+              <div className="space-y-2.5 px-4 pb-4 pt-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-hoja-tinta">Miel · Sierra del Rincón</p>
+                  <p className="mt-0.5 text-lg font-extrabold leading-tight text-origen-bosque">Miel de montaña de Montejo</p>
+                  <p className="text-[11px] text-text-subtle">Tarro de 500 g · Productor de Montejo de la Sierra</p>
+                </div>
+                <p className="text-xs leading-relaxed text-text-subtle">
+                  Miel cruda de colmenas junto al hayedo. Cosechada en pequeñas tandas y envasada a mano, con todo el sabor de la sierra.
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {['Artesanal', 'Producción local', 'Envío a toda España'].map((t) => (
+                    <span key={t} className="rounded-full bg-origen-pastel px-2.5 py-1 text-[10px] font-semibold text-hoja-tinta">{t}</span>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between border-t border-border-subtle pt-3">
+                  <div>
+                    <p className="text-xl font-extrabold leading-none text-origen-bosque">9,50 €</p>
+                    <p className="mt-0.5 text-[10px] text-text-subtle">19,00 €/kg · IVA incl.</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-9 items-center gap-3 rounded-xl border border-border-subtle px-2.5 text-sm font-bold text-origen-bosque" aria-hidden="true">−<span>1</span>+</span>
+                    <span className="rounded-xl bg-origen-bosque px-4 py-2.5 text-xs font-bold text-white">Añadir</span>
+                  </div>
                 </div>
               </div>
             </div>
-            <p className="mt-4 text-center text-xs text-text-subtle">Ejemplo ilustrativo de cómo se presenta un producto.</p>
+            <p className="mt-4 text-center text-xs text-text-subtle">Ejemplo ilustrativo: el producto, la ilustración y el precio son de muestra.</p>
           </div>
         </Reveal>
 
