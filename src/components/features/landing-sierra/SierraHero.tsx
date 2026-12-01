@@ -1,13 +1,16 @@
+import Image from 'next/image';
 import { ArrowDown, MessageCircle, Phone } from 'lucide-react';
-import { SierraLandscape } from './SierraArt';
 import { MUNICIPALITIES_SHORT, PHONE_DISPLAY, WHATSAPP_NUMBER, WHATSAPP_URL } from './constants';
 
 export function SierraHero() {
   return (
     <section className="relative isolate flex min-h-[88vh] items-center overflow-hidden bg-[#0f3a2c]" aria-labelledby="sierra-hero-title">
-      {/* Móvil: el paisaje ocupa la parte baja, debajo del texto; desde sm, todo el fondo */}
-      <SierraLandscape className="absolute inset-x-0 bottom-0 -z-10 h-[52%] w-full sm:inset-0 sm:h-full" />
-      <div className="absolute inset-0 -z-10 hidden bg-linear-to-r from-origen-bosque/80 via-origen-bosque/35 to-transparent sm:block" aria-hidden="true" />
+      {/* Foto de un pueblo de la sierra al amanecer (generada con IA, ilustrativa). Móvil: ocupa la parte baja, debajo del texto, centrada en el vecino; desde sm, todo el fondo */}
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-[52%] sm:inset-0 sm:h-full" aria-hidden="true">
+        <Image src="/sierra-del-rincon/hero.webp" alt="" fill priority sizes="100vw" className="object-cover object-[80%_center] sm:object-center" />
+      </div>
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-[52%] bg-linear-to-b from-[#0f3a2c] via-[#0f3a2c]/30 to-transparent sm:hidden" aria-hidden="true" />
+      <div className="absolute inset-0 -z-10 hidden bg-linear-to-r from-origen-bosque/85 via-origen-bosque/50 to-origen-bosque/5 sm:block" aria-hidden="true" />
 
       <div className="container mx-auto px-4 pb-44 pt-20 sm:px-6 sm:pb-20 lg:px-8">
         <div className="max-w-2xl">
