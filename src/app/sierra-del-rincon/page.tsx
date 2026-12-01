@@ -6,8 +6,9 @@
 import type { Metadata } from 'next';
 import { RegisterFooter } from '@/components/features/registration/RegisterFooter';
 import { SierraHero } from '@/components/features/landing-sierra/SierraHero';
+import { SierraFacts } from '@/components/features/landing-sierra/SierraFacts';
 import {
-  SierraContact, SierraFacts, SierraFaq, SierraFlow, SierraIncludes, SierraPreview, SierraSteps, SierraWhy,
+  SierraContact, SierraFaq, SierraFlow, SierraIncludes, SierraPreview, SierraSteps, SierraWhy,
 } from '@/components/features/landing-sierra/SierraSections';
 import { WhatsAppFloat } from '@/components/features/landing-sierra/WhatsAppFloat';
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function SierraDelRinconPage() {
   return (
-    <main className="min-h-screen bg-origen-crema/30">
+    <main className="min-h-screen overflow-x-clip bg-origen-crema/30">
       <SierraHero />
       <SierraFacts />
       <SierraWhy />
