@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const fetchSellerDebts = vi.fn();
 vi.mock('@/lib/api/orders', () => ({ fetchSellerDebts: () => fetchSellerDebts() }));
 

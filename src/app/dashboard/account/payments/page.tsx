@@ -11,26 +11,27 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { AlertCircle, CalendarClock, ChevronRight, CreditCard, History, Landmark, Snowflake } from 'lucide-react';
+import { AlertCircle, CalendarClock, CreditCard, History, Landmark, Snowflake } from 'lucide-react';
 import {
   Badge,
   Button,
   Card,
-  CardContent,
-  CardHeader,
   CardIconHeader,
   EmptyState,
   MobilePullRefresh,
   PageError,
   PageLoader,
+  Table,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
+  type Column,
 } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { loadProducerProfile } from '@/lib/api/onboarding';
 import { fetchSellerPayouts, type SellerPayoutItem } from '@/lib/api/orders';
 import { DebtsSection } from './DebtsSection';
 import { DebtAlert } from './DebtAlert';
+import { PayoutCard } from './PayoutCard';
 
 const PAYOUTS_LIMIT = 50;
 const VISIBLE_PAYOUTS = 5;
@@ -97,6 +98,26 @@ export default function PaymentsPage() {
   const truncated = payoutsTotal > payouts.length;
   const hasDebt = debtCents > 0;
   const shown = payouts.slice(0, VISIBLE_PAYOUTS);
+  const firstFree = shown.findIndex((p) => !p.payoutFreeze?.frozen);
+  const openOrder = (p: SellerPayoutItem) => router.push(`/dashboard/orders/${p.orderId}`);
+  const payoutBadge = (p: SellerPayoutItem, isNext: boolean) =>
+    p.payoutFreeze?.frozen ? (
+      <Badge variant="warning" size="xs" icon={<Snowflake className="h-3 w-3" />}>Retenido</Badge>
+    ) : isNext ? (
+      <Badge variant="success" size="xs">Próximo</Badge>
+    ) : (
+      <Badge variant="neutral" size="xs">Programado</Badge>
+    );
+  const payoutDateLine = (p: SellerPayoutItem) =>
+    p.payoutFreeze?.frozen
+      ? `Retenido · ${p.payoutFreeze.reasonLabel ?? 'incidencia abierta'}`
+      : `Se paga el ${day(p.transferScheduledAt)}`;
+  const payoutColumns: Column<SellerPayoutItem>[] = [
+    { key: 'order', header: 'Pedido', accessor: (p) => <span className="text-sm font-medium text-origen-bosque">{p.orderNumber}</span> },
+    { key: 'status', header: 'Estado', accessor: (p) => payoutBadge(p, shown.indexOf(p) === firstFree) },
+    { key: 'date', header: 'Fecha de pago', accessor: (p) => <span className="text-sm text-text-subtle">{payoutDateLine(p)}</span> },
+    { key: 'amount', header: 'Importe', className: 'text-right', accessor: (p) => <span className="text-sm font-bold tabular-nums text-origen-bosque">{euros(p.netAmount)}</span> },
+  ];
 
   return (
     <div className="w-full">
@@ -155,57 +176,59 @@ export default function PaymentsPage() {
 
               {hasDebt ? <DebtAlert debtAmountCents={debtCents} /> : <DebtsSection />}
 
-              <Card variant="section" padding="none" data-testid="upcoming-payouts">
-                <CardHeader className="border-b border-border-subtle p-4 sm:p-5 lg:p-6">
-                  <CardIconHeader
-                    icon={<CalendarClock className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
-                    title="Próximos cobros"
-                    size="md"
-                  />
-                </CardHeader>
-                <CardContent className="p-0">
-                  {shown.length === 0 ? (
+              <section className="space-y-3" data-testid="upcoming-payouts">
+                <CardIconHeader
+                  icon={<CalendarClock className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
+                  title="Próximos cobros"
+                  size="md"
+                />
+                {shown.length === 0 ? (
+                  <Card variant="section" padding="md">
                     <EmptyState
                       title="Sin cobros pendientes"
                       description="Cuando entregues pedidos, aquí verás cuándo vas a cobrar cada uno."
                     />
-                  ) : (
-                    <ul className="divide-y divide-border-subtle">
-                      {shown.map((p) => (
-                        <li key={p.orderId}>
-                          <button
-                            type="button"
-                            onClick={() => router.push(`/dashboard/orders/${p.orderId}`)}
-                            className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-alt sm:px-5 lg:px-6"
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-origen-bosque">Pedido {p.orderNumber}</p>
-                              {p.payoutFreeze?.frozen ? (
-                                <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-amber-700">
-                                  <Snowflake className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                  <span className="truncate">Retenido · {p.payoutFreeze.reasonLabel ?? 'incidencia abierta'}</span>
-                                </p>
-                              ) : (
-                                <p className="mt-0.5 text-xs text-muted-foreground">Se paga el {day(p.transferScheduledAt)}</p>
-                              )}
-                            </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                              {p.payoutFreeze?.frozen && <Badge variant="warning" size="xs">Retenido</Badge>}
-                              <span className="text-base font-bold tabular-nums text-origen-bosque">{euros(p.netAmount)}</span>
-                              <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                            </div>
-                          </button>
-                        </li>
+                  </Card>
+                ) : (
+                  <>
+                    {/* Móvil: tarjetas, como Pedidos */}
+                    <div className="block space-y-3 lg:hidden">
+                      {shown.map((p, index) => (
+                        <PayoutCard
+                          key={p.orderId}
+                          icon={
+                            p.payoutFreeze?.frozen ? (
+                              <Snowflake className="h-5 w-5 text-feedback-warning-text" aria-hidden="true" />
+                            ) : (
+                              <CalendarClock className="h-5 w-5 text-origen-pino" aria-hidden="true" />
+                            )
+                          }
+                          title={p.orderNumber}
+                          ariaLabel={`Pedido ${p.orderNumber}`}
+                          badge={payoutBadge(p, index === firstFree)}
+                          subtitle={payoutDateLine(p)}
+                          amount={euros(p.netAmount)}
+                          onPress={() => openOrder(p)}
+                        />
                       ))}
-                    </ul>
-                  )}
-                  {payoutsTotal > shown.length && (
-                    <p className="border-t border-border-subtle px-4 py-3 text-center text-xs text-muted-foreground sm:px-5 lg:px-6">
-                      +{payoutsTotal - shown.length} pedido{payoutsTotal - shown.length === 1 ? '' : 's'} más pendiente{payoutsTotal - shown.length === 1 ? '' : 's'} de cobro
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
+                    </div>
+                    {/* Escritorio: tabla */}
+                    <div className="hidden lg:block">
+                      <Table
+                        data={shown}
+                        columns={payoutColumns}
+                        keyExtractor={(p) => p.orderId}
+                        onRowClick={openOrder}
+                      />
+                    </div>
+                  </>
+                )}
+                {payoutsTotal > shown.length && (
+                  <p className="text-center text-xs text-muted-foreground">
+                    +{payoutsTotal - shown.length} pedido{payoutsTotal - shown.length === 1 ? '' : 's'} más pendiente{payoutsTotal - shown.length === 1 ? '' : 's'} de cobro
+                  </p>
+                )}
+              </section>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                 <Button variant="outline" className="min-h-11 justify-start" onClick={() => router.push('/dashboard/account/payments/history')}>

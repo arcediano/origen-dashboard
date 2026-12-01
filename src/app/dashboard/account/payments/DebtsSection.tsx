@@ -9,10 +9,12 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription, Badge, Card, CardContent, CardHeader, CardIconHeader, type BadgeProps } from '@arcediano/ux-library';
+import { PayoutCard } from './PayoutCard';
 import { fetchSellerDebts, type SellerDebtEntry } from '@/lib/api/orders';
 
 const euros = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
@@ -57,6 +59,7 @@ export function debtStatusMeta(
 }
 
 export function DebtsSection() {
+  const router = useRouter();
   const [entries, setEntries] = useState<SellerDebtEntry[] | null>(null);
 
   useEffect(() => {
@@ -102,28 +105,30 @@ export function DebtsSection() {
             </AlertDescription>
           </Alert>
         )}
-        <ul className="divide-y divide-border-subtle">
+        {/* Tarjetas, como cobros y Pedidos: al pulsar, abre el pedido del que viene la deuda */}
+        <div className="space-y-3">
           {entries.map((e) => {
             const meta = debtStatusMeta(e);
             return (
-              <li key={e.id} className="flex flex-wrap items-start justify-between gap-2 py-3" data-testid="seller-debt">
-                <div className="min-w-0">
-                  <p className="break-words text-sm font-semibold text-origen-bosque">{debtTitle(e)}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Registrada el {day(e.createdAt)}
-                    {e.chargedAt ? ` · Cobrada el ${day(e.chargedAt)}` : ''}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-origen-bosque">
-                    {euros(e.status === 'SETTLED' || e.status === 'WAIVED' ? e.amount : e.remaining)}
-                  </p>
-                  <Badge variant={meta.variant}>{meta.label}</Badge>
-                </div>
-              </li>
+              <div key={e.id} data-testid="seller-debt">
+                <PayoutCard
+                  icon={<AlertTriangle className="h-5 w-5 text-feedback-warning-text" aria-hidden="true" />}
+                  title={debtTitle(e)}
+                  badge={<Badge variant={meta.variant} size="xs">{meta.label}</Badge>}
+                  badgeBelowText
+                  subtitle={
+                    <>
+                      Registrada el {day(e.createdAt)}
+                      {e.chargedAt ? ` · Cobrada el ${day(e.chargedAt)}` : ''}
+                    </>
+                  }
+                  amount={euros(e.status === 'SETTLED' || e.status === 'WAIVED' ? e.amount : e.remaining)}
+                  onPress={e.orderId ? () => router.push(`/dashboard/orders/${e.orderId}`) : undefined}
+                />
+              </div>
             );
           })}
-        </ul>
+        </div>
       </CardContent>
     </Card>
   );
