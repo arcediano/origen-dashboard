@@ -119,7 +119,7 @@ export function SierraPreview() {
       <div className="container mx-auto grid items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
         <Reveal>
           <AppPhones />
-          <p className="mt-6 text-center text-xs text-text-subtle lg:mt-10">Así se ve en el móvil. Productos de la tienda de pruebas de Origen.</p>
+          <p className="mt-6 text-center text-xs text-text-subtle lg:mt-8">Ejemplo ilustrativo con fotos de la tienda de pruebas de Origen: el nombre y el municipio son de muestra.</p>
         </Reveal>
 
         <Reveal delay={0.1}>
