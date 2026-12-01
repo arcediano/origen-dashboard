@@ -171,6 +171,9 @@ vi.mock('@arcediano/ux-library', () => {
 	const DateInput = passthrough('input');
 	const DialogTrigger = passthrough('button');
 	const EmptyState = passthrough('div');
+	// AccordionCard real: cabecera con título/descripción y contenido en el DOM aunque esté plegado.
+	const AccordionCard = ({ title, description, icon: _icon, badge, defaultExpanded: _d, state: _s, expanded: _e, onToggle: _t, children, ...props }: any) =>
+		React.createElement('div', props, React.createElement('h3', null, title), description ? React.createElement('p', null, description) : null, badge ?? null, React.createElement('div', null, children));
 	const FilterBottomSheet = passthrough('div');
 	const FilterPanel = passthrough('div');
 	const FilterToolbar = passthrough('div');
@@ -310,6 +313,7 @@ vi.mock('@arcediano/ux-library', () => {
 		DateInput,
 		DialogTrigger,
 		EmptyState,
+		AccordionCard,
 		FilterBottomSheet,
 		FilterPanel,
 		FilterToolbar,

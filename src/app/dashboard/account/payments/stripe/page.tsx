@@ -15,8 +15,6 @@ import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { Button, Badge, Card, CardContent, CardHeader, CardTitle, CardIconHeader, Alert, AlertDescription, PageLoader, PageError, MobilePullRefresh, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
 import { CreditCard, CheckCircle2, AlertCircle, ArrowUpRight, Landmark, ShieldCheck, CircleEllipsis, Loader2, X } from 'lucide-react';
 import { loadProducerProfile } from '@/lib/api/onboarding';
-import { fetchSellerPayouts, DEFAULT_PAYOUT_POLICY_DAYS, type PayoutPolicyDays } from '@/lib/api/orders';
-import { PayoutRulesCard } from '../PayoutRulesCard';
 import { openStripeDashboard } from '@/lib/stripe/connect-client';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { useStripeConnectPolling } from '@/lib/stripe/use-stripe-connect-polling';
@@ -36,7 +34,6 @@ export default function PaymentsPage() {
   const isFirstLoad = useRef(true);
   const embeddedPanelRef = useRef<HTMLDivElement>(null);
   const prevConnectedRef = useRef<boolean | null>(null);
-  const [payoutPolicy, setPayoutPolicy] = useState<PayoutPolicyDays>(DEFAULT_PAYOUT_POLICY_DAYS);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isOpeningStripe, setIsOpeningStripe] = useState(false);
@@ -158,28 +155,6 @@ export default function PaymentsPage() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [stripeAccountId, loadPaymentState]);
-
-  // Solo se necesitan los plazos vigentes para PayoutRulesCard.
-  useEffect(() => {
-    if (paymentStage !== 'connected') return;
-    let mounted = true;
-
-    void (async () => {
-      const res = await fetchSellerPayouts({ page: 1, limit: 1 });
-      if (!mounted) return;
-      if (res.data) {
-        setPayoutPolicy({
-          payoutRetentionDays: res.data.payoutRetentionDays,
-          disputeWindowDays: res.data.disputeWindowDays,
-          returnWindowDays: res.data.returnWindowDays,
-        });
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
-  }, [paymentStage]);
 
   // Refresco real del estado embebido — no depende de visibilitychange.
   // Nivel rápido mientras el panel está abierto, nivel lento (más
@@ -416,8 +391,6 @@ export default function PaymentsPage() {
                   )}
                 </div>
               </Card>
-
-              <PayoutRulesCard policy={payoutPolicy} />
 
               <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
                 <Card className="rounded-xl sm:rounded-2xl" padding="none">

@@ -13,7 +13,7 @@ import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AlertTriangle } from 'lucide-react';
-import { Alert, AlertDescription, Badge, Card, CardContent, CardHeader, CardIconHeader, type BadgeProps } from '@arcediano/ux-library';
+import { Alert, AlertDescription, Badge, CardIconHeader, type BadgeProps } from '@arcediano/ux-library';
 import { PayoutCard } from './PayoutCard';
 import { debtCause } from './DebtAlert';
 import { fetchSellerDebts, type SellerDebtEntry } from '@/lib/api/orders';
@@ -79,59 +79,55 @@ export function DebtsSection() {
   const hasOverdue = entries.some((e) => e.status === 'OPEN' && e.chargeFailedAt);
 
   return (
-    <Card data-testid="debts-section">
-      <CardHeader>
-        <CardIconHeader
-          icon={<AlertTriangle className="h-5 w-5" />}
-          title="Deudas y contracargos"
-          description="Importes pendientes con Origen y el pedido del que vienen."
-        />
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {hasPending && (
-          <Alert variant="warning">
-            <AlertDescription>
-              Cuando el banco del comprador gana un contracargo, el dinero se devuelve al comprador. Si ese pedido ya
-              te lo habíamos pagado, el importe queda pendiente de regularizar. <strong>No se te cobra nada
-              todavía</strong>: nos pondremos en contacto contigo para acordar cómo resolverlo.
-            </AlertDescription>
-          </Alert>
-        )}
-        {hasOpen && (
-          <Alert variant={hasOverdue ? 'error' : 'info'}>
-            <AlertDescription>
-              {hasOverdue
-                ? 'No hemos podido cobrar alguna deuda del saldo de tu cuenta de Stripe. Tus pagos siguen llegando con normalidad, pero la deuda sigue vencida: te contactaremos para regularizarla.'
-                : 'Las deudas confirmadas se cobran directamente del saldo de tu cuenta de Stripe, sin que tengas que hacer nada. El concepto del cargo indica la disputa y el pedido.'}
-            </AlertDescription>
-          </Alert>
-        )}
-        {/* Tarjetas, como cobros y Pedidos: al pulsar, abre el pedido del que viene la deuda */}
-        <div className="space-y-3">
-          {entries.map((e) => {
-            const meta = debtStatusMeta(e);
-            return (
-              <div key={e.id} data-testid="seller-debt">
-                <PayoutCard
-                  icon={<AlertTriangle className="h-5 w-5 text-feedback-warning-text" aria-hidden="true" />}
-                  title={debtTitle(e)}
-                  badge={<Badge variant={meta.variant} size="xs">{meta.label}</Badge>}
-                  badgeBelowText
-                  subtitle={
-                    <>
-                      Registrada el {day(e.createdAt)}
-                      {e.chargedAt ? ` · Cobrada el ${day(e.chargedAt)}` : ''}
-                    </>
-                  }
-                  meta={debtCause(e)}
-                  amount={euros(e.status === 'SETTLED' || e.status === 'WAIVED' ? e.amount : e.remaining)}
-                  onPress={e.orderId ? () => router.push(`/dashboard/orders/${e.orderId}`) : undefined}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+    <section className="space-y-4" data-testid="debts-section">
+      <CardIconHeader
+        icon={<AlertTriangle className="h-5 w-5" />}
+        title="Deudas y contracargos"
+        description="Importes pendientes con Origen y el pedido del que vienen."
+      />
+      {hasPending && (
+        <Alert variant="warning">
+          <AlertDescription>
+            Cuando el banco del comprador gana un contracargo, el dinero se devuelve al comprador. Si ese pedido ya
+            te lo habíamos pagado, el importe queda pendiente de regularizar. <strong>No se te cobra nada
+            todavía</strong>: nos pondremos en contacto contigo para acordar cómo resolverlo.
+          </AlertDescription>
+        </Alert>
+      )}
+      {hasOpen && (
+        <Alert variant={hasOverdue ? 'error' : 'info'}>
+          <AlertDescription>
+            {hasOverdue
+              ? 'No hemos podido cobrar alguna deuda del saldo de tu cuenta de Stripe. Tus pagos siguen llegando con normalidad, pero la deuda sigue vencida: te contactaremos para regularizarla.'
+              : 'Las deudas confirmadas se cobran directamente del saldo de tu cuenta de Stripe, sin que tengas que hacer nada. El concepto del cargo indica la disputa y el pedido.'}
+          </AlertDescription>
+        </Alert>
+      )}
+      {/* Tarjetas, como cobros y Pedidos: al pulsar, abre el pedido del que viene la deuda */}
+      <div className="space-y-3">
+        {entries.map((e) => {
+          const meta = debtStatusMeta(e);
+          return (
+            <div key={e.id} data-testid="seller-debt">
+              <PayoutCard
+                icon={<AlertTriangle className="h-5 w-5 text-feedback-warning-text" aria-hidden="true" />}
+                title={debtTitle(e)}
+                badge={<Badge variant={meta.variant} size="xs">{meta.label}</Badge>}
+                badgeBelowText
+                subtitle={
+                  <>
+                    Registrada el {day(e.createdAt)}
+                    {e.chargedAt ? ` · Cobrada el ${day(e.chargedAt)}` : ''}
+                  </>
+                }
+                meta={debtCause(e)}
+                amount={euros(e.status === 'SETTLED' || e.status === 'WAIVED' ? e.amount : e.remaining)}
+                onPress={e.orderId ? () => router.push(`/dashboard/orders/${e.orderId}`) : undefined}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

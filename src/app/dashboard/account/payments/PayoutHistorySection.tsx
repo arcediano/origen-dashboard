@@ -15,7 +15,7 @@ import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { History, CalendarClock, CheckCircle2, RotateCcw, Undo2, Snowflake } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, CardIconHeader, Alert, AlertDescription, Pagination, Table, EmptyState, type Column, type BadgeProps } from '@arcediano/ux-library';
+import { Badge, Alert, AlertDescription, Pagination, Table, EmptyState, type Column, type BadgeProps } from '@arcediano/ux-library';
 import { PayoutCard, PayoutCardSkeleton } from './PayoutCard';
 import { fetchSellerPayoutHistory, type SellerPayoutHistoryItem, type SellerPayoutHistoryStatus } from '@/lib/api/orders';
 
@@ -173,66 +173,57 @@ export function PayoutHistorySection() {
   ];
 
   return (
-    <Card variant="section" className="rounded-xl sm:rounded-2xl" padding="none">
-      <CardHeader className="p-4 sm:p-5 lg:p-6 border-b border-border-subtle">
-        <CardIconHeader
-          icon={<History className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
-          title="Historial de cobros"
-          size="md"
-        />
-      </CardHeader>
-      <CardContent className="p-4 sm:p-5 lg:p-6 space-y-4">
-        <Alert variant="info">
+    <div className="space-y-4" data-testid="payout-history">
+      <Alert variant="info">
+        <AlertDescription>
+          Cuando un cobro se marca como &quot;Cobrado&quot;, Origen ya ha transferido el importe a tu cuenta de
+          Stripe. Desde ahí, Stripe lo deposita en tu cuenta bancaria según tu propio calendario de pagos —
+          esto puede añadir uno o varios días hábiles adicionales antes de que lo veas reflejado en tu banco.
+        </AlertDescription>
+      </Alert>
+
+      {error && !isLoading ? (
+        <Alert variant="error">
           <AlertDescription>
-            Cuando un cobro se marca como &quot;Cobrado&quot;, Origen ya ha transferido el importe a tu cuenta de
-            Stripe. Desde ahí, Stripe lo deposita en tu cuenta bancaria según tu propio calendario de pagos —
-            esto puede añadir uno o varios días hábiles adicionales antes de que lo veas reflejado en tu banco.
+            <span>{error}</span>{' '}
+            <button type="button" className="font-semibold underline" onClick={() => setReloadKey((k) => k + 1)}>
+              Reintentar
+            </button>
           </AlertDescription>
         </Alert>
+      ) : total === 0 && !isLoading ? (
+        <EmptyState
+          size="sm"
+          icon={<History className="w-6 h-6" />}
+          title="Todavía no hay cobros"
+          description="Cuando marques un pedido como entregado, su cobro quedará programado y aparecerá aquí, con su estado hasta que se transfiera."
+        />
+      ) : (
+        <>
+          <div className="space-y-3 block lg:hidden" aria-busy={isLoading || undefined}>
+            {isLoading
+              ? Array.from({ length: 3 }).map((_, i) => <PayoutCardSkeleton key={i} />)
+              : items.map((item) => (
+                  <PayoutHistoryCard key={item.orderId} item={item} onClick={() => goToOrder(item.orderId)} />
+                ))}
+          </div>
 
-        {error && !isLoading ? (
-          <Alert variant="error">
-            <AlertDescription>
-              <span>{error}</span>{' '}
-              <button type="button" className="font-semibold underline" onClick={() => setReloadKey((k) => k + 1)}>
-                Reintentar
-              </button>
-            </AlertDescription>
-          </Alert>
-        ) : total === 0 && !isLoading ? (
-          <EmptyState
-            size="sm"
-            icon={<History className="w-6 h-6" />}
-            title="Todavía no hay cobros"
-            description="Cuando marques un pedido como entregado, su cobro quedará programado y aparecerá aquí, con su estado hasta que se transfiera."
-          />
-        ) : (
-          <>
-            <div className="space-y-3 block lg:hidden" aria-busy={isLoading || undefined}>
-              {isLoading
-                ? Array.from({ length: 3 }).map((_, i) => <PayoutCardSkeleton key={i} />)
-                : items.map((item) => (
-                    <PayoutHistoryCard key={item.orderId} item={item} onClick={() => goToOrder(item.orderId)} />
-                  ))}
-            </div>
+          <div className="hidden lg:block">
+            <Table
+              data={items}
+              columns={columns}
+              keyExtractor={(item) => item.orderId}
+              onRowClick={(item) => goToOrder(item.orderId)}
+              loading={isLoading}
+              emptyMessage="No hay cobros todavía"
+            />
+          </div>
 
-            <div className="hidden lg:block">
-              <Table
-                data={items}
-                columns={columns}
-                keyExtractor={(item) => item.orderId}
-                onRowClick={(item) => goToOrder(item.orderId)}
-                loading={isLoading}
-                emptyMessage="No hay cobros todavía"
-              />
-            </div>
-
-            {totalPages > 1 && (
-              <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} className="mt-2" />
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+          {totalPages > 1 && (
+            <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} className="mt-2" />
+          )}
+        </>
+      )}
+    </div>
   );
 }
