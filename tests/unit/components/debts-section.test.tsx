@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 import { DebtsSection, debtCause } from '@/app/dashboard/account/payments/DebtsSection';
 import type { SellerDebtEntry } from '@/lib/api/orders';
 
@@ -17,7 +20,8 @@ describe('DebtsSection', () => {
     render(<DebtsSection entries={[debt({})]} />);
     const group = screen.getByTestId('debts-pending');
     expect(within(group).getByText('Lo gestionaremos contigo')).toBeInTheDocument();
-    expect(within(group).getByText(/Contracargo perdido · Pedido ORG-2026-00071/)).toBeInTheDocument();
+    expect(within(group).getByText('Contracargo perdido')).toBeInTheDocument();
+    expect(within(group).getByText(/Pedido ORG-2026-00071/)).toBeInTheDocument();
     expect(within(group).getAllByText('85,48 €').length).toBeGreaterThan(0);
     expect(within(group).getByText(/No se te descuenta nada automáticamente/)).toBeInTheDocument();
     expect(screen.queryByTestId('debts-open')).toBeNull();
@@ -32,11 +36,12 @@ describe('DebtsSection', () => {
     expect(screen.queryByTestId('debts-pending')).toBeNull();
   });
 
-  it('cada deuda explica de dónde viene y enlaza el pedido', () => {
+  it('cada deuda explica de dónde viene y, al pulsarla, abre el pedido', () => {
     render(<DebtsSection entries={[debt({ id: 'd3', orderId: 'ea9a', orderNumber: 'ORG-2026-00106', kind: 'STRIPE_FEE', status: 'OPEN', amount: 0.28, remaining: 0.28 })]} />);
     expect(screen.getByText(/tasa de Stripe de una disputa del pedido ORG-2026-00106/)).toBeInTheDocument();
     expect(screen.getByText(/a favor del comprador por un fallo/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Ver el pedido ORG-2026-00106/ })).toHaveAttribute('href', '/dashboard/orders/ea9a');
+    fireEvent.click(screen.getByRole('button', { name: /del pedido ORG-2026-00106/ }));
+    expect(push).toHaveBeenCalledWith('/dashboard/orders/ea9a');
   });
 
   it('las ya resueltas quedan aparte, sin mezclarse con lo pendiente', () => {

@@ -8,12 +8,13 @@
  * hasta acordarlo). Cada deuda dice de dónde viene (con enlace al pedido). Las ya resueltas quedan al final, en pequeño.
  */
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Scale } from 'lucide-react';
 import { Card, EmptyState } from '@arcediano/ux-library';
 import type { SellerDebtEntry, SellerDebtStatus } from '@/lib/api/orders';
+import { PayoutCard } from './PayoutCard';
 
 const euros = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const day = (iso: string) => {
@@ -49,29 +50,31 @@ const KIND_LABEL: Record<SellerDebtEntry['kind'], string> = {
 const RESOLVED: SellerDebtStatus[] = ['SETTLED', 'WAIVED'];
 const isActive = (e: SellerDebtEntry) => !RESOLVED.includes(e.status);
 
-function DebtItem({ e }: { e: SellerDebtEntry }) {
+/** Tarjeta de deuda: misma anatomía que las de cobros y Pedidos; al pulsar, abre el pedido del que viene. */
+function DebtItem({ e, tone }: { e: SellerDebtEntry; tone: 'danger' | 'warning' }) {
+  const router = useRouter();
   return (
-    <li className="px-4 py-3.5 sm:px-5" data-testid="seller-debt">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-origen-bosque">
-            {KIND_LABEL[e.kind]}
-            {e.orderNumber ? ` · Pedido ${e.orderNumber}` : ''}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">Registrada el {day(e.createdAt)}</p>
-        </div>
-        <span className="shrink-0 text-base font-bold tabular-nums text-origen-bosque">{euros(e.remaining)}</span>
-      </div>
-      <p className="mt-2 text-xs leading-relaxed text-text-subtle">{debtCause(e)}</p>
-      {e.orderId && e.orderNumber && (
-        <Link
-          href={`/dashboard/orders/${e.orderId}`}
-          className="mt-2 inline-flex min-h-9 items-center text-xs font-semibold text-hoja-tinta underline underline-offset-2"
-        >
-          Ver el pedido {e.orderNumber}
-        </Link>
-      )}
-    </li>
+    <div data-testid="seller-debt">
+      <PayoutCard
+        icon={
+          tone === 'danger' ? (
+            <Scale className="h-5 w-5 text-feedback-danger-text" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="h-5 w-5 text-feedback-warning-text" aria-hidden="true" />
+          )
+        }
+        title={KIND_LABEL[e.kind]}
+        ariaLabel={`${KIND_LABEL[e.kind]}${e.orderNumber ? ` del pedido ${e.orderNumber}` : ''}`}
+        subtitle={
+          <>
+            {e.orderNumber ? `Pedido ${e.orderNumber} · ` : ''}registrada el {day(e.createdAt)}
+          </>
+        }
+        meta={debtCause(e)}
+        amount={euros(e.remaining)}
+        onPress={e.orderId ? () => router.push(`/dashboard/orders/${e.orderId}`) : undefined}
+      />
+    </div>
   );
 }
 
@@ -91,10 +94,12 @@ function Group({
   if (entries.length === 0) return null;
   const total = entries.reduce((sum, e) => sum + e.remaining, 0);
   return (
-    <Card variant="section" padding="none" data-testid={testId}>
+    <section className="space-y-3" data-testid={testId}>
       <header
-        className={`border-b border-border-subtle px-4 py-3.5 sm:px-5 ${
-          tone === 'danger' ? 'bg-feedback-danger-subtle' : 'bg-feedback-warning-subtle'
+        className={`rounded-xl border px-4 py-3.5 sm:rounded-2xl sm:px-5 ${
+          tone === 'danger'
+            ? 'border-feedback-danger-border bg-feedback-danger-subtle'
+            : 'border-feedback-warning-border bg-feedback-warning-subtle'
         }`}
       >
         <div className="flex items-baseline justify-between gap-3">
@@ -103,12 +108,10 @@ function Group({
         </div>
         <p className="mt-1 text-xs leading-relaxed text-text-subtle">{explanation}</p>
       </header>
-      <ul className="divide-y divide-border-subtle">
-        {entries.map((e) => (
-          <DebtItem key={e.id} e={e} />
-        ))}
-      </ul>
-    </Card>
+      {entries.map((e) => (
+        <DebtItem key={e.id} e={e} tone={tone} />
+      ))}
+    </section>
   );
 }
 
@@ -147,28 +150,27 @@ export function DebtsSection({ entries }: { entries: SellerDebtEntry[] }) {
         tone="warning"
       />
       {resolved.length > 0 && (
-        <Card variant="section" padding="none" data-testid="debts-resolved">
-          <header className="border-b border-border-subtle px-4 py-3 sm:px-5">
-            <h3 className="text-sm font-bold text-origen-bosque">Resueltas</h3>
-          </header>
-          <ul className="divide-y divide-border-subtle">
-            {resolved.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5" data-testid="seller-debt-resolved">
-                <div className="min-w-0">
-                  <p className="text-sm text-origen-bosque">
-                    {KIND_LABEL[e.kind]}
-                    {e.orderNumber ? ` · Pedido ${e.orderNumber}` : ''}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
+        <section className="space-y-3" data-testid="debts-resolved">
+          <h3 className="px-1 text-sm font-bold text-origen-bosque">Resueltas</h3>
+          {resolved.map((e) => (
+            <div key={e.id} data-testid="seller-debt-resolved">
+              <PayoutCard
+                icon={<CheckCircle2 className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
+                title={KIND_LABEL[e.kind]}
+                ariaLabel={`${KIND_LABEL[e.kind]}${e.orderNumber ? ` del pedido ${e.orderNumber}` : ''}`}
+                subtitle={
+                  <>
                     {e.status === 'SETTLED' ? 'Saldada' : 'Condonada'}
                     {e.resolvedAt ? ` el ${day(e.resolvedAt)}` : ''}
-                  </p>
-                </div>
-                <span className="shrink-0 text-sm tabular-nums text-text-subtle">{euros(e.amount)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+                  </>
+                }
+                meta={e.orderNumber ? `Pedido ${e.orderNumber}` : undefined}
+                amount={euros(e.amount)}
+                className="opacity-80"
+              />
+            </div>
+          ))}
+        </section>
       )}
     </div>
   );
