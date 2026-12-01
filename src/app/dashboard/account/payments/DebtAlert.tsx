@@ -3,9 +3,9 @@
 /**
  * @component DebtAlert
  * @description Aviso de saldo negativo de la página de Cobros. Explica de dónde viene cada deuda confirmada (qué la
- * originó, de qué pedido y, si es una disputa, que se resolvió a favor del comprador) y cómo se cobra: se
- * descuenta de los próximos pagos del productor —de cualquier pedido, no necesariamente del que la originó— hasta
- * quedar a cero, sin cargo en el banco. Si no hay desglose (deuda anterior al libro), mantiene el aviso genérico.
+ * originó, de qué pedido y, si es una disputa, que se resolvió a favor del comprador) y cómo se cobra: directamente
+ * del saldo de su cuenta de Stripe, con un concepto que identifica disputa y pedido. Si no hay desglose (deuda
+ * anterior al libro), mantiene el aviso genérico.
  */
 
 import { useEffect, useState } from 'react';
@@ -58,6 +58,11 @@ export function DebtAlert({ debtAmountCents }: { debtAmountCents: number }) {
                 <p>
                   <strong>{euros(e.remaining)}</strong> · {debtCause(e)}
                 </p>
+                {e.concept && (
+                  <p className="mt-1 break-words text-xs">
+                    Concepto del cargo: <strong>{e.concept}</strong>
+                  </p>
+                )}
                 {e.orderId && e.orderNumber && (
                   <p className="mt-1">
                     <Link href={`/dashboard/orders/${e.orderId}`} className="font-semibold underline">
@@ -70,9 +75,9 @@ export function DebtAlert({ debtAmountCents }: { debtAmountCents: number }) {
           </ul>
         )}
         <p className="mt-2 text-sm">
-          <strong>Cómo se cobra:</strong> se descuenta automáticamente de tus próximas transferencias —de cualquier
-          pedido, no solo del que la originó— hasta quedar a cero. No se te hace ningún cargo en el banco y no tienes
-          que hacer nada.
+          <strong>Cómo se cobra:</strong> se cobra directamente del saldo de tu cuenta de Stripe, con un concepto que
+          indica la disputa y el pedido. Tus pagos no se descuentan y no tienes que hacer nada. Si no hay saldo
+          suficiente, la deuda queda vencida y te contactaremos.
         </p>
       </AlertDescription>
     </Alert>

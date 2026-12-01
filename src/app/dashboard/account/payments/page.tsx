@@ -149,7 +149,7 @@ export default function PaymentsPage() {
                   label="Deuda con Origen"
                   value={euros(debtCents / 100)}
                   tone={hasDebt ? 'danger' : 'success'}
-                  hint={hasDebt ? 'Se descuenta de tus próximos cobros' : 'Estás al día'}
+                  hint={hasDebt ? 'Se cobra de tu cuenta de Stripe' : 'Estás al día'}
                 />
               </div>
 

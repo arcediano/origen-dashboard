@@ -22,8 +22,30 @@ describe('DebtAlert', () => {
     expect(item.textContent).toMatch(/tasa de Stripe de una disputa del pedido ORG-2026-00106/);
     expect(item.textContent).toMatch(/a favor del comprador por un fallo/);
     expect(screen.getByRole('link', { name: /pedido ORG-2026-00106 y su disputa/ })).toHaveAttribute('href', '/dashboard/orders/ea9a');
-    // cómo se cobra: de los próximos pagos de cualquier pedido, no solo del que la originó
-    expect(screen.getByTestId('debt-alert').textContent).toMatch(/de cualquier pedido, no solo del que la originó/);
+    // cómo se cobra: del saldo de su cuenta de Stripe, sin descontar pagos
+    expect(screen.getByTestId('debt-alert').textContent).toMatch(/saldo de tu cuenta de Stripe/);
+  });
+
+  it('muestra el concepto del cargo con disputa y pedido', async () => {
+    fetchSellerDebts.mockResolvedValue({
+      status: 200,
+      data: [
+        {
+          ...base,
+          id: 'd1',
+          orderId: 'x',
+          orderNumber: 'ORG-1',
+          kind: 'CHARGEBACK_LOST',
+          status: 'OPEN',
+          amount: 10,
+          remaining: 10,
+          concept: 'Disputa dp_1 · Pedido ORG-1 · Contracargo perdido',
+        },
+      ],
+    });
+    render(<DebtAlert debtAmountCents={1000} />);
+    const item = await screen.findByTestId('debt-alert-items');
+    expect(item.textContent).toMatch(/Disputa dp_1 · Pedido ORG-1 · Contracargo perdido/);
   });
 
   it('no atribuye a «una devolución que no se pudo compensar» lo que no lo es', async () => {
@@ -41,7 +63,7 @@ describe('DebtAlert', () => {
     render(<DebtAlert debtAmountCents={1250} />);
     expect(screen.getByTestId('debt-alert').textContent).toMatch(/12,50 €/);
     expect(screen.queryByTestId('debt-alert-items')).toBeNull();
-    expect(screen.getByTestId('debt-alert').textContent).toMatch(/próximas transferencias/);
+    expect(screen.getByTestId('debt-alert').textContent).toMatch(/saldo de tu cuenta de Stripe/);
   });
 
   it('describe cada origen de deuda', () => {

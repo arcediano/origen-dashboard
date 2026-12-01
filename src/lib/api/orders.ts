@@ -1061,6 +1061,13 @@ export interface SellerDebtEntry {
   reason: string;
   createdAt: string;
   resolvedAt: string | null;
+  /** Concepto del cargo en Stripe: «Disputa {id} · Pedido {nº} · {motivo}». */
+  concept: string | null;
+  disputeId: string | null;
+  /** Cuándo se cobró de la cuenta de Stripe del productor. */
+  chargedAt: string | null;
+  /** Si el último intento de cobro falló (la deuda queda vencida). */
+  chargeFailedAt: string | null;
 }
 
 interface BackendSellerDebtsResponse {
@@ -1076,6 +1083,10 @@ interface BackendSellerDebtsResponse {
       reason: string;
       createdAt: string;
       resolvedAt: string | null;
+      concept?: string | null;
+      disputeId?: string | null;
+      chargedAt?: string | null;
+      chargeFailedAt?: string | null;
     }>;
   };
 }
@@ -1095,6 +1106,10 @@ export async function fetchSellerDebts(): Promise<ApiResponse<SellerDebtEntry[]>
       reason: e.reason,
       createdAt: e.createdAt,
       resolvedAt: e.resolvedAt,
+      concept: e.concept ?? null,
+      disputeId: e.disputeId ?? null,
+      chargedAt: e.chargedAt ?? null,
+      chargeFailedAt: e.chargeFailedAt ?? null,
     }));
     return { data: entries, status: 200 };
   } catch (err) {

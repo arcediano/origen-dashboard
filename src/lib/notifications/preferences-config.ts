@@ -239,7 +239,7 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
       {
         eventType:   'PRODUCER_DEBT_PENDING',
         title:       'Saldo negativo por una devolución',
-        description: 'Tu saldo en Stripe no cubrió una devolución y se te generó una deuda pendiente que se descuenta automáticamente de tus próximas ventas.',
+        description: 'Tu saldo en Stripe no cubrió una devolución y se te generó una deuda pendiente que se cobra directamente del saldo de tu cuenta de Stripe.',
         icon:        UserCheck,
       },
       {
@@ -269,7 +269,7 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
       {
         eventType:   'PRODUCER_STRIPE_FEE_CHARGED',
         title:       'Tasa de Stripe repercutida por una disputa',
-        description: 'Una disputa se resolvió a favor del comprador por un fallo en tu pedido y la tasa de Stripe del reembolso corre a tu cargo: se descuenta de tus próximos cobros. Siempre te avisamos.',
+        description: 'Una disputa se resolvió a favor del comprador por un fallo en tu pedido y la tasa de Stripe del reembolso corre a tu cargo: se cobra del saldo de tu cuenta de Stripe. Siempre te avisamos.',
         icon:        UserCheck,
       },
     ],
