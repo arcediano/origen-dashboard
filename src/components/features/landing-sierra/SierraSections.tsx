@@ -23,7 +23,7 @@ export function SierraWhy() {
   const items: { icon: ElementType; title: string; text: string }[] = [
     { icon: Store, title: 'Un escaparate propio', text: 'Tu perfil con tu historia, tu pueblo y tus productos, a la vista de compradores de toda España.' },
     { icon: ShoppingBasket, title: 'Ventas extra, sin complicaciones', text: 'Un canal más para vender, aparte de las ferias y el boca a boca. Sin web propia ni tienda online que mantener.' },
-    { icon: HeartHandshake, title: 'Alguien a tu lado', text: 'Me tienes por WhatsApp para lo que necesites: crear tu cuenta, subir los productos, resolver dudas de envíos.' },
+    { icon: HeartHandshake, title: 'Alguien a tu lado', text: 'Me tienes por WhatsApp para lo que necesites: crear tu cuenta, subir los productos, resolver cualquier duda.' },
   ];
   return (
     <section className="py-16 sm:py-24" aria-labelledby="sierra-why">
@@ -75,7 +75,7 @@ export function SierraFlow() {
     { icon: Camera, title: 'Una foto', text: 'Con el móvil es suficiente' },
     { icon: Wand2, title: 'Ficha con IA', text: 'El asistente la prepara' },
     { icon: Store, title: 'Tu tienda', text: 'Visible en Origen' },
-    { icon: Truck, title: 'Pedido y envío', text: 'Cobro seguro y envío integrado' },
+    { icon: Truck, title: 'Pedido y envío', text: 'Tú preparas y envías; el cobro es seguro' },
   ];
   return (
     <section className="bg-origen-pastel/40 py-16 sm:py-24" aria-labelledby="sierra-flow">
@@ -167,7 +167,7 @@ export function SierraIncludes() {
     { icon: Store, text: 'Tu perfil con tu historia', sub: 'Tu pueblo, tu territorio y tu forma de trabajar' },
     { icon: ClipboardList, text: 'Panel de pedidos y stock', sub: 'Y tus facturas, en un solo sitio' },
     { icon: CreditCard, text: 'Cobros seguros con Stripe', sub: 'El dinero llega a tu cuenta' },
-    { icon: Truck, text: 'Envíos integrados', sub: 'A toda España' },
+    { icon: Truck, text: 'Tus pedidos y envíos, a tu manera', sub: 'Cada productor gestiona los suyos' },
     { icon: Star, text: 'Reseñas verificadas', sub: 'De clientes que de verdad te han comprado' },
   ];
   return (
@@ -203,7 +203,7 @@ export function SierraSteps() {
     { title: 'Me escribes', text: 'Por WhatsApp, sin compromiso. Me cuentas qué produces y resolvemos tus dudas.' },
     { title: 'Te damos de alta', text: 'Un registro de unos 5 minutos. Si quieres, lo hacemos juntos. Una persona revisa tu perfil en 24-48 h.' },
     { title: 'Preparamos tu tienda', text: 'Subimos tus productos con ayuda del asistente de IA y cuidamos tu historia y tus fotos.' },
-    { title: 'Llega tu primera venta', text: 'Recibes el pedido, lo preparas y Origen se encarga del cobro y del envío integrado.' },
+    { title: 'Llega tu primera venta', text: 'Recibes el pedido, lo preparas y lo envías tú, a tu manera. Origen se encarga del cobro.' },
   ];
   return (
     <section id="como" className="scroll-mt-4 py-16 sm:py-24" aria-labelledby="sierra-steps">
@@ -246,7 +246,7 @@ export function SierraFaq() {
     { q: '¿Cuesta algo darse de alta?', a: 'No. El alta es gratuita, sin cuota ni permanencia. Si tienes cualquier duda sobre las condiciones, te las explico yo por WhatsApp antes de que decidas nada.' },
     { q: '¿Necesito tener una web o saber de informática?', a: 'No. Con el móvil y una foto de tu producto es suficiente. El asistente de IA te prepara la ficha y yo te echo una mano con lo que haga falta.' },
     { q: '¿Cómo cobro mis ventas?', a: 'Con Stripe, un sistema de pago seguro. El dinero llega a tu cuenta; te explico cómo configurarla paso a paso.' },
-    { q: '¿Y los envíos?', a: 'Hay envíos integrados a toda España, así que no tienes que buscar tú el transportista.' },
+    { q: '¿Y los envíos?', a: 'Cada productor gestiona sus pedidos y su logística: tú decides cómo y con quién enviar. Si tienes dudas, te echo una mano por WhatsApp.' },
     { q: '¿Cuántas ventas voy a conseguir?', a: 'No te voy a prometer cifras. Origen es un canal nuevo y estamos arrancando con los primeros productores de la sierra: es una forma más de darte a conocer y de conseguir alguna venta extra, sin riesgo ni permanencia.' },
     { q: '¿Qué productos puedo vender?', a: 'Productos de la sierra: miel, quesos, embutidos, aceite, conservas, frutas y hortalizas, y todo lo que elaboráis. Si dudas si el tuyo encaja, pregúntame.' },
   ];
