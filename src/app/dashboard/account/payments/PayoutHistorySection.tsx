@@ -16,6 +16,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { History, CalendarClock, CheckCircle2, RotateCcw, Undo2, Snowflake } from 'lucide-react';
 import { Badge, Card, CardContent, CardHeader, CardIconHeader, Alert, AlertDescription, Pagination, Table, EmptyState, type Column, type BadgeProps } from '@arcediano/ux-library';
+import { PayoutCard, PayoutCardSkeleton } from './PayoutCard';
 import { fetchSellerPayoutHistory, type SellerPayoutHistoryItem, type SellerPayoutHistoryStatus } from '@/lib/api/orders';
 
 const PAGE_SIZE = 10;
@@ -80,26 +81,20 @@ function disputeLabelFor(item: SellerPayoutHistoryItem): string | null {
 function PayoutHistoryCard({ item, onClick }: { item: SellerPayoutHistoryItem; onClick: () => void }) {
   const meta = metaFor(item);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full rounded-xl sm:rounded-2xl border border-border-subtle bg-surface-alt px-4 py-3.5 text-left transition-colors hover:border-origen-pradera/50 min-h-11"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-origen-bosque truncate">Pedido {item.orderNumber}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{dateLabelFor(item)}</p>
-          {disputeLabelFor(item) && <p className="mt-0.5 text-xs text-muted-foreground">{disputeLabelFor(item)}</p>}
-        </div>
-        <span className="text-base font-bold text-origen-bosque tabular-nums shrink-0">
-          {formatEuros(item.netAmount)}
-        </span>
-      </div>
-      <Badge variant={meta.variant} size="xs" className="mt-2 flex items-center gap-1.5 w-fit">
-        <meta.icon className="h-3 w-3" aria-hidden="true" />
-        {meta.label}
-      </Badge>
-    </button>
+    <PayoutCard
+      icon={<meta.icon className="h-5 w-5 text-origen-pino" aria-hidden="true" />}
+      title={item.orderNumber}
+      ariaLabel={`Pedido ${item.orderNumber}`}
+      badge={
+        <Badge variant={meta.variant} size="xs" icon={<meta.icon className="h-3 w-3" />}>
+          {meta.label}
+        </Badge>
+      }
+      subtitle={dateLabelFor(item)}
+      meta={disputeLabelFor(item)}
+      amount={formatEuros(item.netAmount)}
+      onPress={onClick}
+    />
   );
 }
 
@@ -213,10 +208,12 @@ export function PayoutHistorySection() {
           />
         ) : (
           <>
-            <div className="space-y-2.5 block lg:hidden" aria-busy={isLoading || undefined}>
-              {items.map((item) => (
-                <PayoutHistoryCard key={item.orderId} item={item} onClick={() => goToOrder(item.orderId)} />
-              ))}
+            <div className="space-y-3 block lg:hidden" aria-busy={isLoading || undefined}>
+              {isLoading
+                ? Array.from({ length: 3 }).map((_, i) => <PayoutCardSkeleton key={i} />)
+                : items.map((item) => (
+                    <PayoutHistoryCard key={item.orderId} item={item} onClick={() => goToOrder(item.orderId)} />
+                  ))}
             </div>
 
             <div className="hidden lg:block">
