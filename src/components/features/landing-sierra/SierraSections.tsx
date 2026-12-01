@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { Reveal } from './Reveal';
 import { AppPhones } from './AppPhones';
-import { StatRing } from './SierraArt';
 import { MUNICIPALITIES, PHONE_DISPLAY, REGISTER_URL, WHATSAPP_NUMBER, WHATSAPP_URL } from './constants';
 
 function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
@@ -20,33 +19,6 @@ function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: st
 }
 
 /* ── Cifras clave (con gráfico) ──────────────────────────────────────────── */
-export function SierraFacts() {
-  const facts = [
-    { ring: 1, big: '0 €', title: 'Alta gratuita', text: 'Sin cuota ni permanencia', label: 'Alta gratuita, sin cuota ni permanencia' },
-    { ring: 0.25, big: '5 min', title: 'Registro sencillo', text: 'Un formulario, sin papeleo', label: 'Registro de unos cinco minutos' },
-    { ring: 0.5, big: '24-48 h', title: 'Revisión personal', text: 'Una persona valida tu perfil', label: 'Revisión personal en 24 a 48 horas' },
-    { ring: 1, big: 'España', title: 'Venta a todo el país', text: 'Con envíos integrados', label: 'Venta a toda España con envíos integrados' },
-  ];
-  return (
-    <section className="relative -mt-12 pb-6 sm:-mt-16" aria-label="Lo esencial de un vistazo">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <ul className="grid grid-cols-2 gap-4 rounded-3xl border border-border-subtle bg-surface-alt p-5 shadow-xl sm:p-8 lg:grid-cols-4">
-            {facts.map((f) => (
-              <li key={f.title} className="text-center">
-                <StatRing progress={f.ring} label={f.label}>{f.big}</StatRing>
-                <p className="mt-3 text-sm font-bold text-origen-bosque">{f.title}</p>
-                <p className="mt-0.5 text-xs text-text-subtle">{f.text}</p>
-              </li>
-            ))}
-          </ul>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* ── Por qué ─────────────────────────────────────────────────────────────── */
 export function SierraWhy() {
   const items: { icon: ElementType; title: string; text: string }[] = [
     { icon: Store, title: 'Un escaparate propio', text: 'Tu perfil con tu historia, tu pueblo y tus productos, a la vista de compradores de toda España.' },

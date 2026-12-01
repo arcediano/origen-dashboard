@@ -28,6 +28,17 @@
   If we ever want to remove these styles, we need to add an explicit border
   color utility to any element that depends on these defaults.
 */
+/* Halo de la burbuja de WhatsApp de la landing de la Sierra del Rincón: solo sombra, no amplía el ancho desplazable de la página. */
+@keyframes origen-whatsapp-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 22px rgba(37, 211, 102, 0);
+  }
+}
+
 @layer base {
   *,
   ::after,
