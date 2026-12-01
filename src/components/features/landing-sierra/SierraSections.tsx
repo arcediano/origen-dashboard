@@ -1,4 +1,5 @@
 import type { ElementType } from 'react';
+import Image from 'next/image';
 import {
   ArrowRight, BadgeCheck, Camera, ClipboardList, CreditCard, HeartHandshake, MapPin, MessageCircle, Package, ShoppingBasket, Sparkles, Star,
   Store, Truck, Wand2,
@@ -54,23 +55,41 @@ export function SierraWhy() {
   ];
   return (
     <section className="py-16 sm:py-24" aria-labelledby="sierra-why">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionTitle eyebrow="Por qué Origen" title="Producís muy bien. Falta que os encuentren.">
-          En la Sierra del Rincón hay productos extraordinarios que casi nadie fuera del valle conoce. Origen es un sitio donde mostrarlos al público
-          y, con un poco de suerte, vender algo más.
-        </SectionTitle>
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {items.map((it, i) => (
-            <Reveal key={it.title} delay={i * 0.08}>
-              <article className="h-full rounded-3xl border border-border-subtle bg-surface-alt p-7 shadow-subtle transition hover:-translate-y-1 hover:shadow-lg">
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-origen-pino to-origen-hoja text-white shadow-md">
-                  <it.icon className="h-7 w-7" aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 text-xl font-bold text-origen-bosque">{it.title}</h3>
-                <p className="mt-2 leading-relaxed text-text-subtle">{it.text}</p>
-              </article>
-            </Reveal>
-          ))}
+      <div className="container mx-auto grid items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
+        <Reveal>
+          <figure className="mx-auto max-w-md lg:max-w-none">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-2xl ring-1 ring-black/5">
+              <Image
+                src="/sierra-del-rincon/manos.webp" alt="Manos de un productor sosteniendo un tarro de miel y un trozo de queso junto a una ventana con vistas a un pueblo de la sierra"
+                fill sizes="(min-width: 1024px) 36rem, 100vw" className="object-cover"
+              />
+            </div>
+            <figcaption className="mt-3 text-center text-xs text-text-subtle">Imagen ilustrativa.</figcaption>
+          </figure>
+        </Reveal>
+
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-hoja-tinta">Por qué Origen</p>
+          <h2 id="sierra-why" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-4xl">Producís muy bien. Falta que os encuentren.</h2>
+          <p className="mt-4 text-base leading-relaxed text-text-subtle sm:text-lg">
+            En la Sierra del Rincón hay productos extraordinarios que casi nadie fuera del valle conoce. Origen es un sitio donde mostrarlos al público
+            y, con un poco de suerte, vender algo más.
+          </p>
+          <ul className="mt-8 space-y-6">
+            {items.map((it, i) => (
+              <Reveal key={it.title} delay={i * 0.08}>
+                <li className="flex gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-origen-pino to-origen-hoja text-white shadow-md">
+                    <it.icon className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-bold text-origen-bosque">{it.title}</h3>
+                    <p className="mt-1 leading-relaxed text-text-subtle">{it.text}</p>
+                  </div>
+                </li>
+              </Reveal>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
