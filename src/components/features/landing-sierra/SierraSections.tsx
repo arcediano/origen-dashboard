@@ -236,25 +236,38 @@ export function SierraSteps() {
     <section id="como" className="scroll-mt-4 py-16 sm:py-24" aria-labelledby="sierra-steps">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <SectionTitle eyebrow="Cómo empezamos" title="Paso a paso, y siempre acompañado" />
-        <ol className="relative mx-auto mt-14 max-w-3xl space-y-10 border-l-2 border-origen-pradera/50 pl-8 sm:pl-10">
-          {steps.map((s, i) => (
-            <Reveal key={s.title} delay={i * 0.06}>
-              <li className="relative">
-                <span className="absolute -left-[3.05rem] flex h-10 w-10 items-center justify-center rounded-full bg-origen-bosque text-base font-extrabold text-white shadow-md sm:-left-[3.3rem]">
-                  {i + 1}
-                </span>
-                <h3 className="text-xl font-bold text-origen-bosque">{s.title}</h3>
-                <p className="mt-1 leading-relaxed text-text-subtle">{s.text}</p>
-              </li>
-            </Reveal>
-          ))}
-        </ol>
+        <div className="mx-auto mt-14 grid max-w-5xl items-center gap-12 lg:grid-cols-[1fr_minmax(0,22rem)] lg:gap-16">
+          <ol className="relative max-w-3xl space-y-10 border-l-2 border-origen-pradera/50 pl-8 sm:pl-10">
+            {steps.map((s, i) => (
+              <Reveal key={s.title} delay={i * 0.06}>
+                <li className="relative">
+                  <span className="absolute -left-[3.05rem] flex h-10 w-10 items-center justify-center rounded-full bg-origen-bosque text-base font-extrabold text-white shadow-md sm:-left-[3.3rem]">
+                    {i + 1}
+                  </span>
+                  <h3 className="text-xl font-bold text-origen-bosque">{s.title}</h3>
+                  <p className="mt-1 leading-relaxed text-text-subtle">{s.text}</p>
+                </li>
+              </Reveal>
+            ))}
+          </ol>
+
+          <Reveal>
+            <figure className="mx-auto w-full max-w-sm lg:max-w-none">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-2xl ring-1 ring-black/5">
+                <Image
+                  src="/sierra-del-rincon/productor.webp" alt="Un productor con boina sonríe en su huerto de manzanos con una caja de manzanas recién recogidas, con un pueblo de piedra al fondo"
+                  fill sizes="(min-width: 1024px) 22rem, 100vw" className="object-cover object-top"
+                />
+              </div>
+              <figcaption className="mt-3 text-center text-xs text-text-subtle">Imagen ilustrativa.</figcaption>
+            </figure>
+          </Reveal>
+        </div>
       </div>
     </section>
   );
 }
 
-/* ── Preguntas ───────────────────────────────────────────────────────────── */
 export function SierraFaq() {
   const faqs = [
     { q: '¿Cuesta algo darse de alta?', a: 'No. El alta es gratuita, sin cuota ni permanencia. Si tienes cualquier duda sobre las condiciones, te las explico yo por WhatsApp antes de que decidas nada.' },
