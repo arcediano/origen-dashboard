@@ -57,7 +57,7 @@ describe('AiFeedbackNotice', () => {
   it('lista los problemas con el nombre del campo en castellano, nunca la key', () => {
     render(<AiFeedbackNotice feedback={feedback()} productId="p1" />);
     expect(screen.getByText('Hay datos que debes corregir')).toBeInTheDocument();
-    expect(screen.getByText('Descripción:')).toBeInTheDocument();
+    expect(screen.getByText('Descripción')).toBeInTheDocument();
     expect(screen.queryByText(/fullDescription/)).toBeNull();
     expect(screen.getByText(/Falta la imagen principal/)).toBeInTheDocument();
   });
@@ -236,7 +236,7 @@ describe('AiFeedbackNotice', () => {
       expect(onJump).toHaveBeenCalledWith('nutritional');
     });
 
-    it('«Añadir» aplica solo lo que falta y lo confirma', () => {
+    it('«Añadir» aplica solo lo que falta y lo confirma', async () => {
       const onApply = vi.fn();
       render(
         <AiFeedbackNotice
@@ -249,7 +249,7 @@ describe('AiFeedbackNotice', () => {
       );
       fireEvent.click(screen.getByTestId('ai-allergen-apply'));
       expect(onApply).toHaveBeenCalledWith(['Lácteos']);
-      expect(screen.getByRole('status')).toHaveTextContent(/Añadidos a tu ficha/);
+      expect(await screen.findByRole('status')).toHaveTextContent(/Añadidos a tu ficha/);
     });
 
     it('los campos nutritionalInfo.* tienen etiqueta y paso', () => {
@@ -272,7 +272,7 @@ describe('AiFeedbackNotice', () => {
       expect(screen.getByText('Hemos publicado parte de tus cambios')).toBeInTheDocument();
       expect(screen.getByTestId('ai-partial-note')).toHaveTextContent(/sigue a la venta/);
       expect(screen.getByTestId('ai-partial-note')).toHaveTextContent(/queda 1 campo/);
-      expect(screen.getByText('Descripción:')).toBeInTheDocument();
+      expect(screen.getByText('Descripción')).toBeInTheDocument();
     });
   });
 
@@ -402,5 +402,88 @@ describe('AiFeedbackNotice', () => {
         expect((screen.getByRole('button', { name: /Generar con IA · 1 crédito/ }) as HTMLButtonElement).disabled).toBe(false),
       );
     });
+  });
+});
+
+describe('AiFeedbackNotice · cambio propuesto por la IA (aplicar con un clic)', () => {
+  const fixFeedback = (): AiFeedback => ({
+    kind: 'NEEDS_CORRECTION',
+    problems: [
+      {
+        field: 'productionInfo.origin',
+        message: 'El campo de origen habla de «granos ecológicos», pero no hay certificación ecológica.',
+        suggestedFix: { field: 'productionInfo.origin', corrected: 'Provincia de Madrid' },
+      },
+    ],
+    attempt: 1,
+    createdAt: '2026-12-02T10:00:00Z',
+  });
+
+  it('muestra «ahora → propuesto» y un botón para aplicar el cambio', () => {
+    render(
+      <AiFeedbackNotice
+        feedback={fixFeedback()}
+        productId="p1"
+        onApplyTextFix={vi.fn()}
+        currentTextValues={{ 'productionInfo.origin': 'Granos ecológicos de Madrid' }}
+      />,
+    );
+    const proposal = screen.getByTestId('ai-fix-proposal');
+    expect(proposal).toHaveTextContent('Granos ecológicos de Madrid');
+    expect(proposal).toHaveTextContent('Provincia de Madrid');
+    expect(screen.getByTestId('ai-fix-apply')).toBeInTheDocument();
+  });
+
+  it('«Aplicar este cambio» envía el campo y el texto propuesto y lo confirma', async () => {
+    const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
+    render(<AiFeedbackNotice feedback={fixFeedback()} productId="p1" onApplyTextFix={onApplyTextFix} />);
+    fireEvent.click(screen.getByTestId('ai-fix-apply'));
+    await waitFor(() => expect(onApplyTextFix).toHaveBeenCalledWith('productionInfo.origin', 'Provincia de Madrid'));
+    expect(await screen.findByTestId('ai-fix-applied')).toHaveTextContent(/Cambio aplicado/);
+    expect(screen.queryByTestId('ai-fix-apply')).toBeNull();
+  });
+
+  it('si no se puede guardar avisa y deja reintentar o editarlo a mano', async () => {
+    const onApplyTextFix = vi.fn().mockRejectedValue(new Error('x'));
+    render(<AiFeedbackNotice feedback={fixFeedback()} productId="p1" onApplyTextFix={onApplyTextFix} />);
+    fireEvent.click(screen.getByTestId('ai-fix-apply'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No se ha podido aplicar/);
+    expect(screen.getByTestId('ai-fix-apply')).toBeInTheDocument();
+  });
+
+  it('el acceso al paso es un botón/enlace de 44 px (no un enlace subrayado) y dice «Editarlo yo»', () => {
+    render(<AiFeedbackNotice feedback={fixFeedback()} productId="p1" onJumpToStep={vi.fn()} onApplyTextFix={vi.fn()} />);
+    const go = screen.getByRole('button', { name: /Editarlo yo en «Producción»/ });
+    expect(go.className).toContain('min-h-11');
+    expect(go.className).not.toContain('underline');
+  });
+
+  it('sin propuesta de la IA sigue habiendo acceso directo al paso del campo', () => {
+    render(
+      <AiFeedbackNotice
+        feedback={{ kind: 'NEEDS_CORRECTION', problems: [{ field: 'productionInfo.story', message: 'Añade más detalle' }], attempt: 1, createdAt: '2026-12-02T10:00:00Z' }}
+        productId="p1"
+        onJumpToStep={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('ai-fix-apply')).toBeNull();
+    expect(screen.getByRole('button', { name: /Ir a «Producción»/ })).toBeInTheDocument();
+  });
+});
+
+describe('AiFeedbackNotice · foto validada por el equipo', () => {
+  it('avisa de que la foto es válida y ofrece volver a enviar (sin pedir otra foto)', async () => {
+    const onResubmit = vi.fn();
+    render(
+      <AiFeedbackNotice
+        feedback={{ kind: 'NEEDS_CORRECTION', problems: [], attempt: 2, createdAt: '2026-12-02T10:00:00Z', photoApproved: true }}
+        productId="p1"
+        onResubmit={onResubmit}
+      />,
+    );
+    expect(screen.getByTestId('ai-photo-approved')).toHaveTextContent(/Nuestro equipo ha revisado tu foto y es válida/);
+    expect(screen.getByRole('heading', { name: /listo para volver a enviarse/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('ai-photo-approved-resubmit'));
+    expect(onResubmit).toHaveBeenCalled();
   });
 });
