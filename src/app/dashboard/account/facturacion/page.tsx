@@ -20,7 +20,8 @@ import { CommissionInvoicesTable } from '../../facturas/components/CommissionInv
 import { CommissionInvoiceCard, CommissionInvoiceCardSkeleton } from '../../facturas/components/CommissionInvoiceCard';
 import { CommissionCreditNotesSection } from './CommissionCreditNotesSection';
 import { AiCreditPurchasesSection } from './AiCreditPurchasesSection';
-import { fetchSellerCommissionInvoices, type CommissionInvoiceItem } from '@/lib/api/orders';
+import { fetchSellerCommissionInvoices, fetchSellerPayouts, type CommissionInvoiceItem } from '@/lib/api/orders';
+import { commissionInvoiceNote, type PendingPayoutRef } from '@/lib/invoices/commission-invoice-note';
 
 export default function FacturacionPage() {
   const [invoices, setInvoices] = useState<CommissionInvoiceItem[]>([]);
@@ -29,6 +30,7 @@ export default function FacturacionPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [emptyNote, setEmptyNote] = useState<string | null>(null);
 
   const loadInvoices = async () => {
     setIsLoading(true);
@@ -53,6 +55,23 @@ export default function FacturacionPage() {
       setIsLoading(false);
     }
   };
+
+  // Sin facturas: explica por qué (cuándo se libera su primer pago y en qué factura entrará su comisión).
+  useEffect(() => {
+    if (isLoading || error || invoices.length > 0) return;
+    let cancelled = false;
+    fetchSellerPayouts({ page: 1, limit: 50 }).then((res) => {
+      if (cancelled || !res.data) return;
+      const pending: PendingPayoutRef[] = res.data.items.map((p) => ({
+        transferScheduledAt: p.transferScheduledAt,
+        frozen: !!p.payoutFreeze,
+      }));
+      setEmptyNote(commissionInvoiceNote(pending));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, error, invoices.length]);
 
   useEffect(() => {
     loadInvoices();
@@ -95,7 +114,7 @@ export default function FacturacionPage() {
               size="sm"
               icon={<Receipt className="w-6 h-6" />}
               title="Sin facturas de comisión"
-              description="La factura mensual de comisión de Origen aparecerá aquí en cuanto se emita (se genera automáticamente el día 2 de cada mes)."
+              description={emptyNote ?? 'La factura mensual de comisión de Origen aparecerá aquí en cuanto se emita (se genera automáticamente el día 2 de cada mes).'}
             />
           </Card>
         ) : (
