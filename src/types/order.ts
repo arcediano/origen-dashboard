@@ -141,6 +141,8 @@ export interface Order {
   smallBasketPenalty?: number;
   /** Cobro congelado (disputa, contracargo o devolución pendiente), con motivo y desde cuándo. */
   payoutFreeze?: PayoutFreeze;
+  /** Cuándo cobra el productor este pedido, ya redactado por el backend («Se pagará el 14 dic · 85,48 €»). */
+  payoutOutlook?: PayoutOutlook;
 
   status: OrderStatus;
   payment: OrderPayment;
@@ -200,4 +202,19 @@ export interface PayoutFreeze {
   reasonLabel: string | null;
   since: string | null;
   ref: string | null;
+}
+
+/** Estado del cobro de un pedido para el productor (calculado en el backend). */
+export interface PayoutOutlook {
+  state:
+    | 'not_applicable'
+    | 'waiting_delivery'
+    | 'scheduled'
+    | 'due'
+    | 'frozen'
+    | 'paid'
+    | 'reversed'
+    | 'refunded';
+  date: string | null;
+  label: string;
 }
