@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Check, ImagePlus, Send, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, ChevronDown, ImagePlus, Send, Sparkles } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import type { AiFeedback, PublicationRequirement } from '@/lib/api/products';
 import type { Product } from '@/types/product';
@@ -34,6 +34,9 @@ const FIELD_LABEL: Record<string, string> = {
   categoryId: 'Categoría',
   subcategoryId: 'Subcategoría',
   'productionInfo.story': 'Historia del producto',
+  'productionInfo.origin': 'Origen',
+  'productionInfo.productionMethod': 'Método de producción',
+  'productionInfo.farmName': 'Nombre de la finca',
   nutritionalInfo: 'Información nutricional',
   allergens: 'Alérgenos',
   'nutritionalInfo.allergens': 'Alérgenos',
@@ -296,8 +299,9 @@ function PhotoBlock({
 
       {!done && !unrelated && reason && (
         <details className="group text-sm text-foreground">
-          <summary className="cursor-pointer select-none font-medium text-feedback-info-text underline underline-offset-2">
+          <summary className="inline-flex min-h-11 cursor-pointer select-none list-none items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-medium text-origen-bosque hover:bg-surface-alt [&::-webkit-details-marker]:hidden">
             Ver por qué
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <p className="mt-1.5 text-text-subtle">{reason}</p>
         </details>
@@ -424,6 +428,105 @@ function PhotoBlock({
  * Recomendación de alérgenos: la IA NUNCA los modifica (es información delicada de seguridad
  * alimentaria), solo sugiere. El productor decide: añadirlos con un clic o revisarlos a mano.
  */
+/** Acción secundaria con aspecto de botón (no de enlace subrayado): alto táctil de 44 px y borde visible. */
+const OUTLINE_ACTION =
+  'inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 text-sm font-medium text-origen-bosque transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:w-auto';
+
+/**
+ * Un problema de la IA como tarjeta propia: de qué campo habla, qué pasa y qué hacer, con las acciones al pie.
+ * Si la IA propone el texto corregido (`suggestedFix`) se muestra «ahora → propuesto» y un botón «Aplicar este cambio».
+ */
+function ProblemRow({
+  message,
+  label,
+  fix,
+  currentValue,
+  onApplyFix,
+  stepLabel,
+  onGoToStep,
+  stepHref,
+}: {
+  message: string;
+  label: string | null;
+  fix?: { field: string; corrected: string };
+  currentValue?: string;
+  onApplyFix?: (field: string, corrected: string) => void | Promise<void>;
+  stepLabel?: string;
+  onGoToStep?: () => void;
+  stepHref?: string;
+}) {
+  const [state, setState] = useState<'idle' | 'applying' | 'applied' | 'error'>('idle');
+  const apply = async () => {
+    if (!fix || !onApplyFix) return;
+    setState('applying');
+    try {
+      await onApplyFix(fix.field, fix.corrected);
+      setState('applied');
+    } catch {
+      setState('error');
+    }
+  };
+  const goLabel = fix ? `Editarlo yo en «${stepLabel}»` : `Ir a «${stepLabel}»`;
+  return (
+    <li className="rounded-2xl border border-border bg-surface p-3.5" data-testid="ai-problem">
+      {label && <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle">{label}</p>}
+      <p className="mt-1 text-sm leading-relaxed text-foreground">{message}</p>
+      {fix && (
+        <div className="mt-3 space-y-1.5 rounded-xl border border-origen-pradera/40 bg-origen-pradera/10 p-3" data-testid="ai-fix-proposal">
+          <p className="text-xs font-semibold text-hoja-tinta">Cambio propuesto</p>
+          {currentValue ? (
+            <p className="flex items-start gap-1.5 text-sm text-text-subtle">
+              <span className="shrink-0 font-medium">Ahora:</span>
+              <span className="min-w-0 break-words">{currentValue}</span>
+            </p>
+          ) : null}
+          <p className="flex items-start gap-1.5 text-sm font-medium text-foreground">
+            <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+            <span className="min-w-0 break-words">{fix.corrected}</span>
+          </p>
+        </div>
+      )}
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        {fix && onApplyFix && state !== 'applied' && (
+          <Button
+            variant="primary"
+            size="md"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={() => void apply()}
+            loading={state === 'applying'}
+            loadingText="Aplicando..."
+            data-testid="ai-fix-apply"
+          >
+            Aplicar este cambio
+          </Button>
+        )}
+        {state === 'applied' && (
+          <p className="flex items-center gap-1.5 text-sm font-medium text-feedback-success-text" role="status" data-testid="ai-fix-applied">
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Cambio aplicado. Revísalo y vuelve a publicar.
+          </p>
+        )}
+        {state === 'error' && (
+          <p className="text-sm text-feedback-danger-text" role="alert">
+            No se ha podido aplicar el cambio. Inténtalo de nuevo o edítalo tú.
+          </p>
+        )}
+        {stepLabel &&
+          state !== 'applied' &&
+          (onGoToStep ? (
+            <button type="button" onClick={onGoToStep} className={OUTLINE_ACTION}>
+              {goLabel}
+            </button>
+          ) : (
+            <Link href={stepHref ?? '#'} className={OUTLINE_ACTION}>
+              {goLabel}
+            </Link>
+          ))}
+      </div>
+    </li>
+  );
+}
+
 function AllergenSuggestion({
   message,
   values,
@@ -434,11 +537,12 @@ function AllergenSuggestion({
   message: string;
   values: string[];
   currentAllergens: string[];
-  onApply?: (values: string[]) => void;
+  onApply?: (values: string[]) => void | Promise<void>;
   onReview?: () => void;
 }) {
   const missing = values.filter((v) => !currentAllergens.includes(v));
   const [applied, setApplied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const allDone = applied || missing.length === 0;
   return (
     <div
@@ -470,10 +574,16 @@ function AllergenSuggestion({
           onApply && (
             <Button
               variant="primary"
-              size="sm"
-              onClick={() => {
-                onApply(missing);
-                setApplied(true);
+              size="md"
+              className="min-h-11 w-full sm:w-auto"
+              onClick={async () => {
+                setFailed(false);
+                try {
+                  await onApply(missing);
+                  setApplied(true);
+                } catch {
+                  setFailed(true);
+                }
               }}
               data-testid="ai-allergen-apply"
             >
@@ -481,10 +591,15 @@ function AllergenSuggestion({
             </Button>
           )
         )}
+        {failed && (
+          <p className="text-sm text-feedback-danger-text" role="alert">
+            No se han podido añadir los alérgenos. Inténtalo de nuevo o revísalos tú.
+          </p>
+        )}
         {onReview && (
-          <Button variant="outline" size="sm" onClick={onReview}>
+          <button type="button" onClick={onReview} className={OUTLINE_ACTION}>
             Revisar yo mismo
-          </Button>
+          </button>
         )}
       </div>
     </div>
@@ -513,14 +628,14 @@ export function AiFeedbackNoticeSkeleton() {
     <section
       aria-busy="true"
       aria-label="Cargando las correcciones de tu producto"
-      className="mb-4 space-y-3 rounded-2xl border border-amber-200 bg-feedback-warning-subtle p-3 sm:p-4"
+      className="mb-4 space-y-3 rounded-2xl border border-l-4 border-border border-l-feedback-warning bg-surface-alt p-3 sm:p-4"
       data-testid="ai-feedback-skeleton"
     >
       <div className="flex items-start gap-2.5">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-feedback-warning-text" aria-hidden="true" />
         <div className="w-full space-y-2">
-          <div className="h-4 w-48 animate-pulse rounded bg-amber-200/70" />
-          <div className="h-3 w-full max-w-md animate-pulse rounded bg-amber-200/50" />
+          <div className="h-4 w-48 animate-pulse rounded bg-border" />
+          <div className="h-3 w-full max-w-md animate-pulse rounded bg-border/70" />
         </div>
       </div>
       <div className="h-40 animate-pulse rounded-2xl border border-border bg-surface" />
@@ -537,6 +652,8 @@ export function AiFeedbackNotice({
   onUploadPhoto,
   currentAllergens = [],
   onApplyAllergens,
+  onApplyTextFix,
+  currentTextValues = {},
   blockers = [],
   hasVariants = false,
   onProductUpdated,
@@ -556,8 +673,12 @@ export function AiFeedbackNotice({
   onUploadPhoto?: (file: File, previewUrl: string) => void | Promise<void>;
   /** Alérgenos que ya tiene la ficha (para no ofrecer los que ya están). */
   currentAllergens?: string[];
-  /** Solo en la edición: añade a la ficha los alérgenos recomendados (decisión del productor). */
-  onApplyAllergens?: (values: string[]) => void;
+  /** Añade a la ficha los alérgenos recomendados (decisión del productor): en la edición al formulario; en el detalle, guarda. */
+  onApplyAllergens?: (values: string[]) => void | Promise<void>;
+  /** Aplica el texto corregido que propone la IA para un campo (origen, método de producción…). Siempre lo decide el productor. */
+  onApplyTextFix?: (field: string, corrected: string) => void | Promise<void>;
+  /** Valor actual de esos campos, para mostrar «Ahora → propuesto». */
+  currentTextValues?: Record<string, string>;
   /** Requisitos de publicación pendientes (stock, precio…): se muestran agrupados con los problemas de la IA. */
   blockers?: PublicationRequirement[];
   hasVariants?: boolean;
@@ -584,26 +705,31 @@ export function AiFeedbackNotice({
 
   // Contenedor propio (no el Alert de la librería): el Alert tiñe de naranja TODO su contenido
   // y las tarjetas internas quedaban ilegibles. Aquí solo el borde y la cabecera llevan el tono.
-  const tone = reverted
-    ? 'border-red-200 bg-feedback-danger-subtle'
-    : 'border-amber-200 bg-feedback-warning-subtle';
+  // Tarjeta neutra con una barra de acento a la izquierda: el color solo marca la gravedad (aviso / revertido),
+  // no tiñe todo el bloque. Así los textos y botones conservan el contraste de siempre.
+  const accent = reverted ? 'border-l-feedback-danger' : 'border-l-feedback-warning';
   const toneText = reverted ? 'text-feedback-danger-text' : 'text-feedback-warning-text';
+  const toneChip = reverted ? 'bg-feedback-danger-subtle' : 'bg-feedback-warning-subtle';
 
   return (
     <section
       aria-labelledby="ai-feedback-title"
-      className={`mb-4 space-y-3 rounded-2xl border p-3 text-foreground sm:p-4 ${tone}`}
+      className={`mb-4 space-y-3 rounded-2xl border border-l-4 border-border bg-surface-alt p-3 text-foreground shadow-subtle sm:p-4 ${accent}`}
       data-testid="ai-feedback-notice"
     >
-      <div className="flex items-start gap-2.5">
-        <AlertTriangle className={`mt-0.5 h-5 w-5 shrink-0 ${toneText}`} aria-hidden="true" />
+      <div className="flex items-start gap-3">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toneChip}`}>
+          <AlertTriangle className={`h-5 w-5 ${toneText}`} aria-hidden="true" />
+        </span>
         <div className="min-w-0">
-          <h2 id="ai-feedback-title" className={`text-base font-semibold leading-snug ${toneText}`}>
+          <h2 id="ai-feedback-title" className="text-base font-semibold leading-snug text-origen-bosque">
             {reverted
               ? 'Un administrador ha revertido la publicación'
               : partial
                 ? 'Hemos publicado parte de tus cambios'
-                : 'Hay datos que debes corregir'}
+                : total === 0 && feedback.photoApproved
+                  ? 'Tu producto está listo para volver a enviarse'
+                  : 'Hay datos que debes corregir'}
           </h2>
           {partial && (
             <p className="mt-0.5 text-sm text-foreground" data-testid="ai-partial-note">
@@ -611,47 +737,36 @@ export function AiFeedbackNotice({
               {total === 1 ? 'queda 1 campo' : `quedan ${total} campos`} por rehacer:
             </p>
           )}
-          {!reverted && !partial && (
-            <p className="mt-0.5 text-sm text-foreground">
+          {!reverted && !partial && total === 0 && (
+            <p className="mt-0.5 text-sm text-foreground">Ya está todo revisado: solo queda volver a enviar el producto.</p>
+          )}
+          {!reverted && !partial && total > 0 && (
+            <p className="mt-0.5 text-sm text-text-subtle">
               {total === 1 ? 'Solo hay 1 cosa' : `Hay ${total} cosas`} que ajustar para publicarlo
-              {aiCanHelp ? ' y la IA te lo pone fácil: elige una opción de abajo.' : '.'}
+              {aiCanHelp || plain.some((p) => p.suggestedFix) ? ': aplica el cambio propuesto o edítalo tú.' : '.'}
             </p>
           )}
         </div>
       </div>
 
       {plain.length > 0 && (
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-foreground">
+        <ul className="space-y-2.5">
           {plain.map((p, i) => {
             const label = aiFieldLabel(p.field);
             const step = aiFieldStep(p.field);
             const stepLabel = step ? FORM_STEPS.find((s) => s.id === step)?.label : undefined;
             return (
-              <li key={i}>
-                {label && <span className="font-semibold">{label}: </span>}
-                {p.message}
-                {stepLabel && (
-                  <>
-                    {' '}
-                    {onJumpToStep ? (
-                      <button
-                        type="button"
-                        onClick={() => onJumpToStep(step!)}
-                        className="font-medium underline underline-offset-2"
-                      >
-                        Ir a «{stepLabel}»
-                      </button>
-                    ) : (
-                      <Link
-                        href={`${editHref}?step=${step}`}
-                        className="font-medium underline underline-offset-2"
-                      >
-                        Ir a «{stepLabel}»
-                      </Link>
-                    )}
-                  </>
-                )}
-              </li>
+              <ProblemRow
+                key={i}
+                message={p.message}
+                label={label}
+                fix={p.suggestedFix}
+                currentValue={p.suggestedFix ? currentTextValues[p.suggestedFix.field] : undefined}
+                onApplyFix={onApplyTextFix}
+                stepLabel={stepLabel}
+                onGoToStep={onJumpToStep && step ? () => onJumpToStep(step) : undefined}
+                stepHref={step ? `${editHref}?step=${step}` : undefined}
+              />
             );
           })}
         </ul>
@@ -676,6 +791,33 @@ export function AiFeedbackNotice({
           onApply={onApplyAllergens}
           onReview={onJumpToStep ? () => onJumpToStep('nutritional') : undefined}
         />
+      )}
+      {feedback.photoApproved && (
+        <div
+          className="space-y-2 rounded-2xl border border-feedback-success/40 bg-feedback-success-subtle p-3.5"
+          data-testid="ai-photo-approved"
+          role="status"
+        >
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-feedback-success-text">
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Nuestro equipo ha revisado tu foto y es válida
+          </p>
+          <p className="text-sm text-foreground">
+            La IA la había rechazado por error. No tienes que cambiarla: vuelve a enviar el producto y no se volverá a bloquear por esa foto.
+          </p>
+          {onResubmit && (
+            <Button
+              variant="primary"
+              size="md"
+              className="min-h-11 w-full sm:w-auto"
+              leftIcon={<Send className="h-3.5 w-3.5" />}
+              onClick={() => void onResubmit()}
+              data-testid="ai-photo-approved-resubmit"
+            >
+              Volver a enviar a revisión
+            </Button>
+          )}
+        </div>
       )}
       {photoProblem && onPhotoRegenerated && (
         <PhotoBlock
