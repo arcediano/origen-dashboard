@@ -2,7 +2,7 @@
 
 /**
  * @component DebtAlert
- * @description Aviso de saldo negativo de la página de Cobros: solo el importe. El desglose de cada deuda y cómo se
+ * @description Aviso de deuda de la página de Cobros: solo el importe y aclara que NO se resta de los cobros (se cobra del saldo de Stripe). El desglose de cada deuda y cómo se
  * cobra (directamente del saldo de su cuenta de Stripe) viven en `DebtsSection`, que ahora se ve siempre.
  */
 
@@ -31,8 +31,9 @@ export function DebtAlert({ debtAmountCents }: { debtAmountCents: number }) {
     <Alert variant="error" data-testid="debt-alert">
       <AlertDescription>
         <p>
-          Tienes un saldo negativo de <strong>{euros(debtAmountCents / 100)}</strong> pendiente con Origen. El detalle de
-          cada deuda, con su pedido y cómo se cobra, está justo debajo.
+          Tienes una deuda de <strong>{euros(debtAmountCents / 100)}</strong> con Origen.{' '}
+          <strong>No se resta de tus cobros:</strong> se cobra directamente de tu saldo de Stripe. El detalle de cada
+          deuda, con su pedido, está justo debajo.
         </p>
       </AlertDescription>
     </Alert>
