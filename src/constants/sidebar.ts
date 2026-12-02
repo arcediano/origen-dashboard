@@ -7,7 +7,10 @@ import {
   BarChart3,
   CalendarPlus,
   CreditCard,
+  FileText,
   LayoutDashboard,
+  Receipt,
+  Wallet,
   Layers,
   Megaphone,
   Package,
@@ -84,15 +87,15 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/profile/settings': 'Ajustes de perfil',
   '/dashboard/account': 'Cuenta',
   '/dashboard/account/security': 'Seguridad',
-  '/dashboard/account/payments': 'Cobros',
-  '/dashboard/account/payments/stripe': 'Cuenta de cobro',
-  '/dashboard/account/payments/history': 'Historial de cobros',
-  '/dashboard/account/facturacion': 'Facturación',
+  '/dashboard/account/cobro': 'Cuenta de cobro',
+  '/dashboard/finanzas': 'Cobros y pagos',
+  '/dashboard/finanzas/historial': 'Historial de cobros',
+  '/dashboard/finanzas/facturas-origen': 'Facturas de Origen',
   '/dashboard/notifications': 'Notificaciones',
   '/dashboard/configuracion': 'Configuraciones',
   '/dashboard/configuracion/notificaciones': 'Notificaciones',
   '/dashboard/configuracion/envios': 'Envios',
-  '/dashboard/configuracion/pagos': 'Cobros',
+  '/dashboard/configuracion/pagos': 'Cuenta de cobro',
   '/dashboard/configuracion/perfil': 'Ajustes de perfil',
   '/dashboard/business': 'Mi negocio',
 };
@@ -120,7 +123,11 @@ const SEGMENT_LABELS: Record<string, string> = {
   configuracion: 'Configuraciones',
   notificaciones: 'Notificaciones',
   envios: 'Envios',
-  pagos: 'Cobros',
+  pagos: 'Cuenta de cobro',
+  finanzas: 'Finanzas',
+  historial: 'Historial',
+  'facturas-origen': 'Facturas de Origen',
+  cobro: 'Cuenta de cobro',
 };
 
 const GENERAL_ITEMS: MenuItem[] = [
@@ -210,6 +217,32 @@ const ANALYTICS_ITEMS: MenuItem[] = [
   },
 ];
 
+// Finanzas: el dinero del negocio (qué cobro, qué me facturan, qué facturo). Fuera de «Cuenta», que queda para quién eres y
+// cómo accedes (seguridad, cuenta de cobro de Stripe, perfil comercial). Petición del humano, 2026-12-02.
+const FINANCE_ITEMS: MenuItem[] = [
+  {
+    id: 'cobros-y-pagos',
+    label: 'Cobros y pagos',
+    icon: Wallet,
+    href: '/dashboard/finanzas',
+    matchPaths: ['/dashboard/finanzas', '/dashboard/finanzas/historial*'],
+  },
+  {
+    id: 'facturas-venta',
+    label: 'Facturas de venta',
+    icon: FileText,
+    href: '/dashboard/facturas',
+    matchPaths: ['/dashboard/facturas*'],
+  },
+  {
+    id: 'facturas-origen',
+    label: 'Facturas de Origen',
+    icon: Receipt,
+    href: '/dashboard/finanzas/facturas-origen',
+    matchPaths: ['/dashboard/finanzas/facturas-origen*'],
+  },
+];
+
 // @deprecated Sección "Negocio" removida del sidebar (consolidada en header avatar menu "Mi cuenta").
 // Mantener como referencia para futuras features si es necesario reintroducir navegación de negocio.
 // const BUSINESS_ITEMS: MenuItem[] = [
@@ -239,6 +272,7 @@ const ANALYTICS_ITEMS: MenuItem[] = [
 export const DASHBOARD_NAV_SECTIONS: NavigationSection[] = [
   { id: 'general', label: 'General', items: GENERAL_ITEMS },
   { id: 'operacion', label: 'Operacion', items: OPERATIONS_ITEMS },
+  { id: 'finanzas', label: 'Finanzas', items: FINANCE_ITEMS },
   { id: 'rendimiento', label: 'Marketing', items: ANALYTICS_ITEMS },
 ];
 
@@ -329,7 +363,7 @@ export function isRootMobileTab(pathname: string): boolean {
 
 const CRUMB_LOGICAL_PARENT: Record<string, DashboardBreadcrumbItem> = {
   '/dashboard/account/security': { href: '/dashboard/account', label: 'Cuenta' },
-  '/dashboard/account/payments': { href: '/dashboard/account', label: 'Cuenta' },
+  '/dashboard/account/cobro': { href: '/dashboard/account', label: 'Cuenta' },
   '/dashboard/notifications': { href: '/dashboard/account', label: 'Cuenta' },
   '/dashboard/profile': { href: '/dashboard/account', label: 'Cuenta' },
 };
@@ -339,7 +373,7 @@ const CRUMB_HREF_OVERRIDE: Record<string, string> = {};
 export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumbItem[] {
   const segments = pathname.split('/').filter(Boolean);
   const breadcrumbs: DashboardBreadcrumbItem[] = [{ href: '/dashboard', label: 'Inicio' }];
-  const isPaymentsPath = pathname.startsWith('/dashboard/configuracion/pagos') || pathname.startsWith('/dashboard/account/payments');
+  const isPaymentsPath = pathname.startsWith('/dashboard/configuracion/pagos') || pathname.startsWith('/dashboard/account/cobro');
 
   let accumulated = '';
   for (let index = 1; index < segments.length; index += 1) {

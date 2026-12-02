@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { DebtAlert, debtCause } from '@/app/dashboard/account/payments/DebtAlert';
+import { DebtAlert, debtCause } from '@/app/dashboard/finanzas/DebtAlert';
 
 describe('DebtAlert', () => {
   it('muestra el saldo negativo y remite al detalle de debajo', () => {

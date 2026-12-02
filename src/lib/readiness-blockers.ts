@@ -116,7 +116,7 @@ export function buildVisibilityAlert(
       ? {}
       : {
           action: onlyPayment
-            ? { label: 'Revisar cobros', href: '/dashboard/account/payments' }
+            ? { label: 'Revisar cobros', href: '/dashboard/account/cobro' }
             : { label: 'Completar mi perfil', href: '/dashboard/profile/business' },
         }),
   };

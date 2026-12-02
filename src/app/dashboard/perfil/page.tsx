@@ -15,7 +15,7 @@ import { useLogout } from '@/hooks/useLogout';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { mapBlockerToText, splitStatusBlocker } from '@/lib/readiness-blockers';
 import { Avatar, AvatarFallback, Badge, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
-import { AlertTriangle, BarChart3, CalendarPlus, ChevronRight, Eye, EyeOff, HelpCircle, Layers, LogOut, Scale, Settings2, User, Zap } from 'lucide-react';
+import { AlertTriangle, BarChart3, CalendarPlus, ChevronRight, Eye, EyeOff, FileText, HelpCircle, Layers, LogOut, Receipt, Scale, Settings2, User, Wallet, Zap } from 'lucide-react';
 
 export default function PerfilPage() {
   const { user } = useAuth();
@@ -35,7 +35,7 @@ export default function PerfilPage() {
     {
       id: 'cuenta',
       label: 'Mi cuenta',
-      description: 'Seguridad, cobros y perfil comercial',
+      description: 'Seguridad, cuenta de cobro y perfil comercial',
       href: '/dashboard/account',
       icon: User,
     },
@@ -45,6 +45,28 @@ export default function PerfilPage() {
       description: 'Conversación con compradores y el equipo de Origen',
       href: '/dashboard/disputas',
       icon: Scale,
+    },
+    // Finanzas: en escritorio es una sección del menú lateral; en móvil se llega desde aquí, con las mismas entradas y el mismo orden.
+    {
+      id: 'cobros-y-pagos',
+      label: 'Cobros y pagos',
+      description: 'Próximos cobros, pagos pendientes e historial',
+      href: '/dashboard/finanzas',
+      icon: Wallet,
+    },
+    {
+      id: 'facturas-venta',
+      label: 'Facturas de venta',
+      description: 'Las facturas que tú emites a tus clientes',
+      href: '/dashboard/facturas',
+      icon: FileText,
+    },
+    {
+      id: 'facturas-origen',
+      label: 'Facturas de Origen',
+      description: 'Comisión mensual, publicidad y créditos de IA que Origen te factura',
+      href: '/dashboard/finanzas/facturas-origen',
+      icon: Receipt,
     },
     // Marketing (Descuentos y Publicidad): en escritorio viven en el menú lateral; en móvil la barra inferior no los incluye, así que se llega desde aquí, con las mismas entradas y el mismo orden que el menú lateral.
     {

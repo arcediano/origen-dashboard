@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { PayoutRulesCard } from '@/app/dashboard/account/payments/PayoutRulesCard';
+import { PayoutRulesCard } from '@/app/dashboard/finanzas/PayoutRulesCard';
 
 describe('PayoutRulesCard', () => {
   it('muestra los plazos vigentes de la política contados desde la entrega', () => {

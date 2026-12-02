@@ -45,10 +45,10 @@ const DEFAULT_ACTIONS: QuickAction[] = [
   },
   {
     id: 'payments',
-    title: 'Cobros',
-    description: 'Revisa Stripe, pagos y bloqueos',
+    title: 'Cobros y pagos',
+    description: 'Próximos cobros, pagos pendientes y facturas',
     icon: CreditCard,
-    href: '/dashboard/account/payments',
+    href: '/dashboard/finanzas',
     gradient: 'from-origen-pino to-origen-bosque',
   },
 ];
