@@ -76,7 +76,8 @@ function buildSections(company: CompanyInfo | null): LegalSection[] {
   {
     title: 'Envíos y logística',
     paragraphs: [
-      'Durante el alta eliges entre delegar el envío en la logística de Origen o gestionarlo por tu cuenta. Debes cumplir las condiciones de la modalidad elegida, empaquetar adecuadamente los productos, respetar la cadena de frío y las condiciones de conservación cuando proceda, y facilitar la información de seguimiento que la plataforma requiera.',
+      'Cada productor configura y gestiona su propia logística: tú decides cómo, cuándo y con qué transportista envías tus pedidos, y defines tus métodos de envío, tarifas, zonas de entrega y pedido mínimo. De momento Origen no presta servicio de recogida ni de transporte. Debes tener al menos un método de envío activo para que tu tienda y tus productos se muestren en la plataforma y puedan comprarse.',
+      'Debes empaquetar adecuadamente los productos, respetar la cadena de frío y las condiciones de conservación cuando proceda, entregar el pedido en los plazos que hayas indicado y facilitar la información de seguimiento que la plataforma requiera. Si en el futuro Origen ofrece un servicio logístico propio, su contratación será opcional y se regirá por unas condiciones específicas que se te comunicarán antes de poder elegirlo.',
     ],
   },
   {
