@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { PayoutScheduleNotice } from '@/app/dashboard/account/payments/PayoutScheduleNotice';
+import { PayoutScheduleNotice } from '@/app/dashboard/finanzas/PayoutScheduleNotice';
 
 describe('PayoutScheduleNotice', () => {
   it('dice claramente cuántos días después de la entrega se cobra, con el plazo de la política', () => {

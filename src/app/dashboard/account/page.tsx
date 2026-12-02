@@ -1,8 +1,8 @@
 ﻿'use client';
 
 import Link from 'next/link';
-import { ChevronRight, CreditCard, HelpCircle, KeyRound, MonitorCog, Receipt, Settings2, Store } from 'lucide-react';
-import { appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, Card, CardContent, CardHeader, CardTitle, CardIconHeader } from '@arcediano/ux-library';
+import { ArrowRight, ChevronRight, HelpCircle, KeyRound, Landmark, Settings2, Store, Wallet } from 'lucide-react';
+import { appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, Card, CardContent, CardHeader, CardTitle } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 
 export default function AccountPage() {
@@ -15,18 +15,11 @@ export default function AccountPage() {
       meta: 'Protección',
     },
     {
-      title: 'Cobros',
-      description: 'Revisa Stripe, verificacion y estado de tus cobros.',
-      href: '/dashboard/account/payments',
-      icon: CreditCard,
-      meta: 'Pagos',
-    },
-    {
-      title: 'Facturación',
-      description: 'Consulta y descarga tus facturas de comisión mensual.',
-      href: '/dashboard/account/facturacion',
-      icon: Receipt,
-      meta: 'Facturación',
+      title: 'Cuenta de cobro',
+      description: 'Conecta tu cuenta bancaria con Stripe y verifica tu identidad.',
+      href: '/dashboard/account/cobro',
+      icon: Landmark,
+      meta: 'Stripe',
     },
     {
       title: 'Perfil comercial',
@@ -41,20 +34,25 @@ export default function AccountPage() {
     <div className="w-full">
       <PageHeader
         title="Cuenta"
-        description="Gestiona en un único lugar tu seguridad, cobros y preferencias"
+        description="Tu acceso, tu cuenta de cobro y la identidad de tu tienda"
         badgeIcon={Settings2}
         badgeText="Cuenta"
         tooltip="Cuenta"
-        tooltipDetailed="Este espacio concentra tareas personales y de configuración, sin duplicar notificaciones."
+        tooltipDetailed="Ajustes de quién eres y cómo accedes: contraseña, cuenta de cobro de Stripe y perfil comercial. El dinero del negocio (cobros, pagos pendientes y facturas) está en Finanzas, en el menú lateral."
       />
 
       <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8 space-y-6`}>
         <Card variant="section" padding="md">
-          <CardIconHeader
-            icon={<MonitorCog className="h-5 w-5 text-hoja-tinta" />}
-            title="Una sola entrada para toda tu cuenta"
-            description="Aquí se concentran tareas personales y configuración. Notificaciones se gestionan desde la campana."
-          />
+          <Link href="/dashboard/finanzas" className="flex items-center gap-4" data-testid="account-finance-pointer">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pradera/10">
+              <Wallet className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-origen-bosque">¿Buscas tus cobros o tus facturas?</span>
+              <span className="block text-xs text-text-subtle">Ahora están en Finanzas: próximos cobros, pagos pendientes y facturas.</span>
+            </span>
+            <ArrowRight className="h-5 w-5 shrink-0 text-text-subtle" aria-hidden="true" />
+          </Link>
         </Card>
 
         <Card className="rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
@@ -91,7 +89,7 @@ export default function AccountPage() {
               <Link href="/ayuda" className="flex items-center justify-between rounded-xl border border-border-subtle p-4 transition-colors hover:bg-surface-alt">
                 <div>
                   <p className="text-sm font-medium text-origen-bosque">Centro de ayuda</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Resuelve dudas sobre pedidos, cobros y configuracion.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Resuelve dudas sobre pedidos, cobros y configuración.</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-text-subtle" />
               </Link>
