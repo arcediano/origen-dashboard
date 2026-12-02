@@ -47,11 +47,10 @@ describe('EnhancedStep3Shipping — cobertura', () => {
     expect(screen.getByRole('heading', { name: /tus métodos de envío/i })).toBeInTheDocument();
   });
 
-  it('NOT_COVERED: solo "Lo gestiono yo", con el CP y el motivo, y se fija la elección', () => {
+  it('sin logística de Origen: «Delegar» visible pero deshabilitado, solo "Lo gestiono yo" y se fija la elección', () => {
     render(<Harness coverage={notCovered} initial={{ deliveryChoice: 'delegated' }} />);
-    expect(screen.getByText(/aún no tiene cobertura en tu código postal \(99999\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/sin ruta para 99999/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /delegar en origen/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/de momento origen no ofrece logística propia/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /delegar en origen/i })).toBeDisabled();
     expect(screen.getByTestId('choice')).toHaveTextContent('own');
     expect(screen.getByRole('heading', { name: /tus métodos de envío/i })).toBeInTheDocument();
   });
