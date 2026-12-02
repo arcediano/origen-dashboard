@@ -12,6 +12,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLogout } from '@/hooks/useLogout';
 import type { ProducerReadinessReport } from '@/lib/api/onboarding';
 import { mapBlockerToText, splitStatusBlocker } from '@/lib/readiness-blockers';
+import { DASHBOARD_NAV_SECTIONS } from '@/constants/sidebar';
+
+// Sección «Finanzas» del menú lateral: el menú del avatar reutiliza la misma fuente (mismas entradas, mismo orden e iconos)
+// para que ambos menús no se desincronicen.
+const FINANCE_SECTION = DASHBOARD_NAV_SECTIONS.find((section) => section.id === 'finanzas');
 
 interface UserMenuProps {
   userName: string;
@@ -252,12 +257,35 @@ export function UserMenu({
                   </div>
                   <div className="flex-1">
                     <p className="text-sm font-medium text-origen-bosque">Mi cuenta</p>
-                    <p className="text-xs text-muted-foreground">Seguridad, cobros y perfil comercial</p>
+                    <p className="text-xs text-muted-foreground">Seguridad, cuenta de cobro y perfil comercial</p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-border group-hover:text-origen-pradera" />
                 </div>
               </Link>
             </div>
+
+            {/* ── Finanzas (solo productores): misma estructura que la sección Finanzas del menú lateral ── */}
+            {userType === 'producer' && FINANCE_SECTION && (
+              <div className="py-2 border-t border-border-subtle" role="group" aria-label={FINANCE_SECTION.label} data-testid="user-menu-finance">
+                <p className="px-5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                  {FINANCE_SECTION.label}
+                </p>
+                {FINANCE_SECTION.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link key={item.id} href={item.href as string} onClick={closeMenu} role="menuitem">
+                      <div className="flex items-center gap-3 px-4 py-2.5 hover:bg-origen-crema/50 transition-colors group">
+                        <div className="w-8 h-8 rounded-lg bg-surface flex items-center justify-center group-hover:bg-origen-pradera/10">
+                          <Icon className="w-4 h-4 text-text-subtle group-hover:text-origen-pradera" />
+                        </div>
+                        <p className="flex-1 text-sm font-medium text-origen-bosque">{item.label}</p>
+                        <ChevronRight className="w-4 h-4 text-border group-hover:text-origen-pradera" />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="py-2 border-t border-border-subtle">
               <Link href="/dashboard/configuracion" onClick={closeMenu} role="menuitem">

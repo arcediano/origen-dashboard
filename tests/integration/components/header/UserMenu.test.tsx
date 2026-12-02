@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { render } from '../../../helpers/render';
 import { UserMenu } from '@/app/dashboard/components/header/UserMenu';
+import { DASHBOARD_NAV_SECTIONS } from '@/constants/sidebar';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
@@ -131,5 +132,29 @@ describe('UserMenu', () => {
 
       expect(screen.getByText('Visible — productos publicados')).toBeDefined();
     });
+  });
+
+  it('el productor ve en el menú del avatar la sección Finanzas con las mismas entradas y orden que el menú lateral', () => {
+    render(<UserMenu userName="Ana" userEmail="ana@origen.es" userInitials="AP" userType="producer" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menú de usuario' }));
+
+    const group = screen.getByTestId('user-menu-finance');
+    expect(group.textContent).toMatch(/^Finanzas/);
+    const links = Array.from(group.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href')]);
+    const sidebar = DASHBOARD_NAV_SECTIONS.find((s) => s.id === 'finanzas')!.items.map((i) => [i.label, i.href]);
+    expect(links).toEqual(sidebar);
+    expect(links).toEqual([
+      ['Cobros y pagos', '/dashboard/finanzas'],
+      ['Facturas de venta', '/dashboard/facturas'],
+      ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
+    ]);
+    // «Mi cuenta» ya no promete «cobros»: la cuenta de cobro es solo la configuración de Stripe
+    expect(screen.getByText('Seguridad, cuenta de cobro y perfil comercial')).toBeDefined();
+  });
+
+  it('un comprador no ve la sección Finanzas', () => {
+    render(<UserMenu userName="Ana" userEmail="ana@origen.es" userInitials="AP" userType="customer" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menú de usuario' }));
+    expect(screen.queryByTestId('user-menu-finance')).toBeNull();
   });
 });
