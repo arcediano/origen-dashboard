@@ -11,7 +11,7 @@
  */
 
 import { gatewayClient, GatewayError } from './client';
-import type { Order, OrderStatus, OrderStats, OrdersResponse, OrderFilters, PayoutFreeze } from '@/types/order';
+import type { Order, OrderStatus, OrderStats, OrdersResponse, OrderFilters, PayoutFreeze, PayoutOutlook } from '@/types/order';
 import type { ApiResponse } from './products';
 
 // ─── Tipos internos (forma real del backend) ─────────────────────────────────
@@ -73,6 +73,7 @@ interface BackendOrder {
   /** Penalización por pedido pequeño retenida en este pedido (€); 0 si la cesta alcanzó el mínimo. */
   smallBasketPenalty?: number;
   payoutFreeze?: PayoutFreeze;
+  payoutOutlook?: PayoutOutlook;
   estimatedDelivery?: string;
   createdAt: string;
   updatedAt: string;
@@ -236,6 +237,7 @@ function mapBackendOrder(o: BackendOrder): Order {
     sellerNetAmount: o.sellerNetAmount,
     smallBasketPenalty: o.smallBasketPenalty,
     payoutFreeze: o.payoutFreeze,
+    payoutOutlook: o.payoutOutlook,
     couponCode: o.couponCode,
 
     status,

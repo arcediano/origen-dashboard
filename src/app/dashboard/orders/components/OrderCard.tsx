@@ -26,6 +26,7 @@ import {
   RotateCcw,
   AlertTriangle,
   Snowflake,
+  CalendarClock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge, SwipeableRow } from '@arcediano/ux-library';
@@ -217,6 +218,14 @@ export function OrderCard({ order, onPress, onMarkShipped, className }: OrderCar
             <span className="text-border-subtle" aria-hidden>·</span>
             <span className="text-[11px] text-text-subtle">{shortDate}</span>
           </div>
+          {/* Cuándo cobras este pedido (solo cuando hay algo útil que decir). */}
+          {order.payoutOutlook &&
+            ['scheduled', 'due', 'paid'].includes(order.payoutOutlook.state) && (
+              <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-hoja-tinta truncate">
+                <CalendarClock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{order.payoutOutlook.label}</span>
+              </p>
+            )}
         </div>
 
         {/* Importe + badge de pago */}
