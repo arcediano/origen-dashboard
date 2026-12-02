@@ -412,7 +412,7 @@ export default function EnviosPage() {
                   <p className="text-xs text-muted-foreground mt-1.5">
                     {pickupRouteAvailable
                       ? `Origen recoge tus pedidos (${pickupRouteName ?? 'ruta disponible'}) y gestiona la entrega.`
-                      : 'No disponible: tu código postal no está cubierto por ninguna ruta de recogida de Origen.'}
+                      : 'Próximamente: de momento Origen no ofrece logística propia. Cada productor gestiona su envío; sin un envío configurado, tus productos no se muestran en la tienda.'}
                   </p>
                 </button>
 
@@ -471,7 +471,7 @@ export default function EnviosPage() {
                   <div className="flex gap-3">
                     <Button
                       onClick={() => handlePickupChoice('delegated')}
-                      disabled={respondingPickupChoice}
+                      disabled
                       className="flex-1"
                     >
                       {respondingPickupChoice ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Check className="h-4 w-4 mr-2" />}
