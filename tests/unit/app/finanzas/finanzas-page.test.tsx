@@ -9,7 +9,12 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(search.value),
 }));
 vi.mock('next/link', () => ({ default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
-vi.mock('@/lib/api/onboarding', () => ({ loadProducerProfile: async () => ({ data: { payment: { stripeConnected: true, stripeAccountId: 'acct_1', hasDebt: false } } }) }));
+const profile = vi.hoisted(() => ({ payment: { stripeConnected: true, stripeAccountId: 'acct_1', hasDebt: false } as Record<string, unknown> }));
+const readinessState = vi.hoisted(() => ({ requirementsDue: [] as string[] }));
+vi.mock('@/lib/api/onboarding', () => ({ loadProducerProfile: async () => ({ data: { payment: profile.payment } }) }));
+vi.mock('@/contexts/ReadinessContext', () => ({
+  useReadiness: () => ({ readiness: { payment: { status: 'ACTION_REQUIRED', requirementsDue: readinessState.requirementsDue, deadline: null } }, isLoading: false, refetch: vi.fn() }),
+}));
 vi.mock('@/lib/api/orders', async (orig) => ({
   ...(await orig<typeof import('@/lib/api/orders')>()),
   fetchSellerPayouts: async () => ({
@@ -28,6 +33,8 @@ describe('Finanzas › Cobros y pagos', () => {
   beforeEach(() => {
     search.value = '';
     pushMock.mockClear();
+    profile.payment = { stripeConnected: true, stripeAccountId: 'acct_1', hasDebt: false };
+    readinessState.requirementsDue = [];
   });
 
   it('vista por defecto: dos cifras, un aviso de una línea y los próximos cobros; sin lista de enlaces', async () => {
@@ -59,5 +66,27 @@ describe('Finanzas › Cobros y pagos', () => {
     render(<PaymentsPage />);
     await screen.findByText('Pendiente de cobrar');
     expect(screen.getByRole('link', { name: /Cuenta de cobro/ })).toHaveAttribute('href', '/dashboard/account/cobro');
+  });
+
+  it('incluye un glosario plegable con los términos de dinero', async () => {
+    render(<PaymentsPage />);
+    await screen.findByText('Pendiente de cobrar');
+    expect(screen.getByTestId('payout-glossary')).toBeInTheDocument();
+  });
+
+  it('alta de Stripe a medias: dice exactamente qué falta, en lenguaje llano', async () => {
+    profile.payment = { stripeConnected: false, stripeAccountId: 'acct_1' };
+    readinessState.requirementsDue = ['external_account', 'individual.verification.document'];
+    render(<PaymentsPage />);
+    const box = await screen.findByTestId('stripe-missing-requirements');
+    expect(box.textContent).toMatch(/cuenta bancaria \(IBAN\)/);
+    expect(box.textContent).toMatch(/documento de identidad/);
+  });
+
+  it('alta enviada y a la espera de Stripe: tranquiliza, no pide nada', async () => {
+    profile.payment = { stripeConnected: false, stripeAccountId: 'acct_1' };
+    render(<PaymentsPage />);
+    expect((await screen.findByTestId('stripe-verifying')).textContent).toMatch(/Stripe los está verificando/);
+    expect(screen.queryByTestId('stripe-missing-requirements')).toBeNull();
   });
 });

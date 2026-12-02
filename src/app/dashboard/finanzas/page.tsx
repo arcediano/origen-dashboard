@@ -36,6 +36,9 @@ import { DebtsSection } from './DebtsSection';
 import { DebtAlert } from './DebtAlert';
 import { PayoutCard } from './PayoutCard';
 import { PayoutRulesCard } from './PayoutRulesCard';
+import { PayoutGlossary } from './PayoutGlossary';
+import { useReadiness } from '@/contexts/ReadinessContext';
+import { describeStripeRequirements } from '@/lib/stripe/requirement-labels';
 import { PayoutScheduleNotice } from './PayoutScheduleNotice';
 import { PayoutHistorySection } from './PayoutHistorySection';
 
@@ -65,6 +68,7 @@ function PaymentsContent() {
   const vista: 'proximos' | 'historial' = searchParams.get('vista') === 'historial' ? 'historial' : 'proximos';
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const { readiness } = useReadiness();
   const [stage, setStage] = useState<AccountStage>('empty');
   const [debtCents, setDebtCents] = useState(0);
   const [payouts, setPayouts] = useState<SellerPayoutItem[]>([]);
@@ -161,6 +165,25 @@ function PaymentsContent() {
                   <p className="mt-1 text-sm text-text-subtle">
                     Sin una cuenta de Stripe activa no podemos transferirte tus ventas.
                   </p>
+                  {stage === 'pending' && (() => {
+                    const missing = describeStripeRequirements(readiness?.payment.requirementsDue ?? []);
+                    if (missing.length > 0) {
+                      return (
+                        <div className="mt-3" data-testid="stripe-missing-requirements">
+                          <p className="text-sm font-semibold text-origen-bosque">Lo que falta:</p>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-text-subtle">
+                            {missing.map((m) => <li key={m}>{m}</li>)}
+                          </ul>
+                        </div>
+                      );
+                    }
+                    return (
+                      <p className="mt-3 text-sm text-text-subtle" data-testid="stripe-verifying">
+                        Si ya has enviado tus datos, Stripe los está verificando (puede tardar unas horas). No tienes que
+                        hacer nada: te avisaremos cuando tu cuenta esté activa.
+                      </p>
+                    );
+                  })()}
                 </div>
               </div>
               <Button className="min-h-11 w-full sm:w-auto" onClick={() => router.push('/dashboard/account/cobro')}>
@@ -275,6 +298,7 @@ function PaymentsContent() {
 
               {/* Consulta puntual: cómo y cuándo se cobra cada venta (plegada) */}
               <PayoutRulesCard policy={payoutPolicy} />
+              <PayoutGlossary />
 
               </>
               )}
