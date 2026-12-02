@@ -12,7 +12,7 @@ import { DASHBOARD_NAV_SECTIONS, MOBILE_ROOT_TABS } from '@/constants/sidebar';
 describe('Cuenta (pestaña móvil)', () => {
   it('da acceso a Marketing (descuentos y publicidad), que la barra inferior no incluye, con las mismas entradas que el menú lateral', () => {
     render(<PerfilPage />);
-    expect(screen.getByRole('link', { name: /Campañas de publicidad/ })).toHaveAttribute('href', '/dashboard/account/publicidad');
+    expect(screen.getByRole('link', { name: /Campañas y rendimiento/ })).toHaveAttribute('href', '/dashboard/account/publicidad');
     expect(screen.getByRole('link', { name: /Reservar publicidad/ })).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
     expect(screen.getByRole('link', { name: /Oferta flash/ })).toHaveAttribute('href', '/dashboard/ofertas-flash');
     expect(screen.getByRole('link', { name: /Ofertas por cantidad/ })).toHaveAttribute('href', '/dashboard/ofertas-por-cantidad');
@@ -31,5 +31,37 @@ describe('Cuenta (pestaña móvil)', () => {
     const sidebarLinks = DASHBOARD_NAV_SECTIONS.flatMap((s) => s.items).flatMap((i) => (i.submenu ? i.submenu.map((x) => x.href) : [i.href])).filter(Boolean) as string[];
     const missing = sidebarLinks.filter((href) => !tabs.has(href) && !document.querySelector(`a[href="${href}"]`));
     expect(missing).toEqual([]);
+  });
+
+  it('agrupa el menú por las mismas secciones que el menú lateral: Cuenta, Operación, Finanzas y Marketing', () => {
+    render(<PerfilPage />);
+    const titles = Array.from(document.querySelectorAll('section[data-testid^="perfil-section-"] > h2')).map((h) => h.textContent);
+    expect(titles).toEqual(['Cuenta', 'Operación', 'Finanzas', 'Marketing']);
+  });
+
+  it('Finanzas y Marketing llevan sus subsecciones, con los nombres y el orden del menú lateral', () => {
+    render(<PerfilPage />);
+    const links = (section: string) =>
+      Array.from(document.querySelectorAll(`[data-testid="perfil-section-${section}"] a`)).map((a) => [a.querySelector('p')?.textContent, a.getAttribute('href')]);
+    expect(links('finanzas')).toEqual([
+      ['Cobros y pagos', '/dashboard/finanzas'],
+      ['Facturas de venta', '/dashboard/facturas'],
+      ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
+    ]);
+    expect(links('rendimiento')).toEqual([
+      ['Oferta flash', '/dashboard/ofertas-flash'],
+      ['Ofertas por cantidad', '/dashboard/ofertas-por-cantidad'],
+      ['Campañas y rendimiento', '/dashboard/account/publicidad'],
+      ['Reservar publicidad', '/dashboard/account/publicidad/reservar'],
+    ]);
+    // Marketing se divide en sus dos submenús, como en el menú lateral
+    const sub = Array.from(document.querySelectorAll('[data-testid="perfil-section-rendimiento"] p.bg-origen-crema\\/40')).map((p) => p.textContent);
+    expect(sub).toEqual(['Descuentos', 'Publicidad']);
+  });
+
+  it('Disputas sigue en Operación y las páginas de la barra inferior no se repiten', () => {
+    render(<PerfilPage />);
+    const operacion = Array.from(document.querySelectorAll('[data-testid="perfil-section-operacion"] a')).map((a) => a.getAttribute('href'));
+    expect(operacion).toEqual(['/dashboard/disputas']);
   });
 });
