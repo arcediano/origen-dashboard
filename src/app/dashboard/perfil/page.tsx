@@ -15,7 +15,94 @@ import { useLogout } from '@/hooks/useLogout';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { mapBlockerToText, splitStatusBlocker } from '@/lib/readiness-blockers';
 import { Avatar, AvatarFallback, Badge, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
-import { AlertTriangle, BarChart3, CalendarPlus, ChevronRight, Eye, EyeOff, FileText, HelpCircle, Layers, LogOut, Receipt, Scale, Settings2, User, Wallet, Zap } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Eye, EyeOff, HelpCircle, LogOut, Settings2, User } from 'lucide-react';
+import { DASHBOARD_NAV_SECTIONS, MOBILE_ROOT_TABS, type MenuItem, type SubmenuItem } from '@/constants/sidebar';
+
+
+// ─── Estructura del menú de la pestaña Cuenta (móvil) ──────────────────────────
+// En móvil la barra inferior solo lleva Pedidos, Productos, Inicio, Reseñas y Cuenta; el resto del menú lateral cuelga de
+// aquí, con las MISMAS secciones, subsecciones, nombres, iconos y orden que en escritorio (se derivan de DASHBOARD_NAV_SECTIONS,
+// así no pueden desajustarse). Solo las descripciones son propias de esta pantalla.
+
+interface PerfilEntry {
+  id: string;
+  label: string;
+  description?: string;
+  href: string;
+  icon: React.ElementType;
+}
+
+interface PerfilGroup {
+  /** Subsección (p. ej. «Descuentos» o «Publicidad» dentro de Marketing). */
+  title?: string;
+  entries: PerfilEntry[];
+}
+
+interface PerfilSection {
+  id: string;
+  label: string;
+  groups: PerfilGroup[];
+}
+
+const DESCRIPTIONS: Record<string, string> = {
+  disputas: 'Conversación con compradores y el equipo de Origen',
+  'cobros-y-pagos': 'Próximos cobros, pagos pendientes e historial',
+  'facturas-venta': 'Las facturas que tú emites a tus clientes',
+  'facturas-origen': 'Comisión mensual, publicidad y créditos de IA que Origen te factura',
+  'oferta-flash': 'Descuentos por tiempo limitado en tus productos',
+  'ofertas-cantidad': 'Descuentos al comprar varias unidades',
+  'publicidad-campanas': 'Tus campañas, su rendimiento y las facturas de publicidad',
+  'publicidad-reservar': 'Reserva un punto de publicidad para tus productos',
+};
+
+const rootTabHrefs = new Set(MOBILE_ROOT_TABS.map((tab) => tab.href));
+
+const toEntry = (item: MenuItem | SubmenuItem): PerfilEntry | null =>
+  item.href && 'icon' in item && item.icon
+    ? { id: item.id, label: item.label, description: DESCRIPTIONS[item.id], href: item.href, icon: item.icon }
+    : null;
+
+/** Entradas de una sección del menú lateral que no están ya en la barra inferior, agrupadas por submenú. */
+function groupsFor(sectionId: string): PerfilGroup[] {
+  const section = DASHBOARD_NAV_SECTIONS.find((s) => s.id === sectionId);
+  if (!section) return [];
+  const groups: PerfilGroup[] = [];
+  const plain: PerfilEntry[] = [];
+  for (const item of section.items) {
+    if (item.submenu) {
+      const entries = item.submenu.map(toEntry).filter((e): e is PerfilEntry => !!e);
+      if (entries.length > 0) groups.push({ title: item.label, entries });
+    } else if (item.href && !rootTabHrefs.has(item.href)) {
+      const entry = toEntry(item);
+      if (entry) plain.push(entry);
+    }
+  }
+  return plain.length > 0 ? [{ entries: plain }, ...groups] : groups;
+}
+
+const PERFIL_SECTIONS: PerfilSection[] = [
+  {
+    id: 'cuenta',
+    label: 'Cuenta',
+    groups: [
+      {
+        entries: [
+          { id: 'cuenta', label: 'Mi cuenta', description: 'Seguridad, cuenta de cobro y perfil comercial', href: '/dashboard/account', icon: User },
+          { id: 'configuraciones', label: 'Configuraciones', description: 'Preferencias de notificaciones por email y push', href: '/dashboard/configuracion', icon: Settings2 },
+          { id: 'ayuda', label: 'Centro de ayuda', description: 'Resuelve tus dudas y contacta soporte', href: '/ayuda', icon: HelpCircle },
+        ],
+      },
+    ],
+  },
+  // Secciones del menú lateral que la barra inferior no cubre: Operación (Disputas), Finanzas y Marketing.
+  ...(['operacion', 'finanzas', 'rendimiento'] as const)
+    .map((id) => ({
+      id,
+      label: DASHBOARD_NAV_SECTIONS.find((s) => s.id === id)?.label ?? id,
+      groups: groupsFor(id),
+    }))
+    .filter((section) => section.groups.length > 0),
+];
 
 export default function PerfilPage() {
   const { user } = useAuth();
@@ -31,87 +118,7 @@ export default function PerfilPage() {
     return `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'OR';
   }, [user?.firstName, user?.lastName]);
 
-  const menuItems = [
-    {
-      id: 'cuenta',
-      label: 'Mi cuenta',
-      description: 'Seguridad, cuenta de cobro y perfil comercial',
-      href: '/dashboard/account',
-      icon: User,
-    },
-    {
-      id: 'disputas',
-      label: 'Disputas',
-      description: 'Conversación con compradores y el equipo de Origen',
-      href: '/dashboard/disputas',
-      icon: Scale,
-    },
-    // Finanzas: en escritorio es una sección del menú lateral; en móvil se llega desde aquí, con las mismas entradas y el mismo orden.
-    {
-      id: 'cobros-y-pagos',
-      label: 'Cobros y pagos',
-      description: 'Próximos cobros, pagos pendientes e historial',
-      href: '/dashboard/finanzas',
-      icon: Wallet,
-    },
-    {
-      id: 'facturas-venta',
-      label: 'Facturas de venta',
-      description: 'Las facturas que tú emites a tus clientes',
-      href: '/dashboard/facturas',
-      icon: FileText,
-    },
-    {
-      id: 'facturas-origen',
-      label: 'Facturas de Origen',
-      description: 'Comisión mensual, publicidad y créditos de IA que Origen te factura',
-      href: '/dashboard/finanzas/facturas-origen',
-      icon: Receipt,
-    },
-    // Marketing (Descuentos y Publicidad): en escritorio viven en el menú lateral; en móvil la barra inferior no los incluye, así que se llega desde aquí, con las mismas entradas y el mismo orden que el menú lateral.
-    {
-      id: 'oferta-flash',
-      label: 'Oferta flash',
-      description: 'Descuentos por tiempo limitado en tus productos',
-      href: '/dashboard/ofertas-flash',
-      icon: Zap,
-    },
-    {
-      id: 'ofertas-cantidad',
-      label: 'Ofertas por cantidad',
-      description: 'Descuentos al comprar varias unidades',
-      href: '/dashboard/ofertas-por-cantidad',
-      icon: Layers,
-    },
-    {
-      id: 'publicidad-campanas',
-      label: 'Campañas de publicidad',
-      description: 'Tus campañas, su rendimiento y las facturas de publicidad',
-      href: '/dashboard/account/publicidad',
-      icon: BarChart3,
-    },
-    {
-      id: 'publicidad-reservar',
-      label: 'Reservar publicidad',
-      description: 'Reserva un punto de publicidad para tus productos',
-      href: '/dashboard/account/publicidad/reservar',
-      icon: CalendarPlus,
-    },
-    {
-      id: 'configuraciones',
-      label: 'Configuraciones',
-      description: 'Preferencias de notificaciones por email y push',
-      href: '/dashboard/configuracion',
-      icon: Settings2,
-    },
-    {
-      id: 'ayuda',
-      label: 'Centro de ayuda',
-      description: 'Resuelve tus dudas y contacta soporte',
-      href: '/ayuda',
-      icon: HelpCircle,
-    },
-  ] as const;
+  const sections = PERFIL_SECTIONS;
 
   return (
     <div className={`w-full ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)}`}>
@@ -198,31 +205,49 @@ export default function PerfilPage() {
           </div>
         )}
 
-        {/* ── Navigation options ── */}
-        <div className="rounded-2xl border border-border-subtle bg-surface-alt overflow-hidden shadow-sm">
-          {menuItems.map((item, index) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                className={cn(
-                  'flex items-center gap-3 px-4 py-4 hover:bg-origen-crema/50 active:bg-origen-crema/70 transition-colors group',
-                  index > 0 && 'border-t border-border-subtle',
-                )}
-              >
-                <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center group-hover:bg-origen-pradera/10 transition-colors shrink-0">
-                  <Icon className="w-5 h-5 text-text-subtle group-hover:text-origen-pradera transition-colors" />
+        {/* ── Navegación por secciones (las mismas que el menú lateral) ── */}
+        {sections.map((section) => (
+          <section key={section.id} aria-labelledby={`perfil-${section.id}`} data-testid={`perfil-section-${section.id}`}>
+            <h2
+              id={`perfil-${section.id}`}
+              className="px-1 pb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted"
+            >
+              {section.label}
+            </h2>
+            <div className="rounded-2xl border border-border-subtle bg-surface-alt overflow-hidden shadow-sm">
+              {section.groups.map((group, groupIndex) => (
+                <div key={group.title ?? groupIndex} className={cn(groupIndex > 0 && 'border-t border-border-subtle')}>
+                  {group.title && (
+                    <p className="bg-origen-crema/40 px-4 py-2 text-xs font-semibold text-text-subtle">{group.title}</p>
+                  )}
+                  {group.entries.map((item, index) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        className={cn(
+                          'flex items-center gap-3 px-4 py-4 hover:bg-origen-crema/50 active:bg-origen-crema/70 transition-colors group',
+                          (index > 0 || group.title) && 'border-t border-border-subtle',
+                          group.title && index === 0 && 'border-t-0',
+                        )}
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center group-hover:bg-origen-pradera/10 transition-colors shrink-0">
+                          <Icon className="w-5 h-5 text-text-subtle group-hover:text-origen-pradera transition-colors" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-origen-bosque">{item.label}</p>
+                          {item.description && <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>}
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-border group-hover:text-origen-pradera transition-colors shrink-0" />
+                      </Link>
+                    );
+                  })}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-origen-bosque">{item.label}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-border group-hover:text-origen-pradera transition-colors shrink-0" />
-              </Link>
-            );
-          })}
-        </div>
+              ))}
+            </div>
+          </section>
+        ))}
 
         {/* ── Logout ── */}
         <div className="rounded-2xl border border-border-subtle bg-surface-alt overflow-hidden shadow-sm">
