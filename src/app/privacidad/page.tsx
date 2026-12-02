@@ -65,7 +65,7 @@ function buildSections(company: CompanyInfo | null): LegalSection[] {
     items: [
       'Stripe, para la verificación de identidad, los cobros y las liquidaciones.',
       'Proveedores tecnológicos que actúan como encargados del tratamiento bajo contrato: alojamiento y base de datos (Render, Vercel), almacenamiento de archivos (Amazon Web Services), envío de correo electrónico (Brevo) y el proveedor de IA mencionado.',
-      'Transportistas y operadores logísticos, cuando delegas el envío en Origen, y los compradores, que reciben los datos de la tienda necesarios para su pedido y su factura.',
+      'Los compradores, que reciben los datos de la tienda necesarios para su pedido y su factura. Los transportistas que elijas tú para enviar tus pedidos tratan los datos de entrega bajo su propia responsabilidad.',
       'Administraciones públicas, jueces y tribunales, cuando exista obligación legal.',
     ],
   },
