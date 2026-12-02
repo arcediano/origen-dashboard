@@ -7,9 +7,8 @@ describe('PayoutScheduleNotice', () => {
     render(<PayoutScheduleNotice days={10} />);
     const t = screen.getByTestId('payout-schedule-notice').textContent;
     expect(t).toMatch(/Cobras 10 días naturales después de la entrega del pedido/);
-    expect(t).toMatch(/cuando han pasado 10 días naturales desde que el pedido figura como entregado/);
-    expect(t).toMatch(/fines de semana y los festivos cuentan/);
-    expect(t).toMatch(/su propio calendario de pagos, que sí puede añadir uno o varios días hábiles/);
+    expect(t).toMatch(/fines de semana incluidos/);
+    expect(t).toMatch(/Cómo y cuándo cobras cada venta/);
   });
 
   it('refleja otro plazo si el administrador lo cambia', () => {

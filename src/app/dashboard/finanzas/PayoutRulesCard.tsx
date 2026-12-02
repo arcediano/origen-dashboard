@@ -80,6 +80,14 @@ export function PayoutRulesCard({ policy, defaultExpanded = false }: PayoutRules
             se devuelve el dinero al comprador antes de pagarte, el pago no llega a ejecutarse.
           </AlertDescription>
         </Alert>
+
+        <Alert variant="info">
+          <AlertDescription>
+            <strong>Del Stripe a tu banco:</strong> Origen transfiere el importe a tu cuenta de Stripe el día {payoutRetentionDays}.
+            Después, Stripe lo ingresa en tu banco según su propio calendario de pagos, que sí puede añadir uno o varios días
+            hábiles.
+          </AlertDescription>
+        </Alert>
       </div>
     </AccordionCard>
   );
