@@ -56,7 +56,7 @@ describe('buildVisibilityAlert', () => {
       blockers: ['STRIPE_NOT_CONNECTED'],
       payment: { status: 'PENDING_VERIFICATION' },
     });
-    expect(alert!.action).toEqual({ label: 'Revisar cobros', href: '/dashboard/account/payments' });
+    expect(alert!.action).toEqual({ label: 'Revisar cobros', href: '/dashboard/account/cobro' });
     expect(alert!.description).toContain('Stripe está validando tu cuenta de cobro');
   });
 

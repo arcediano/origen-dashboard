@@ -5,7 +5,7 @@
  * @description Página de listado de facturas de venta del productor
  *
  * Solo facturas de venta (las que genera cada compra de un cliente) — las
- * facturas de comisión mensual de Origen viven en /dashboard/account/facturacion
+ * facturas que Origen emite al productor (comisión, publicidad, créditos de IA) viven en /dashboard/finanzas/facturas-origen
  * (decisión del humano, 2026-09-09: separar los dos accesos que antes
  * convivían aquí como pestañas "Ventas"/"Comisión").
  *
@@ -199,9 +199,9 @@ export default function FacturasPage() {
           title="Facturas de venta"
           description={`${totalInvoices} facturas en total`}
           badgeIcon={FileText}
-          badgeText="Facturación"
+          badgeText="Finanzas"
           tooltip="Facturas de venta"
-          tooltipDetailed="La factura de cada pedido de un solo vendedor (los pedidos con productos de varios productores no generan factura individual). La factura mensual de comisión de Origen está en Cuenta → Facturación."
+          tooltipDetailed="La factura de cada pedido de un solo vendedor (los pedidos con productos de varios productores no generan factura individual). Las facturas que Origen te emite a ti (comisión, publicidad y créditos de IA) están en Finanzas → Facturas de Origen."
         />
 
         {/* Contenido principal */}

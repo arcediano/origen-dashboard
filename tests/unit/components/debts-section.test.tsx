@@ -5,7 +5,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const fetchSellerDebts = vi.fn();
 vi.mock('@/lib/api/orders', () => ({ fetchSellerDebts: () => fetchSellerDebts() }));
 
-import { DebtsSection } from '@/app/dashboard/account/payments/DebtsSection';
+import { DebtsSection } from '@/app/dashboard/finanzas/DebtsSection';
 
 const base = {
   orderId: 'o1',
