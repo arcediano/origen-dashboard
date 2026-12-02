@@ -3,11 +3,19 @@ import { render, screen } from '@testing-library/react';
 import { DebtAlert, debtCause } from '@/app/dashboard/finanzas/DebtAlert';
 
 describe('DebtAlert', () => {
-  it('muestra el saldo negativo y remite al detalle de debajo', () => {
+  it('muestra la deuda y remite al detalle de debajo', () => {
     render(<DebtAlert debtAmountCents={1250} />);
     const alert = screen.getByTestId('debt-alert').textContent;
-    expect(alert).toMatch(/saldo negativo de 12,50 €/);
+    expect(alert).toMatch(/deuda de 12,50 € con Origen/);
     expect(alert).toMatch(/está justo debajo/);
+  });
+
+  it('aclara que NO se resta de los cobros: se cobra del saldo de Stripe', () => {
+    render(<DebtAlert debtAmountCents={28} />);
+    const alert = screen.getByTestId('debt-alert').textContent;
+    expect(alert).toMatch(/No se resta de tus cobros/);
+    expect(alert).toMatch(/directamente de tu saldo de Stripe/);
+    expect(alert).not.toMatch(/saldo negativo/);
   });
 
   it('no repite el desglose: ese detalle vive en las tarjetas de deudas', () => {
