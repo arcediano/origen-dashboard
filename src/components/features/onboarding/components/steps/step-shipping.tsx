@@ -177,18 +177,25 @@ export function EnhancedStep3Shipping({
         {mode === 'own-only' && coverage && (
           <div className="space-y-3">
             <Alert variant="info">
-              <p className="font-medium">
-                Origen aún no tiene cobertura en tu código postal{coverage.postalCode ? ` (${coverage.postalCode})` : ''}.
-              </p>
+              <p className="font-medium">De momento Origen no ofrece logística propia.</p>
               <p className="mt-1 text-sm">
-                {coverage.reason ?? 'Tendrás que gestionar tú el envío de tus pedidos.'} Te avisaremos si ampliamos la cobertura.
+                Cada productor configura y gestiona su envío. Te avisaremos cuando la logística de Origen esté disponible en tu zona.
               </p>
             </Alert>
             <SelectableCard
               layout="detailed"
+              icon={<Route className="h-5 w-5" />}
+              label="Delegar en Origen · Próximamente"
+              description="Origen recogerá tus pedidos y se encargará de la entrega. Todavía no está disponible."
+              disabled
+              aria-disabled="true"
+              className="w-full cursor-not-allowed opacity-60"
+            />
+            <SelectableCard
+              layout="detailed"
               icon={<Package className="h-5 w-5" />}
               label="Lo gestiono yo"
-              description="Defines tus métodos de envío, precios y zonas de entrega. Es la única opción disponible en tu zona."
+              description="Defines tus métodos de envío, precios y zonas de entrega. Es la única opción disponible ahora. Sin un envío configurado, tus productos no se muestran en la tienda."
               selected
               onSelect={() => choose('own')}
               className="w-full"
