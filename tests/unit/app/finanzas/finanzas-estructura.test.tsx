@@ -9,6 +9,7 @@ import AccountPage from '@/app/dashboard/account/page';
 import OldPayments from '@/app/dashboard/account/payments/page';
 import OldStripe from '@/app/dashboard/account/payments/stripe/page';
 import OldHistory from '@/app/dashboard/account/payments/history/page';
+import FinanzasHistorial from '@/app/dashboard/finanzas/historial/page';
 import OldFacturacion from '@/app/dashboard/account/facturacion/page';
 import { DASHBOARD_NAV_SECTIONS, getDashboardPageTitle } from '@/constants/sidebar';
 
@@ -39,7 +40,6 @@ describe('Reestructura Cuenta / Finanzas', () => {
 
   it('títulos de las rutas nuevas', () => {
     expect(getDashboardPageTitle('/dashboard/finanzas')).toBe('Cobros y pagos');
-    expect(getDashboardPageTitle('/dashboard/finanzas/historial')).toBe('Historial de cobros');
     expect(getDashboardPageTitle('/dashboard/finanzas/facturas-origen')).toBe('Facturas de Origen');
     expect(getDashboardPageTitle('/dashboard/account/cobro')).toBe('Cuenta de cobro');
   });
@@ -48,7 +48,8 @@ describe('Reestructura Cuenta / Finanzas', () => {
     for (const [Page, target] of [
       [OldPayments, '/dashboard/finanzas'],
       [OldStripe, '/dashboard/account/cobro'],
-      [OldHistory, '/dashboard/finanzas/historial'],
+      [OldHistory, '/dashboard/finanzas?vista=historial'],
+      [FinanzasHistorial, '/dashboard/finanzas?vista=historial'],
       [OldFacturacion, '/dashboard/finanzas/facturas-origen'],
     ] as const) {
       redirectMock.mockClear();

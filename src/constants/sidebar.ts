@@ -89,7 +89,6 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/account/security': 'Seguridad',
   '/dashboard/account/cobro': 'Cuenta de cobro',
   '/dashboard/finanzas': 'Cobros y pagos',
-  '/dashboard/finanzas/historial': 'Historial de cobros',
   '/dashboard/finanzas/facturas-origen': 'Facturas de Origen',
   '/dashboard/notifications': 'Notificaciones',
   '/dashboard/configuracion': 'Configuraciones',
@@ -125,7 +124,6 @@ const SEGMENT_LABELS: Record<string, string> = {
   envios: 'Envios',
   pagos: 'Cuenta de cobro',
   finanzas: 'Finanzas',
-  historial: 'Historial',
   'facturas-origen': 'Facturas de Origen',
   cobro: 'Cuenta de cobro',
 };
@@ -225,7 +223,7 @@ const FINANCE_ITEMS: MenuItem[] = [
     label: 'Cobros y pagos',
     icon: Wallet,
     href: '/dashboard/finanzas',
-    matchPaths: ['/dashboard/finanzas', '/dashboard/finanzas/historial*'],
+    matchPaths: ['/dashboard/finanzas'],
   },
   {
     id: 'facturas-venta',

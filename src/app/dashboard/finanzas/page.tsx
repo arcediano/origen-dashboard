@@ -3,27 +3,28 @@
  * @version 4.0.0
  * @description Qué va a recibir el productor y si debe algo a Origen. Vive en «Finanzas» (menú lateral), no en «Cuenta»:
  * es dinero del negocio, no un ajuste personal. La configuración de la cuenta de Stripe vive en Cuenta → Cuenta de cobro
- * (/dashboard/account/cobro) y el historial completo en /dashboard/finanzas/historial.
+ * (/dashboard/account/cobro). Dos vistas en la misma pantalla (`?vista=`): «Próximos cobros» (por defecto) e «Historial».
  */
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { AlertCircle, CalendarClock, ChevronRight, CreditCard, History, Receipt, Settings, Snowflake } from 'lucide-react';
+import { AlertCircle, CalendarClock, CreditCard, Settings, Snowflake } from 'lucide-react';
 import {
   Badge,
   Button,
   Card,
-  CardIconHeader,
-  EmptyState,
+    EmptyState,
   MobilePullRefresh,
   PageError,
   PageLoader,
   Table,
+  ToggleGroup,
+  ToggleGroupItem,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
   type Column,
@@ -36,6 +37,7 @@ import { DebtAlert } from './DebtAlert';
 import { PayoutCard } from './PayoutCard';
 import { PayoutRulesCard } from './PayoutRulesCard';
 import { PayoutScheduleNotice } from './PayoutScheduleNotice';
+import { PayoutHistorySection } from './PayoutHistorySection';
 
 const PAYOUTS_LIMIT = 50;
 const VISIBLE_PAYOUTS = 5;
@@ -56,8 +58,11 @@ function Kpi({ label, value, hint, tone = 'default' }: { label: string; value: s
   );
 }
 
-export default function PaymentsPage() {
+function PaymentsContent() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const vista: 'proximos' | 'historial' = searchParams.get('vista') === 'historial' ? 'historial' : 'proximos';
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [stage, setStage] = useState<AccountStage>('empty');
@@ -166,16 +171,45 @@ export default function PaymentsPage() {
         ) : (
           <MobilePullRefresh onRefresh={load}>
             <div className="space-y-4 sm:space-y-6">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-                <Kpi
-                  label="Próximo cobro"
-                  value={next ? euros(next.netAmount) : '—'}
-                  hint={next ? `Pedido ${next.orderNumber} · ${day(next.transferScheduledAt)}` : 'No tienes cobros programados'}
-                />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <ToggleGroup
+                  type="single"
+                  value={vista}
+                  onValueChange={(v) => {
+                    const next = Array.isArray(v) ? v[0] : v;
+                    if (next === 'historial' || next === 'proximos') {
+                      router.push(next === 'historial' ? `${pathname}?vista=historial` : pathname);
+                    }
+                  }}
+                  aria-label="Vista de cobros y pagos"
+                >
+                  <ToggleGroupItem value="proximos">Próximos cobros</ToggleGroupItem>
+                  <ToggleGroupItem value="historial">Historial</ToggleGroupItem>
+                </ToggleGroup>
+                <Link
+                  href="/dashboard/account/cobro"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-hoja-tinta underline-offset-2 hover:underline"
+                >
+                  <Settings className="h-4 w-4" aria-hidden="true" />
+                  Cuenta de cobro
+                </Link>
+              </div>
+
+              {vista === 'historial' ? (
+                <PayoutHistorySection />
+              ) : (
+              <>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <Kpi
                   label="Pendiente de cobrar"
                   value={`${euros(releasableTotal)}${truncated ? '+' : ''}`}
-                  hint={heldTotal > 0 ? `+ ${euros(heldTotal)} retenidos por incidencias` : `${releasable.length} pedido${releasable.length === 1 ? '' : 's'}`}
+                  hint={
+                    next
+                      ? `Próximo pago el ${day(next.transferScheduledAt)}${heldTotal > 0 ? ` · ${euros(heldTotal)} retenidos` : ''}`
+                      : heldTotal > 0
+                        ? `${euros(heldTotal)} retenidos por incidencias`
+                        : 'Sin cobros programados'
+                  }
                 />
                 <Kpi
                   label="Deuda con Origen"
@@ -191,11 +225,6 @@ export default function PaymentsPage() {
               <DebtsSection />
 
               <section className="space-y-3" data-testid="upcoming-payouts">
-                <CardIconHeader
-                  icon={<CalendarClock className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
-                  title="Próximos cobros"
-                  size="md"
-                />
                 {shown.length === 0 ? (
                   <Card variant="section" padding="md">
                     <EmptyState
@@ -247,51 +276,20 @@ export default function PaymentsPage() {
               {/* Consulta puntual: cómo y cuándo se cobra cada venta (plegada) */}
               <PayoutRulesCard policy={payoutPolicy} />
 
-              {/* Hub de subsecciones (guía §7.4): una fila por destino, con qué encontrarás en cada una */}
-              <Card padding="none" data-testid="payments-links">
-                <ul className="divide-y divide-border-subtle">
-                  {[
-                    {
-                      href: '/dashboard/finanzas/historial',
-                      icon: History,
-                      title: 'Historial de cobros',
-                      description: 'Todo lo cobrado, programado, revertido o reembolsado',
-                    },
-                    {
-                      href: '/dashboard/finanzas/facturas-origen',
-                      icon: Receipt,
-                      title: 'Facturas de Origen',
-                      description: 'Comisión mensual, publicidad y créditos de IA que Origen te factura',
-                    },
-                    {
-                      href: '/dashboard/account/cobro',
-                      icon: Settings,
-                      title: 'Cuenta de cobro (Stripe)',
-                      description: 'Datos bancarios y verificación: está en Cuenta',
-                    },
-                  ].map(({ href, icon: Icon, title, description }) => (
-                    <li key={href}>
-                      <Link
-                        href={href}
-                        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-origen-pastel/40 sm:px-5"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-origen-pradera/10">
-                          <Icon className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-origen-bosque">{title}</span>
-                          <span className="block text-xs text-muted-foreground line-clamp-1">{description}</span>
-                        </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
+              </>
+              )}
             </div>
           </MobilePullRefresh>
         )}
       </div>
     </div>
+  );
+}
+
+export default function PaymentsPage() {
+  return (
+    <Suspense fallback={<PageLoader className="animate-fade-in" />}>
+      <PaymentsContent />
+    </Suspense>
   );
 }
