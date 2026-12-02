@@ -49,6 +49,8 @@ function CreditTokens({ remaining }: { remaining: number }) {
 export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCreditsPanelProps) {
   const remaining = Math.max(0, quota.total - quota.used);
   const exhausted = remaining < AI_CREDIT_COST.PRODUCT;
+  // Con algún crédito pero menos de los que cuesta un producto no es «no te quedan»: se dice cuántos tiene y cuántos faltan.
+  const missing = AI_CREDIT_COST.PRODUCT - remaining;
 
   if (exhausted) {
     return (
@@ -72,10 +74,18 @@ export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCre
           </span>
           <div className="min-w-0 flex-1 space-y-1">
             <h2 id="ai-credits-title" className="text-base font-semibold text-origen-bosque">
-              No te quedan créditos del asistente
+              {remaining === 0 ? 'No te quedan créditos del asistente' : 'No tienes créditos suficientes para crear un producto'}
             </h2>
-            <p className="text-sm text-text-subtle">
-              Recarga con tarjeta{onManual ? ' o crea este producto a mano' : ''}. Crear un producto cuesta {AI_CREDIT_COST.PRODUCT} créditos.
+            <p className="text-sm text-text-subtle" data-testid="ai-credits-shortfall">
+              {remaining === 0 ? (
+                <>Crear un producto cuesta {AI_CREDIT_COST.PRODUCT} créditos.</>
+              ) : (
+                <>
+                  Te {plural(remaining, 'queda', 'quedan')} {remaining} {plural(remaining, 'crédito', 'créditos')} y crear un producto
+                  cuesta {AI_CREDIT_COST.PRODUCT}: te {plural(missing, 'falta', 'faltan')} {missing}.
+                </>
+              )}{' '}
+              Recarga con tarjeta{onManual ? ' o crea este producto a mano' : ''}.
             </p>
             <div className="flex flex-col gap-2 pt-2 sm:flex-row">
               <Button type="button" variant="primary" size="sm" className="w-auto" onClick={onRecharge} leftIcon={<Coins className="h-4 w-4" aria-hidden="true" />}>
