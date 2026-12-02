@@ -412,7 +412,7 @@ export default function EnviosPage() {
                   <p className="text-xs text-muted-foreground mt-1.5">
                     {pickupRouteAvailable
                       ? `Origen recoge tus pedidos (${pickupRouteName ?? 'ruta disponible'}) y gestiona la entrega.`
-                      : 'Próximamente: de momento Origen no ofrece logística propia. Cada productor gestiona su envío; sin un envío configurado, tus productos no se muestran en la tienda.'}
+                      : 'Próximamente: de momento Origen no ofrece logística propia. Cada productor gestiona su envío.'}
                   </p>
                 </button>
 

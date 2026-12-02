@@ -195,7 +195,7 @@ export function EnhancedStep3Shipping({
               layout="detailed"
               icon={<Package className="h-5 w-5" />}
               label="Lo gestiono yo"
-              description="Defines tus métodos de envío, precios y zonas de entrega. Es la única opción disponible ahora. Sin un envío configurado, tus productos no se muestran en la tienda."
+              description="Defines tus métodos de envío, precios y zonas de entrega. Es la única opción disponible ahora."
               selected
               onSelect={() => choose('own')}
               className="w-full"
