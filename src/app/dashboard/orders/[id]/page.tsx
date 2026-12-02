@@ -6,12 +6,13 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { format, formatDistanceToNow, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, Package, Truck, CheckCircle, Clock, XCircle, MapPin, CreditCard, Phone, Mail, ExternalLink, Info, FileText, ChevronDown, RotateCcw, Wallet, AlertTriangle, Snowflake, Download } from 'lucide-react';
+import { ShoppingBag, Package, Truck, CheckCircle, Clock, XCircle, MapPin, CreditCard, Phone, Mail, ExternalLink, Info, FileText, ChevronDown, RotateCcw, Wallet, AlertTriangle, Snowflake, Download, CalendarClock } from 'lucide-react';
 
 // Componentes UI
 import {
@@ -1025,6 +1026,18 @@ export default function OrderDetailPage() {
                         {formatCurrency(order.sellerNetAmount)}
                       </span>
                     </div>
+                    {/* Cuándo cobras: una frase, para no tener que cruzar Pedidos con Finanzas. */}
+                    {order.payoutOutlook && order.payoutOutlook.state !== 'not_applicable' && (
+                      <p className="mt-2 flex items-start gap-2 border-t border-border-subtle pt-2 text-xs text-text-subtle">
+                        <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-hoja-tinta" aria-hidden="true" />
+                        <span>
+                          {order.payoutOutlook.label}.{' '}
+                          <Link href="/dashboard/finanzas" className="font-medium text-hoja-tinta underline-offset-2 hover:underline">
+                            Ver mis cobros
+                          </Link>
+                        </span>
+                      </p>
+                    )}
                   </div>
                 )}
               </motion.div>
