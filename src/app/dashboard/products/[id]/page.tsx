@@ -912,6 +912,34 @@ export default function ProductoDetallePage() {
                   if (res.data) setProduct(res.data);
                 }}
                 onResubmit={product.status === 'draft' ? () => handleStatusChange('pending_approval') : undefined}
+                // Aplicar con un clic lo que propone la IA (siempre decide el productor): se guarda en la ficha.
+                currentAllergens={product.nutritionalInfo?.allergens ?? []}
+                onApplyAllergens={async (values) => {
+                  const res = await updateProduct(product.id, {
+                    nutritionalInfo: {
+                      ...(product.nutritionalInfo as NonNullable<typeof product.nutritionalInfo>),
+                      allergens: [...new Set([...(product.nutritionalInfo?.allergens ?? []), ...values])],
+                    },
+                  });
+                  if (res.error) throw new Error(res.error);
+                  if (res.data) setProduct(res.data);
+                }}
+                currentTextValues={{
+                  'productionInfo.origin': product.productionInfo?.origin ?? '',
+                  'productionInfo.productionMethod': product.productionInfo?.productionMethod ?? '',
+                  'productionInfo.farmName': product.productionInfo?.farmName ?? '',
+                }}
+                onApplyTextFix={async (field, corrected) => {
+                  const key = field.replace('productionInfo.', '');
+                  const res = await updateProduct(product.id, {
+                    productionInfo: {
+                      ...(product.productionInfo as NonNullable<typeof product.productionInfo>),
+                      [key]: corrected,
+                    },
+                  });
+                  if (res.error) throw new Error(res.error);
+                  if (res.data) setProduct(res.data);
+                }}
                 blockers={pendingBlockers}
                 hasVariants={product.hasVariants}
                 onProductUpdated={(updated) => updated && setProduct(updated)}

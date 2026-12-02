@@ -247,6 +247,14 @@ export default function EditProductPage() {
                   ...new Set([...(formData.nutritionalInfo?.allergens ?? []), ...values]),
                 ])
               }
+              currentTextValues={{
+                'productionInfo.origin': formData.productionInfo?.origin ?? '',
+                'productionInfo.productionMethod': formData.productionInfo?.productionMethod ?? '',
+                'productionInfo.farmName': formData.productionInfo?.farmName ?? '',
+              }}
+              onApplyTextFix={(field, corrected) =>
+                handleNestedChange('productionInfo', field.replace('productionInfo.', ''), corrected)
+              }
             />
           </div>
         )}

@@ -1143,9 +1143,19 @@ export async function getPublicationStatus(
 export interface AiFeedback {
   kind: 'NEEDS_CORRECTION' | 'REVERTED' | 'PARTIAL';
   /** `field: 'mainImage'` = foto principal bloqueada; `imageUrl` es la foto rechazada. */
-  problems: Array<{ field: string; message: string; imageUrl?: string; suggestedValues?: string[]; unrelated?: boolean }>;
+  problems: Array<{
+    field: string;
+    message: string;
+    imageUrl?: string;
+    suggestedValues?: string[];
+    unrelated?: boolean;
+    /** Texto corregido que propone la IA para un campo del productor (origen, método…); se aplica con un clic. */
+    suggestedFix?: { field: string; corrected: string };
+  }>;
   attempt: number;
   createdAt: string;
+  /** Un administrador revisó la foto rechazada y la dio por correcta: basta con volver a enviar el producto. */
+  photoApproved?: boolean;
 }
 
 export async function getAiFeedback(
