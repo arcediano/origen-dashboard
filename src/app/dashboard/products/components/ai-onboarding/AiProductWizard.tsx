@@ -80,7 +80,7 @@ function friendlyError(error: unknown): string {
   if (error instanceof AiAssistError) {
     switch (error.code) {
       case 'AI_PRODUCER_QUOTA_EXCEEDED':
-        return 'No te quedan créditos del asistente. Recarga para seguir usándolo, o rellena este producto a mano.';
+        return 'No tienes créditos suficientes del asistente para este paso. Recarga para seguir usándolo, o rellena este producto a mano.';
       case 'AI_PRODUCER_BUDGET_REACHED':
         return 'Has alcanzado tu límite mensual de uso de la IA. Se renueva el mes que viene; mientras tanto puedes crear el producto rellenándolo a mano.';
       case 'AI_MONTHLY_CAP_REACHED':
