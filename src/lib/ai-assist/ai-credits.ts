@@ -99,3 +99,11 @@ export function formatEurCents(cents: number): string {
     currency: 'EUR',
   });
 }
+
+/** Respuesta de `GET /ai-assist/credits/rewards` (Origen Rewards). */
+export interface RewardsProgress {
+  enabled: boolean;
+  netSalesCents: number;
+  granted: { code: string; credits: number; grantedAt: string }[];
+  next: { code: string; thresholdCents: number; credits: number; remainingCents: number };
+}
