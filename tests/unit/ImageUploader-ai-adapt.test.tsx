@@ -116,21 +116,21 @@ describe('ImageUploader · modo edición', () => {
       />,
     );
 
-  it('ofrece «Mejorar luz y formato (gratis)», llama a la IA en modo edit y no cobra ni abre créditos', async () => {
+  it('ofrece «Mejorar luz y formato (1 crédito)», llama a la IA en modo edit y avisa del crédito usado', async () => {
     hasWhite.mockResolvedValue(true);
     adaptPhotoWithAi.mockResolvedValue(new File([new Uint8Array(5)], 'a-ia.jpg', { type: 'image/jpeg' }));
     const onChange = vi.fn();
     const { container } = edit([], onChange);
     drop(container);
-    const btn = await screen.findByRole('button', { name: /Mejorar luz y formato \(gratis\)/ });
+    const btn = await screen.findByRole('button', { name: /Mejorar luz y formato \(1 crédito\)/ });
     expect(screen.getByText(/No cambiamos el fondo/)).toBeTruthy();
     fireEvent.click(btn);
     await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
     expect(adaptPhotoWithAi).toHaveBeenCalledWith(expect.any(File), 'edit');
-    expect(await screen.findByText(/No se ha cambiado el fondo ni se ha gastado ningún crédito/)).toBeTruthy();
+    expect(await screen.findByText(/no se ha cambiado el fondo\. Se ha usado 1 crédito/)).toBeTruthy();
   });
 
-  it('si la foto mejorada sería la principal y no tiene fondo blanco, da error y no se añade', async () => {
+  it('si la foto sería la principal y no tiene fondo blanco, da error y no se añade ni se llama a la IA (no se cobra)', async () => {
     hasWhite.mockResolvedValue(false);
     adaptPhotoWithAi.mockResolvedValue(new File([new Uint8Array(5)], 'a-ia.jpg', { type: 'image/jpeg' }));
     const onChange = vi.fn();
@@ -139,6 +139,19 @@ describe('ImageUploader · modo edición', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Mejorar luz y formato/ }));
     expect(await screen.findByText(/La foto principal debe ser de estudio con fondo blanco/)).toBeTruthy();
     expect(onChange).not.toHaveBeenCalled();
+    expect(adaptPhotoWithAi).not.toHaveBeenCalled();
+  });
+
+  it('en edición, sin créditos abre la compra en vez de mejorar la foto', async () => {
+    getAiAssistQuota.mockResolvedValue({ enabled: true, used: 3, total: 3 });
+    hasWhite.mockResolvedValue(true);
+    const { container } = edit([], vi.fn());
+    drop(container);
+    const btn = await screen.findByRole('button', { name: /Mejorar luz y formato/ });
+    await waitFor(() => expect(screen.getByText(/te quedan 0/)).toBeTruthy());
+    fireEvent.click(btn);
+    expect(await screen.findByText('modal-creditos')).toBeTruthy();
+    expect(adaptPhotoWithAi).not.toHaveBeenCalled();
   });
 
   it('«Marcar como principal» una foto sin fondo blanco da error; con fondo blanco la cambia', async () => {
