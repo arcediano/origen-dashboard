@@ -17,3 +17,21 @@ export function formatNetContent(netContent?: number, unit?: NetContentUnit): st
   const n = String(netContent).replace('.', ',');
   return `${n} ${NET_CONTENT_UNIT_LABELS[unit ?? 'ud']}`;
 }
+
+/**
+ * Qué es «1 unidad» de stock cuando el producto se vende en un formato (docena, pack de 6, tarro de 500 g…): cada unidad
+ * de stock es UNA unidad a la venta, es decir, un formato completo, no cada pieza suelta. `null` si el formato no aporta
+ * nada (sin formato o 1 unidad).
+ */
+export function stockUnitInfo(netContent?: number, unit?: NetContentUnit): { plural: string; one: string } | null {
+  if (!netContent || netContent <= 0) return null;
+  const u = unit ?? 'ud';
+  if (u === 'ud') {
+    if (netContent === 1) return null;
+    if (netContent === 12) return { plural: 'docenas', one: '1 docena (12 unidades)' };
+    if (netContent === 6) return { plural: 'medias docenas', one: '1 media docena (6 unidades)' };
+    return { plural: `packs de ${netContent} unidades`, one: `1 pack de ${netContent} unidades` };
+  }
+  const amount = formatNetContent(netContent, u);
+  return { plural: `envases de ${amount}`, one: `1 envase de ${amount}` };
+}
