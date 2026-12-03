@@ -8,9 +8,6 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   // Evita que Next.js confunda el workspace root con directorios padre
   outputFileTracingRoot: path.join(__dirname),
   images: {
