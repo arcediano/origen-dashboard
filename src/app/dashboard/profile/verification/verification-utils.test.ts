@@ -14,7 +14,7 @@ describe('buildVerificationSteps', () => {
     const steps = buildVerificationSteps({ status: 'IDENTITY_PENDING', taxIdStatus: 'NIF_VALID' }, 'MISSING');
     expect(steps[0].state).toBe('done');
     expect(steps[1].state).toBe('todo');
-    expect(steps[1].action?.href).toBe('/dashboard/profile/certifications');
+    expect(steps[1].action?.href).toBe('#documentos-obligatorios');
   });
 
   it('marca error si el NIF es inválido', () => {
