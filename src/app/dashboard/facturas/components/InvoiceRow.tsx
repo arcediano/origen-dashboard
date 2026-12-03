@@ -16,7 +16,7 @@ import type { InvoiceListItem } from '@/lib/api/orders';
 
 const euros = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
-const dateLabel = (iso: string | null) => {
+const dateLabel = (iso: string | null | undefined) => {
   if (!iso) return '—';
   try {
     return format(new Date(iso), 'd MMM yyyy', { locale: es });
