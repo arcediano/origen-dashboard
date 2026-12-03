@@ -1,0 +1,54 @@
+'use client';
+
+/**
+ * Condiciones de los créditos, en lenguaje claro. Se muestra al comprar créditos y al reservar publicidad con ellos, para que el
+ * productor sepa qué compra, qué factura recibe y cuándo se le devuelven. Debe reflejar siempre el comportamiento real del sistema
+ * (precio con IVA incluido, factura en la compra, devolución de créditos —nunca de dinero— al rechazar o cancelar una reserva).
+ */
+import { Info } from 'lucide-react';
+
+export type CreditsLegalVariant = 'purchase' | 'reservation';
+
+const POINTS: Record<CreditsLegalVariant, { title: string; items: string[] }> = {
+  purchase: {
+    title: 'Qué estás comprando',
+    items: [
+      'Créditos para usar los servicios de Origen: el asistente de IA (productos, fotos y perfil) y la publicidad dentro de Origen.',
+      'El precio de cada pack ya incluye el IVA (21 %). Te mostramos el desglose antes de pagar.',
+      'Tu factura es la de esta compra de créditos. La encontrarás en Finanzas → Facturas de Origen. Usar los créditos después no genera otra factura.',
+      'Los créditos no caducan, no son dinero y no se pueden canjear por euros ni transferir a otra cuenta.',
+      'Solo se descuentan cuando el servicio te entrega el resultado: si la IA falla y no te da nada, no pierdes créditos.',
+    ],
+  },
+  reservation: {
+    title: 'Cómo funciona el pago con créditos',
+    items: [
+      'Los créditos de esta reserva se descuentan de tu saldo en el momento de reservar. No se cobra nada a tu tarjeta.',
+      'Antes de publicar, Origen revisa tu banner. Si lo rechazamos, o lo cancelas mientras sigue pendiente de revisión, te devolvemos los mismos créditos a tu saldo.',
+      'Una vez aprobada, la reserva ya no se puede cancelar y no se devuelven créditos.',
+      'Lo que se devuelve son créditos, no dinero. Los créditos siguen sin caducar.',
+      'Tu anuncio se muestra con la etiqueta «Publicidad». No se emite una factura por cada reserva: tu factura es la de la compra de los créditos.',
+    ],
+  },
+};
+
+export function CreditsLegalNote({ variant }: { variant: CreditsLegalVariant }) {
+  const { title, items } = POINTS[variant];
+  return (
+    <section
+      className="rounded-xl border border-border-subtle bg-surface-alt p-3 text-sm text-origen-oscuro"
+      aria-labelledby={`credits-legal-${variant}`}
+      data-testid={`credits-legal-${variant}`}
+    >
+      <h3 id={`credits-legal-${variant}`} className="flex items-center gap-2 font-medium text-origen-bosque">
+        <Info className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+        {title}
+      </h3>
+      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-text-subtle marker:text-hoja-tinta">
+        {items.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
