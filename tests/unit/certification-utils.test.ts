@@ -4,7 +4,7 @@ import {
   hasDocumentReference,
   isExpiringSoon,
   shouldConfirmReplacement,
-} from '@/app/dashboard/profile/certifications/certification-utils';
+} from '@/app/dashboard/profile/verification/certification-utils';
 
 describe('certification-utils', () => {
   it('detecta un reemplazo que requiere confirmacion solo cuando el documento esta verificado', () => {

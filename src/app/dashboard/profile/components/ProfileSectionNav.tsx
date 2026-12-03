@@ -7,8 +7,7 @@ import { cn } from '@/lib/utils';
 const PROFILE_NAV_ITEMS = [
   { href: '/dashboard/profile/personal', label: 'Datos personales' },
   { href: '/dashboard/profile/business', label: 'Negocio' },
-  { href: '/dashboard/profile/certifications', label: 'Certificaciones' },
-  { href: '/dashboard/profile/verification', label: 'Verificación' },
+  { href: '/dashboard/profile/verification', label: 'Documentación' },
 ] as const;
 
 interface ProfileSectionNavProps {

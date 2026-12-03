@@ -96,7 +96,7 @@ export function buildVerificationSteps(
             ? 'Hemos recibido tu documento y el equipo de Origen lo está revisando.'
             : 'Sube una imagen o PDF legible de tu CIF/NIF.',
     state: docState,
-    action: docState === 'done' || docState === 'current' ? undefined : { label: 'Subir documento', href: '/dashboard/profile/certifications' },
+    action: docState === 'done' || docState === 'current' ? undefined : { label: 'Subir documento', href: '#documentos-obligatorios' },
   };
 
   const foodStatus = data.foodRegistry?.status ?? 'NOT_PROVIDED';

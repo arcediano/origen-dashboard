@@ -21,6 +21,7 @@ import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSec
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { getMyVerification, type SellerVerificationView } from '@/lib/api/onboarding';
 import { FoodRegistryForm } from './FoodRegistryForm';
+import { DocumentsManager } from './DocumentsManager';
 import { GatewayError } from '@/lib/api/client';
 import { buildVerificationSteps, getVerificationSummary, type StepState } from './verification-utils';
 
@@ -73,12 +74,12 @@ export default function VerificationPage() {
       <div className={`container mx-auto space-y-6 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
         <div>
           <PageHeader
-            title="Verificación de vendedor"
-            description="Comprobamos tu identidad fiscal para proteger a compradores y a productores."
+            title="Documentación y verificación"
+            description="Lo que necesitas para vender y los sellos de confianza opcionales de tu tienda."
             badgeText="Perfil comercial"
             badgeIcon={ShieldCheck}
-            tooltip="Verificación"
-            tooltipDetailed="Hasta que el equipo de Origen verifique tu NIF/CIF y tu documentación, tu perfil y tus productos no son visibles en el marketplace."
+            tooltip="Documentación y verificación"
+            tooltipDetailed="Solo son obligatorios los datos fiscales, el CIF/NIF y el registro sanitario. Hasta que el equipo de Origen los verifique, tu perfil y tus productos no son visibles en el marketplace. El seguro, la formación y los certificados de calidad son opcionales."
           />
           <ProfileSectionNav className="mt-3" />
         </div>
@@ -181,7 +182,7 @@ export default function VerificationPage() {
               </ol>
             </section>
 
-            <FoodRegistryForm current={data.foodRegistry} timeline={data.timeline} onSaved={setData} />
+            <DocumentsManager requiredSlot={<FoodRegistryForm current={data.foodRegistry} timeline={data.timeline} onSaved={setData} />} />
 
             <section aria-labelledby="verification-history" className="space-y-3">
               <h2 id="verification-history" className="text-lg font-semibold text-origen-bosque">
