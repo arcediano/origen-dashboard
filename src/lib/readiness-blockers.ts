@@ -51,6 +51,15 @@ export function mapBlockerToText(blocker: string, paymentStatus?: string): strin
   }
 
   const [docPrefix, docType] = blocker.split(':');
+  if (docPrefix === 'VERIFICATION_NOT_COMPLETE') {
+    if (docType === 'REJECTED') return 'La verificación de tu cuenta fue rechazada: contacta con el equipo de Origen';
+    if (docType === 'SUSPENDED') return 'La verificación de tu cuenta está suspendida';
+    if (docType === 'REQUIRES_REVIEW' || docType === 'DOCUMENT_EXPIRED') {
+      return 'El equipo de Origen necesita que revises o renueves tu documentación fiscal';
+    }
+    if (docType === 'FOOD_PENDING') return 'Falta confirmar tu registro sanitario alimentario: revísalo en tu verificación';
+    return 'Tu cuenta está pendiente de verificación por el equipo de Origen';
+  }
   const docLabel = docType ? (DOCUMENT_TYPE_LABEL[docType] ?? docType) : '';
   if (docPrefix === 'DOCUMENT_MISSING') return `Sube el documento de ${docLabel}`;
   if (docPrefix === 'DOCUMENT_EXPIRED') return `El documento de ${docLabel} ha caducado — súbelo de nuevo`;
@@ -110,6 +119,7 @@ export function buildVisibilityAlert(
 
   const onlyPayment = fieldBlockers.length > 0 && fieldBlockers.every((b) => b === 'STRIPE_NOT_CONNECTED');
   const onlyDocuments = fieldBlockers.length > 0 && fieldBlockers.every((b) => b.startsWith('DOCUMENT_'));
+  const onlyVerification = fieldBlockers.length > 0 && fieldBlockers.every((b) => b.startsWith('VERIFICATION_NOT_COMPLETE'));
   const onlyReview = fieldBlockers.length === 0 && !!statusBlocker;
   const more = fieldBlockers.length > 3 ? ` y ${fieldBlockers.length - 3} más` : '';
 
@@ -127,7 +137,9 @@ export function buildVisibilityAlert(
       : {
           action: onlyPayment
             ? { label: 'Revisar cobros', href: '/dashboard/account/cobro' }
-            : onlyDocuments
+            : onlyVerification
+              ? { label: 'Ver estado de verificación', href: '/dashboard/profile/verification' }
+              : onlyDocuments
               ? { label: 'Ir a certificaciones', href: '/dashboard/profile/certifications' }
               : { label: 'Completar mi perfil', href: '/dashboard/profile/business' },
         }),

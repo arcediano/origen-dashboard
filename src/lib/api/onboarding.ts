@@ -453,6 +453,47 @@ export async function getMyReadiness(): Promise<ProducerReadinessReport> {
   return gatewayClient.get<ProducerReadinessReport>('/producers/me/readiness');
 }
 
+export type SellerVerificationStatus =
+  | 'DRAFT' | 'IDENTITY_PENDING' | 'IDENTITY_VERIFIED' | 'TAX_PENDING' | 'TAX_VERIFIED'
+  | 'FOOD_PENDING' | 'VERIFIED' | 'REQUIRES_REVIEW' | 'REJECTED' | 'SUSPENDED' | 'DOCUMENT_EXPIRED';
+
+export type FoodRegistryType = 'RGSEAA' | 'REGA' | 'REGISTRO_AUTONOMICO' | 'EXEMPT';
+export type FoodRegistryStatus = 'NOT_PROVIDED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+
+export interface SellerVerificationView {
+  status: SellerVerificationStatus;
+  taxIdStatus: 'NOT_CHECKED' | 'NIF_INVALID' | 'NIF_VALID' | 'NIF_VERIFIED' | 'MISMATCH';
+  statusReason: string | null;
+  verifiedAt: string | null;
+  foodRegistry: {
+    status: FoodRegistryStatus;
+    type: FoodRegistryType | null;
+    number: string | null;
+    note: string | null;
+    reason: string | null;
+  };
+  timeline: {
+    id: string;
+    label: string;
+    result: string;
+    toStatus: SellerVerificationStatus | null;
+    reason: string | null;
+    createdAt: string;
+  }[];
+}
+
+/** Declara el registro sanitario alimentario; queda pendiente de revisión por el equipo de Origen. */
+export async function declareFoodRegistry(input: {
+  type: FoodRegistryType;
+  number?: string;
+  note?: string;
+}): Promise<SellerVerificationView> {
+  return gatewayClient.patch<SellerVerificationView>('/producers/me/food-registry', input);
+}
+export async function getMyVerification(): Promise<SellerVerificationView> {
+  return gatewayClient.get<SellerVerificationView>('/producers/me/verification');
+}
+
 /**
  * Responde a una asignación pendiente de ruta de recogida (PENDING_CHOICE).
  * El productor elige si delegar en Origen o gestionar su propio envío.

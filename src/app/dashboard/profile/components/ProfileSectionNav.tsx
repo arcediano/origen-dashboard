@@ -8,6 +8,7 @@ const PROFILE_NAV_ITEMS = [
   { href: '/dashboard/profile/personal', label: 'Datos personales' },
   { href: '/dashboard/profile/business', label: 'Negocio' },
   { href: '/dashboard/profile/certifications', label: 'Certificaciones' },
+  { href: '/dashboard/profile/verification', label: 'Verificación' },
 ] as const;
 
 interface ProfileSectionNavProps {
@@ -20,7 +21,7 @@ export function ProfileSectionNav({ className }: ProfileSectionNavProps) {
   return (
     <nav
       aria-label="Secciones de perfil comercial"
-      className={cn('grid grid-cols-3 gap-2 sm:flex sm:flex-nowrap sm:overflow-x-auto sm:scrollbar-none sm:pb-1', className)}
+      className={cn('grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap sm:overflow-x-auto sm:scrollbar-none sm:pb-1', className)}
     >
       {PROFILE_NAV_ITEMS.map((item) => {
         const isActive = pathname === item.href;

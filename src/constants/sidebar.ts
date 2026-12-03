@@ -84,6 +84,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/profile/personal': 'Información personal',
   '/dashboard/profile/business': 'Mi negocio',
   '/dashboard/profile/certifications': 'Certificaciones',
+  '/dashboard/profile/verification': 'Verificación de vendedor',
   '/dashboard/profile/settings': 'Ajustes de perfil',
   '/dashboard/account': 'Cuenta',
   '/dashboard/account/security': 'Seguridad',
