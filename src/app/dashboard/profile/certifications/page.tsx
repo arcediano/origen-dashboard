@@ -793,22 +793,24 @@ export default function CertificationsPage() {
                                   <p className="text-xs text-muted-foreground">
                                     El CIF/NIF necesita las dos caras. Sube anverso y reverso y pulsa «Guardar».
                                   </p>
-                                  {([
-                                    ['Anverso', 'front'],
-                                    ['Reverso', 'back'],
-                                  ] as const).map(([label, side]) => (
-                                    <div key={side} className="space-y-1.5">
-                                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-                                      <FileUpload
-                                        value={cifSides[side] ? [cifSides[side] as UploadedFile] : []}
-                                        onChange={(files) => setCifSides((prev) => ({ ...prev, [side]: files[0] }))}
-                                        helperText="PDF, JPG o PNG · Máx 5MB"
-                                        accept=".pdf,.jpg,.jpeg,.png"
-                                        multiple={false}
-                                        maxSize={5}
-                                      />
-                                    </div>
-                                  ))}
+                                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    {([
+                                      ['Anverso', 'front'],
+                                      ['Reverso', 'back'],
+                                    ] as const).map(([label, side]) => (
+                                      <div key={side} className="min-w-0 space-y-1.5">
+                                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+                                        <FileUpload
+                                          value={cifSides[side] ? [cifSides[side] as UploadedFile] : []}
+                                          onChange={(files) => setCifSides((prev) => ({ ...prev, [side]: files[0] }))}
+                                          helperText="PDF, JPG o PNG · Máx 5MB"
+                                          accept=".pdf,.jpg,.jpeg,.png"
+                                          multiple={false}
+                                          maxSize={5}
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
                                   {(() => {
                                     const missing = [
                                       !cifSides.front && 'el anverso',
