@@ -141,6 +141,31 @@ export async function regenerateProductPhoto(
   }
 }
 
+/** Propuesta de «cambio rápido» de un texto de la ficha señalado por la IA. */
+export interface ProductFixSuggestion {
+  field: string;
+  corrected: string;
+  /** El texto actual ya no tiene el problema: basta con volver a enviar el producto. */
+  alreadyFixed: boolean;
+}
+
+/**
+ * Pide la propuesta de cambio de un campo de texto (origen, método de producción, finca) que el aviso de la IA señaló
+ * sin traer el texto corregido (avisos anteriores a esta función). No gasta créditos y no modifica nada: el productor
+ * decide si la aplica.
+ */
+export async function suggestProductFix(productId: string, field: string): Promise<ProductFixSuggestion> {
+  try {
+    return await gatewayClient.post<ProductFixSuggestion>(
+      `/ai-assist/products/${encodeURIComponent(productId)}/suggest-fix`,
+      { field },
+      { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
+    );
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
 /** Una foto a revisar: la URL ya resuelta (CDN) de la primera foto activa de una galería. */
 export interface ProfileReviewPhotoInput {
   collection: ProfilePhotoCollection;
