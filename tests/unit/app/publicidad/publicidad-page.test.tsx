@@ -6,6 +6,8 @@ vi.mock('next/link', () => ({ default: ({ children, href, ...rest }: any) => <a 
 vi.mock('@/lib/api/campaigns', () => ({ fetchMyCampaigns: api.campaigns, fetchCampaignReport: api.report, deleteCampaign: api.del }));
 vi.mock('@/lib/api/orders', () => ({ fetchSellerAdInvoices: api.invoices, adInvoiceDownloadPath: (k: string, id: string) => `/dl/${k}/${id}` }));
 vi.mock('@/hooks/useDelayedLoading', () => ({ useDelayedLoading: () => false }));
+const readinessState = vi.hoisted(() => ({ readiness: null as unknown }));
+vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: readinessState.readiness, isLoading: false, refetch: vi.fn() }) }));
 vi.mock('@/app/dashboard/account/publicidad/components/CampanasFilters', () => ({ CampanasFilters: () => <div data-testid="filters" /> }));
 
 import PublicidadPage from '@/app/dashboard/account/publicidad/page';
@@ -18,6 +20,7 @@ const campaign = (id: string, over: Record<string, unknown> = {}) => ({
 
 describe('Publicidad (Mi cuenta)', () => {
   beforeEach(() => {
+    readinessState.readiness = null;
     Object.values(api).forEach((m) => m.mockReset());
     api.report.mockResolvedValue({ status: 200, data: { days: 30, totals: { impressions: 1200, clicks: 36, ctr: 0.03 }, series: [], campaigns: [] } });
     api.invoices.mockResolvedValue({ status: 200, data: { items: [], total: 0, page: 1, limit: 10 } });
@@ -51,6 +54,21 @@ describe('Publicidad (Mi cuenta)', () => {
     render(<PublicidadPage />);
     expect(await screen.findByTestId('ad-invoices-link')).toHaveAttribute('href', '/dashboard/finanzas/facturas-origen');
     expect(api.invoices).not.toHaveBeenCalled();
+  });
+
+  it('avisa de que la publicidad está en pausa si el perfil no es visible', async () => {
+    readinessState.readiness = { canSubmitProducts: false, blockers: ['DOCUMENT_MISSING:CIF'], payment: {} };
+    render(<PublicidadPage />);
+    const alert = await screen.findByTestId('ads-not-visible-alert');
+    expect(alert).toHaveTextContent('Tu publicidad está en pausa');
+    expect(alert).toHaveTextContent('Tus 2 campañas de publicidad activas tampoco se muestran');
+  });
+
+  it('no muestra el aviso de pausa si el perfil es visible', async () => {
+    readinessState.readiness = { canSubmitProducts: true, blockers: [], payment: {} };
+    render(<PublicidadPage />);
+    await screen.findAllByTestId('campaign-card');
+    expect(screen.queryByTestId('ads-not-visible-alert')).not.toBeInTheDocument();
   });
 
   it('sin campañas explica cómo empezar', async () => {

@@ -22,6 +22,7 @@ import { Button, Badge } from '@arcediano/ux-library';
 import { Alert, AlertDescription } from '@arcediano/ux-library';
 import { Progress } from '@arcediano/ux-library';
 import { ConfirmDialog, DateInput, Spinner } from '@arcediano/ux-library';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@arcediano/ux-library';
 import { appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 import { FileUpload, type UploadedFile } from '@/components/shared';
 import { loadOnboardingData, updateProducerDocument, updateProducerCertification } from '@/lib/api/onboarding';
@@ -169,7 +170,10 @@ export default function CertificationsPage() {
     kind: 'cert' | 'doc';
   } | null>(null);
 
-  const handleOpenDocument = useCallback(async (documentRef: string | null, explicitUrl: string | null, download = false) => {
+  // Visor integrado: evita window.open tras un await, que los navegadores bloquean como popup
+  const [viewer, setViewer] = useState<{ url: string; title: string; isPdf: boolean } | null>(null);
+
+  const handleOpenDocument = useCallback(async (documentRef: string | null, explicitUrl: string | null, download = false, title = 'Documento') => {
     setSaveError(null);
     let actionUrl = resolveDocumentUrl(documentRef, explicitUrl);
 
@@ -194,9 +198,11 @@ export default function CertificationsPage() {
               ),
             );
             setLegalDocs((prev) =>
-              prev.map((d) =>
-                d.documentRef === documentRef ? { ...d, documentRef: null, documentUrl: null } : d,
-              ),
+              prev.map((d) => {
+                if (d.documentRef === documentRef) return { ...d, documentRef: null, documentUrl: null };
+                if (d.documentRefBack === documentRef) return { ...d, documentRefBack: null, documentUrlBack: null };
+                return d;
+              }),
             );
           } else {
             setSaveError(data.message ?? 'No se pudo obtener la URL del documento.');
@@ -226,7 +232,8 @@ export default function CertificationsPage() {
       return;
     }
 
-    window.open(actionUrl, '_blank', 'noopener,noreferrer');
+    const pathOnly = (documentRef ?? actionUrl).split('?')[0].toLowerCase();
+    setViewer({ url: actionUrl, title, isPdf: pathOnly.endsWith('.pdf') });
   }, []);
 
   // ── Solicitar reemplazo — con aviso si el doc está verificado ────────────────
@@ -642,6 +649,30 @@ export default function CertificationsPage() {
             </Card>
           )}
 
+          {/* Sin CIF/NIF válido el perfil no es visible: aviso bloqueante */}
+          {!loading && !error && (() => {
+            const cif = legalDocs.find((d) => d.type === 'CIF');
+            const cifOk = !!cif && hasDocumentReference(cif.documentRef, cif.documentUrl) && cif.status === 'VERIFIED';
+            if (cifOk) return null;
+            const cifUploaded = !!cif && hasDocumentReference(cif.documentRef, cif.documentUrl);
+            const message = !cifUploaded
+              ? 'Sin el CIF/NIF (anverso y reverso) tu perfil y tus productos no son visibles para los compradores. Súbelo para poder operar.'
+              : cif?.status === 'REJECTED'
+                ? 'Tu CIF/NIF ha sido rechazado. Sube una nueva versión para que tu perfil vuelva a ser visible.'
+                : cif?.status === 'EXPIRED'
+                  ? 'Tu CIF/NIF ha caducado. Renuévalo para recuperar la visibilidad de tu perfil.'
+                  : 'Tu CIF/NIF está en revisión. Tu perfil será visible cuando el equipo de Origen lo verifique.';
+            return (
+              <div role="alert" className="flex items-start gap-3 rounded-2xl border border-feedback-danger/30 border-l-4 border-l-feedback-danger bg-surface-alt p-4 shadow-subtle">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-feedback-danger-text" />
+                <div>
+                  <p className="font-semibold text-origen-bosque">CIF/NIF obligatorio</p>
+                  <p className="text-sm text-muted-foreground">{message}</p>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Documentación legal obligatoria */}
           {!loading && !error && (
             <Card>
@@ -655,7 +686,7 @@ export default function CertificationsPage() {
                 </p>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4">
                   {legalDocs.map((doc) => (
                     (() => {
                       const hasUploadedDocument = hasDocumentReference(doc.documentRef, doc.documentUrl);
@@ -729,10 +760,11 @@ export default function CertificationsPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
+                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
                                 aria-label={`Ver documento ${doc.label}`}
                                 disabled={openingDoc === doc.documentRef}
                                 leftIcon={<Eye className="w-4 h-4" />}
-                                onClick={() => handleOpenDocument(doc.documentRef, doc.documentUrl, false)}
+                                onClick={() => handleOpenDocument(doc.documentRef, doc.documentUrl, false, doc.type === 'CIF' ? `${doc.label} · anverso` : doc.label)}
                               >
                                 {doc.type === 'CIF' ? 'Ver anverso' : 'Ver'}
                               </Button>
@@ -740,10 +772,11 @@ export default function CertificationsPage() {
                                 <Button
                                   variant="outline"
                                   size="sm"
+                                  className="bg-origen-pastel/60 hover:bg-origen-pastel"
                                   aria-label={`Ver reverso del documento ${doc.label}`}
                                   disabled={openingDoc === doc.documentRefBack}
                                   leftIcon={<Eye className="w-4 h-4" />}
-                                  onClick={() => handleOpenDocument(doc.documentRefBack ?? null, doc.documentUrlBack ?? null, false)}
+                                  onClick={() => handleOpenDocument(doc.documentRefBack ?? null, doc.documentUrlBack ?? null, false, `${doc.label} · reverso`)}
                                 >
                                   Ver reverso
                                 </Button>
@@ -961,7 +994,7 @@ export default function CertificationsPage() {
                                 aria-label={`Ver documento ${cert.name}`}
                                 disabled={openingDoc === cert.documentRef}
                                 leftIcon={<Eye className="w-4 h-4" />}
-                                onClick={() => handleOpenDocument(cert.documentRef, cert.documentUrl, false)}
+                                onClick={() => handleOpenDocument(cert.documentRef, cert.documentUrl, false, cert.name)}
                               >
                                 Ver
                               </Button>
@@ -1050,6 +1083,44 @@ export default function CertificationsPage() {
         </div>
       </div>
     </div>
+
+      <Dialog open={viewer !== null} onOpenChange={(open) => { if (!open) setViewer(null); }}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{viewer?.title}</DialogTitle>
+            <DialogDescription>Vista previa del documento subido.</DialogDescription>
+          </DialogHeader>
+          {viewer && (
+            <div className="space-y-3">
+              <div className="max-h-[70vh] overflow-auto rounded-2xl border border-border-subtle bg-surface-alt">
+                {viewer.isPdf ? (
+                  <iframe src={viewer.url} title={viewer.title} className="h-[65vh] w-full" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={viewer.url} alt={viewer.title} className="mx-auto h-auto max-w-full" />
+                )}
+              </div>
+              <div className="flex flex-wrap justify-end gap-2">
+                <a
+                  href={viewer.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-xl bg-origen-pastel/60 px-4 py-2 text-sm font-semibold text-hoja-tinta hover:bg-origen-pastel"
+                >
+                  Abrir en pestaña nueva
+                </a>
+                <a
+                  href={viewer.url}
+                  download
+                  className="inline-flex items-center rounded-xl bg-origen-pradera px-4 py-2 text-sm font-semibold text-white hover:bg-origen-hoja"
+                >
+                  Descargar
+                </a>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* ── Dialog de confirmación de reemplazo ──────────────────────────────── */}
       <ConfirmDialog

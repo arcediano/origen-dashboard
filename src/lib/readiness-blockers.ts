@@ -75,6 +75,13 @@ export function splitStatusBlocker(blockers: string[]): {
   };
 }
 
+/** Frase para avisar de que la publicidad contratada no se emite mientras el productor no es visible. */
+export function campaignsPausedText(activeCampaigns: number): string {
+  return activeCampaigns === 1
+    ? 'Tu campaña de publicidad activa tampoco se muestra mientras tanto, aunque sigue pagada.'
+    : `Tus ${activeCampaigns} campañas de publicidad activas tampoco se muestran mientras tanto, aunque siguen pagadas.`;
+}
+
 /** Alerta de la home cuando el productor NO es visible para los compradores; null si lo es. */
 export interface VisibilityAlert {
   id: string;
@@ -92,6 +99,7 @@ export interface VisibilityAlert {
  */
 export function buildVisibilityAlert(
   report: { canSubmitProducts: boolean; blockers: string[]; payment?: { status?: string } } | null | undefined,
+  activeCampaigns = 0,
 ): VisibilityAlert | null {
   if (!report || report.canSubmitProducts) return null;
 
@@ -101,6 +109,7 @@ export function buildVisibilityAlert(
     .map((b) => mapBlockerToText(b, report.payment?.status));
 
   const onlyPayment = fieldBlockers.length > 0 && fieldBlockers.every((b) => b === 'STRIPE_NOT_CONNECTED');
+  const onlyDocuments = fieldBlockers.length > 0 && fieldBlockers.every((b) => b.startsWith('DOCUMENT_'));
   const onlyReview = fieldBlockers.length === 0 && !!statusBlocker;
   const more = fieldBlockers.length > 3 ? ` y ${fieldBlockers.length - 3} más` : '';
 
@@ -110,14 +119,17 @@ export function buildVisibilityAlert(
     title: 'Tu perfil no es visible para los compradores',
     description:
       `Tus productos no aparecen en el marketplace${reasons.length > 0 ? ': ' : '.'}` +
-      (reasons.length > 0 ? `${reasons.join('; ')}${more}.` : ''),
+      (reasons.length > 0 ? `${reasons.join('; ')}${more}.` : '') +
+      (activeCampaigns > 0 ? ` ${campaignsPausedText(activeCampaigns)}` : ''),
     dismissible: false,
     ...(onlyReview
       ? {}
       : {
           action: onlyPayment
             ? { label: 'Revisar cobros', href: '/dashboard/account/cobro' }
-            : { label: 'Completar mi perfil', href: '/dashboard/profile/business' },
+            : onlyDocuments
+              ? { label: 'Ir a certificaciones', href: '/dashboard/profile/certifications' }
+              : { label: 'Completar mi perfil', href: '/dashboard/profile/business' },
         }),
   };
 }

@@ -23,6 +23,7 @@ import {
 } from '@/components/features/dashboard';
 import type { DashboardAlert } from '@/components/features/dashboard';
 import { buildVisibilityAlert } from '@/lib/readiness-blockers';
+import { fetchMyCampaigns } from '@/lib/api/campaigns';
 
 // Hooks
 import {
@@ -93,6 +94,23 @@ export default function ProducerDashboard() {
     void refetchReadiness();
   }, [refetchReadiness]);
 
+  // Campañas activas: solo se consultan si el productor no es visible, para avisar de que tampoco se emiten.
+  const [activeCampaigns, setActiveCampaigns] = useState(0);
+  const notVisible = readiness != null && !readiness.canSubmitProducts;
+  useEffect(() => {
+    if (!notVisible) {
+      setActiveCampaigns(0);
+      return;
+    }
+    let cancelled = false;
+    void fetchMyCampaigns({ status: 'ACTIVE', limit: 1 }).then((res) => {
+      if (!cancelled) setActiveCampaigns(res.data?.total ?? 0);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [notVisible]);
+
   // Hooks para datos
   const {
     stats: realStats,
@@ -124,7 +142,7 @@ export default function ProducerDashboard() {
 
     // ── Visibilidad: si el perfil no es visible para los compradores, es lo primero que hay que saber ──
     // Durante el alta (onboarding sin completar) ya hay un banner propio con el progreso.
-    const visibilityAlert = user?.onboardingCompleted ? buildVisibilityAlert(readiness) : null;
+    const visibilityAlert = user?.onboardingCompleted ? buildVisibilityAlert(readiness, activeCampaigns) : null;
     if (visibilityAlert) dashboardAlerts.push(visibilityAlert);
 
     // ── Alertas de Stripe (Estado de cuenta de pago) ──────────────────────────────
@@ -188,7 +206,7 @@ export default function ProducerDashboard() {
     }
 
     return dashboardAlerts;
-  }, [pendingOrders, readiness, user?.onboardingCompleted]);
+  }, [pendingOrders, readiness, user?.onboardingCompleted, activeCampaigns]);
 
   if (showPageLoader) {
     return <PageLoader message="Cargando dashboard..." className="animate-fade-in" />;

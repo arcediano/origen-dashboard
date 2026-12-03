@@ -7,6 +7,11 @@ import DashboardHomePage from '@/app/dashboard/page';
 const state = vi.hoisted(() => ({
   readiness: null as unknown,
   onboardingCompleted: true,
+  activeCampaigns: 0,
+}));
+
+vi.mock('@/lib/api/campaigns', () => ({
+  fetchMyCampaigns: async () => ({ status: 200, data: { data: [], total: state.activeCampaigns } }),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -55,6 +60,17 @@ describe('Home del dashboard: visibilidad del perfil', () => {
   beforeEach(() => {
     state.readiness = null;
     state.onboardingCompleted = true;
+    state.activeCampaigns = 0;
+  });
+
+  it('si hay campañas activas, la alerta avisa de que la publicidad tampoco se muestra', async () => {
+    state.activeCampaigns = 2;
+    state.readiness = report({ blockers: ['DOCUMENT_MISSING:CIF'] });
+    render(<DashboardHomePage />);
+    await waitFor(() =>
+      expect(screen.getByTestId('alert-profile-not-visible')).toHaveTextContent('Tus 2 campañas de publicidad activas tampoco se muestran'),
+    );
+    expect(screen.getByTestId('alert-profile-not-visible').querySelector('a')).toHaveAttribute('href', '/dashboard/profile/certifications');
   });
 
   it('si el perfil no es visible, muestra la alerta con los motivos y el enlace para resolverlo', async () => {

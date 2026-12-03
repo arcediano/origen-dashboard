@@ -8,7 +8,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Megaphone, Receipt, RefreshCw } from 'lucide-react';
+import { ChevronRight, EyeOff, Megaphone, Receipt, RefreshCw } from 'lucide-react';
 import {
   Button,
   Card,
@@ -26,6 +26,8 @@ import { CampanasFilters } from './components/CampanasFilters';
 import { CampaignCard, PLACEMENT_LABELS } from './components/CampaignCard';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { CampaignPerformance } from './components/CampaignPerformance';
+import { useReadiness } from '@/contexts/ReadinessContext';
+import { buildVisibilityAlert, campaignsPausedText } from '@/lib/readiness-blockers';
 
 export default function PublicidadPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -33,6 +35,7 @@ export default function PublicidadPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<CampaignStatus | 'ALL'>('ALL');
+  const { readiness } = useReadiness();
   const [search, setSearch] = useState('');
   const isFirstLoad = useRef(true);
   const showPageLoader = useDelayedLoading(isFirstLoad.current && loading);
@@ -72,6 +75,9 @@ export default function PublicidadPage() {
   const pending = campaigns.filter((c) => c.status === 'PENDING_REVIEW').length;
   const summary = campaigns.length === 0 ? 'Aún no tienes campañas' : `${active} ${active === 1 ? 'activa' : 'activas'} · ${pending} en revisión · ${campaigns.length} en total`;
 
+  // Sin perfil visible la publicidad no se emite (sigue pagada): se avisa aquí, donde el productor mira sus campañas.
+  const visibilityAlert = buildVisibilityAlert(readiness);
+
   const q = search.trim().toLowerCase();
   const visible = q ? campaigns.filter((c) => (c.headline ?? '').toLowerCase().includes(q) || c.productSlug.toLowerCase().includes(q)) : campaigns;
 
@@ -95,6 +101,28 @@ export default function PublicidadPage() {
               </Link>
             }
           />
+
+          {visibilityAlert && (
+            <div
+              role="alert"
+              data-testid="ads-not-visible-alert"
+              className="flex items-start gap-3 rounded-2xl border border-feedback-danger/30 border-l-4 border-l-feedback-danger bg-surface-alt p-4 shadow-subtle"
+            >
+              <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-feedback-danger-text" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-origen-bosque">Tu publicidad está en pausa</p>
+                <p className="text-sm text-text-subtle">
+                  Mientras tu perfil no sea visible para los compradores, ninguna de tus campañas se muestra en la web ni en la app.{' '}
+                  {active > 0 ? campaignsPausedText(active) : 'Las que reserves tampoco se mostrarán hasta que vuelvas a ser visible.'}
+                </p>
+                {visibilityAlert.action && (
+                  <Link href={visibilityAlert.action.href} className="mt-2 inline-block text-sm font-semibold text-hoja-tinta underline">
+                    {visibilityAlert.action.label}
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Rendimiento: cifras, serie diaria y desglose */}
           <CampaignPerformance placementLabels={PLACEMENT_LABELS} summary={summary} />
@@ -122,9 +150,9 @@ export default function PublicidadPage() {
             />
 
             {refreshing ? (
-              <div className="grid gap-3 lg:grid-cols-2" aria-busy="true">
+              <div className="space-y-3" aria-busy="true">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-36 animate-pulse rounded-2xl bg-origen-pastel/30" />
+                  <div key={i} className="h-36 animate-pulse rounded-2xl border border-border-subtle bg-surface-alt" />
                 ))}
               </div>
             ) : visible.length === 0 ? (
@@ -141,7 +169,7 @@ export default function PublicidadPage() {
                 />
               </Card>
             ) : (
-              <div className="grid gap-3 lg:grid-cols-2">
+              <div className="space-y-3">
                 {visible.map((c) => (
                   <CampaignCard key={c.id} campaign={c} onDelete={(id) => void handleDelete(id)} />
                 ))}
