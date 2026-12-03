@@ -116,6 +116,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   personal: 'Información personal',
   business: 'Mi negocio',
   certifications: 'Certificaciones',
+  verification: 'Verificación',
   account: 'Cuenta',
   settings: 'Ajustes de perfil',
   notifications: 'Notificaciones',

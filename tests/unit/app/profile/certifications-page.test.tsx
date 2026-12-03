@@ -49,3 +49,10 @@ describe('Certificaciones del productor', () => {
     expect(screen.getByText('Falta el número de operador')).toBeInTheDocument();
   });
 });
+
+import { getDashboardBreadcrumbs } from '@/constants/sidebar';
+describe('Migas del perfil', () => {
+  it('Verificación aparece en español', () => {
+    expect(getDashboardBreadcrumbs('/dashboard/profile/verification').map((c) => c.label)).toContain('Verificación');
+  });
+});
