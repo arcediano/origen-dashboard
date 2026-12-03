@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('next/server', () => ({ NextRequest: class {}, NextResponse: { json: vi.fn() } }));
 vi.mock('next/headers', () => ({ cookies: vi.fn() }));
 
-import { isSafeDocumentKey } from '@/app/api/document-download/route';
+import { isSafeDocumentKey } from '@/lib/document-key';
 
 describe('isSafeDocumentKey', () => {
   it('acepta claves reales del media-service y las antiguas', () => {
