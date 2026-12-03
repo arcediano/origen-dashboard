@@ -64,6 +64,8 @@ import {
 import { uploadFile } from '@/lib/api/media';
 import { isValidVideoUrl } from '@/lib/onboarding/video';
 import { IMAGE_QUALITY_PRESETS } from '@/lib/validations/image-quality';
+import { checkBannerFile } from '@/lib/validations/banner-check';
+import { BannerFormatAssist } from '@/app/dashboard/profile/components/BannerFormatAssist';
 import {
   PROFILE_IMAGE_COLLECTIONS,
   activeItems,
@@ -409,6 +411,8 @@ export default function BusinessInfoPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  /** Imagen rechazada como cabecera (no panorámica o pequeña) y el motivo: se ofrece adaptarla con el asistente. */
+  const [bannerIssue, setBannerIssue] = useState<{ file: File; message: string } | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [uploadingImageIds, setUploadingImageIds] = useState<ReadonlySet<string>>(new Set());
   const [imageErrors, setImageErrors] = useState<Record<string, string>>({});
@@ -598,20 +602,32 @@ export default function BusinessInfoPage() {
     }
   };
 
-  const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadBanner = async (file: File) => {
     setIsUploadingBanner(true);
     setSaveError(null);
     try {
       const { key, url } = await uploadFile(file, 'visual/banner');
       setForm((prev) => ({ ...prev, banner: url ?? URL.createObjectURL(file), bannerKey: key }));
+      setBannerIssue(null);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Error al subir el banner.');
     } finally {
       setIsUploadingBanner(false);
-      e.target.value = '';
     }
+  };
+
+  const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBannerIssue(null);
+    // La cabecera tiene que ser panorámica y de un mínimo de resolución: si no, error y ayuda del asistente.
+    const check = await checkBannerFile(file);
+    if (!check.ok) {
+      setBannerIssue({ file, message: check.message });
+      return;
+    }
+    await uploadBanner(file);
   };
 
   const handleCancel = () => {
@@ -878,6 +894,17 @@ export default function BusinessInfoPage() {
                   aria-label="Subir banner"
                 />
               </div>
+
+              {bannerIssue && (
+                <div className="px-4 pt-4 sm:px-6">
+                  <BannerFormatAssist
+                    file={bannerIssue.file}
+                    message={bannerIssue.message}
+                    onAdapted={uploadBanner}
+                    onDismiss={() => setBannerIssue(null)}
+                  />
+                </div>
+              )}
 
               {/* Patron "identidad separada del banner": el nombre y el tagline viven
                   siempre en el flujo normal de CardContent (fondo blanco, tipografia de
