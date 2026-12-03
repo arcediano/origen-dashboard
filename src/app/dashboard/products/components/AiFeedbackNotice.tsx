@@ -8,6 +8,7 @@
 
 'use client';
 
+import { parseNetContentFix, formatNetContent } from '@/lib/net-content-fix';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, Check, ChevronDown, ImagePlus, Send, Sparkles } from 'lucide-react';
@@ -37,6 +38,7 @@ const FIELD_LABEL: Record<string, string> = {
   'productionInfo.origin': 'Origen',
   'productionInfo.productionMethod': 'Método de producción',
   'productionInfo.farmName': 'Nombre de la finca',
+  netContent: 'Formato de venta',
   nutritionalInfo: 'Información nutricional',
   allergens: 'Alérgenos',
   'nutritionalInfo.allergens': 'Alérgenos',
@@ -47,6 +49,7 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 const FIELD_STEP: Record<string, FormStepId> = {
+  netContent: 'pricing',
   name: 'basic',
   fullDescription: 'basic',
   shortDescription: 'basic',
@@ -432,6 +435,11 @@ function PhotoBlock({
 const OUTLINE_ACTION =
   'inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 text-sm font-medium text-origen-bosque transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:w-auto';
 
+function friendlyNetContent(text: string): string {
+  const p = parseNetContentFix(text);
+  return p ? formatNetContent(p.netContent, p.netContentUnit) : text;
+}
+
 /**
  * Un problema de la IA como tarjeta propia: de qué campo habla, qué pasa y qué hacer, con las acciones al pie.
  * Si la IA propone el texto corregido (`suggestedFix`) se muestra «ahora → propuesto» y un botón «Aplicar este cambio».
@@ -482,7 +490,7 @@ function ProblemRow({
           ) : null}
           <p className="flex items-start gap-1.5 text-sm font-medium text-foreground">
             <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-            <span className="min-w-0 break-words">{fix.corrected}</span>
+            <span className="min-w-0 break-words">{fix.field === 'netContent' ? friendlyNetContent(fix.corrected) : fix.corrected}</span>
           </p>
         </div>
       )}

@@ -35,6 +35,8 @@ interface StepImagesProps {
   /** Dentro de la pantalla de revisión del onboarding con IA: sin tarjeta ni cabecera propias. */
   embedded?: boolean;
   isPublishedProduct?: boolean;
+  /** `edit`: producto ya creado (la IA solo mejora luz y formato; la principal debe tener fondo blanco). */
+  mode?: 'create' | 'edit';
 }
 
 // Checklist de estilo para fotos subidas a mano (petición del humano,
@@ -90,6 +92,7 @@ export function StepImages({
   completed,
   embedded = false,
   isPublishedProduct = false,
+  mode = 'create',
 }: StepImagesProps) {
   // La imagen principal es la marcada `isMain` (o la primera de la galería)
   const mainImage = gallery.find((img) => img.isMain) ?? gallery[0];
@@ -160,6 +163,12 @@ export function StepImages({
             />
           </div>
           <ImageStyleGuideline />
+          {mode === 'edit' && (
+            <p className="text-sm text-text-subtle" data-testid="main-white-rule">
+              La foto principal debe ser de estudio con fondo blanco; el resto pueden tener cualquier fondo. Al editar, la IA solo
+              corrige luz y formato, nunca el fondo.
+            </p>
+          )}
           <ImageUploader
             value={gallery}
             onChange={onImagesChange}
@@ -169,6 +178,7 @@ export function StepImages({
             uploadButtonText="Arrastra o haz clic para subir imágenes"
             qualityRequirement={IMAGE_QUALITY_PRESETS.productImage}
             allowAiAdapt
+            mode={mode}
           />
         </div>
 

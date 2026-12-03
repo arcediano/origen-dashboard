@@ -5,6 +5,7 @@
 
 'use client';
 
+import { parseNetContentFix, formatNetContent } from '@/lib/net-content-fix';
 import { useState } from 'react';
 import { useEffect } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -251,10 +252,18 @@ export default function EditProductPage() {
                 'productionInfo.origin': formData.productionInfo?.origin ?? '',
                 'productionInfo.productionMethod': formData.productionInfo?.productionMethod ?? '',
                 'productionInfo.farmName': formData.productionInfo?.farmName ?? '',
+                netContent: formatNetContent(formData.netContent, formData.netContentUnit),
               }}
-              onApplyTextFix={(field, corrected) =>
-                handleNestedChange('productionInfo', field.replace('productionInfo.', ''), corrected)
-              }
+              onApplyTextFix={(field, corrected) => {
+                if (field === 'netContent') {
+                  const parsed = parseNetContentFix(corrected);
+                  if (!parsed) throw new Error('Formato no válido');
+                  handleInputChange('netContent', parsed.netContent);
+                  handleInputChange('netContentUnit', parsed.netContentUnit);
+                  return;
+                }
+                handleNestedChange('productionInfo', field.replace('productionInfo.', ''), corrected);
+              }}
             />
           </div>
         )}

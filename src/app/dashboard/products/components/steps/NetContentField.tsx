@@ -17,6 +17,12 @@ interface NetContentFieldProps {
   onChange: (field: 'netContent' | 'netContentUnit', value: number | NetContentUnit | undefined) => void;
 }
 
+/** Atajos para lo más habitual en huevos y bollería: se guardan como unidades (12 ud, 6 ud). */
+const QUICK_FORMATS = [
+  { label: 'Docena (12 ud)', amount: 12 },
+  { label: 'Media docena (6 ud)', amount: 6 },
+] as const;
+
 export function NetContentField({ netContent, netContentUnit, onChange }: NetContentFieldProps) {
   return (
     <div className="space-y-2" data-testid="net-content">
@@ -59,8 +65,31 @@ export function NetContentField({ netContent, netContentUnit, onChange }: NetCon
           </SelectContent>
         </Select>
       </div>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Formatos habituales">
+        <span className="text-xs text-muted-foreground">Atajos:</span>
+        {QUICK_FORMATS.map((q) => {
+          const active = netContent === q.amount && netContentUnit === 'ud';
+          return (
+            <button
+              key={q.label}
+              type="button"
+              aria-pressed={active}
+              data-testid={`net-content-quick-${q.amount}`}
+              onClick={() => {
+                onChange('netContent', q.amount);
+                onChange('netContentUnit', 'ud');
+              }}
+              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera ${
+                active ? 'border-origen-bosque bg-origen-pradera/15 text-origen-bosque' : 'border-border bg-surface text-foreground hover:bg-surface-alt'
+              }`}
+            >
+              {q.label}
+            </button>
+          );
+        })}
+      </div>
       <p className="text-xs text-muted-foreground">
-        Cantidad que lleva cada unidad (p. ej. 500 g, 1 kg, 750 ml, 6 unidades). Se muestra junto al precio: «12,50 € · 500 g».
+        Cantidad que lleva cada unidad (p. ej. 500 g, 1 kg, 750 ml, 6 unidades). No lo pongas en el nombre del producto. Se muestra junto al precio: «12,50 € · 500 g».
       </p>
     </div>
   );

@@ -23,6 +23,7 @@ import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
 import { AddCreditsModal } from './ai-onboarding/AddCreditsModal';
 import { AiProgressSteps, useStageProgress } from './ai-onboarding/AiProgressSteps';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
+import { MAIN_PHOTO_WHITE_ERROR, hasWhiteStudioBackground } from '@/lib/validations/white-background';
 
 // ============================================================================
 // TIPOS
@@ -52,6 +53,12 @@ export interface ImageUploaderProps {
    * se rechaza por proporción o resolución.
    */
   allowAiAdapt?: boolean;
+  /**
+   * `create` (alta): «Adaptar con IA» deja la foto cuadrada y con fondo blanco (1 crédito).
+   * `edit` (producto ya creado): la IA solo corrige luz y formato, nunca el fondo (gratis), y la foto principal
+   * debe ser de estudio con fondo blanco (si no, error).
+   */
+  mode?: 'create' | 'edit';
 }
 
 /** Por debajo de este lado la IA no puede rescatar la foto (el servidor también lo rechaza). */
@@ -71,6 +78,7 @@ export function ImageUploader({
   className,
   qualityRequirement,
   allowAiAdapt = false,
+  mode = 'create',
   accept = {
     'image/*': ['.jpeg', '.jpg', '.png', '.webp', '.gif']
   }
@@ -82,7 +90,10 @@ export function ImageUploader({
   const [showCredits, setShowCredits] = useState(false);
   const [adaptedNotice, setAdaptedNotice] = useState<string | null>(null);
 
-  const adaptStages = ['Preparando tu foto', 'Dejándola cuadrada y con fondo blanco', 'Comprobando que sigue siendo tu producto'];
+  const isEdit = mode === 'edit';
+  const adaptStages = isEdit
+    ? ['Preparando tu foto', 'Corrigiendo luz y formato']
+    : ['Preparando tu foto', 'Dejándola cuadrada y con fondo blanco', 'Comprobando que sigue siendo tu producto'];
   const adaptStage = useStageProgress(adaptStages.length, 8000, adapting);
 
   const refreshQuota = useCallback(() => {
@@ -136,6 +147,12 @@ export function ImageUploader({
         }
       }
 
+      // Edición: la foto principal solo puede ser de estudio con fondo blanco (las secundarias pueden tener cualquier fondo).
+      if (isEdit && value.length === 0 && index === 0 && (await hasWhiteStudioBackground(file)) === false) {
+        errors.push(MAIN_PHOTO_WHITE_ERROR);
+        continue;
+      }
+
       newImages.push({
         id: `temp-${Date.now()}-${index}-${Math.random().toString(36).substring(2, 7)}`,
         url: URL.createObjectURL(file),
@@ -162,7 +179,7 @@ export function ImageUploader({
     if (newImages.length > 0) {
       onChange([...value, ...newImages]);
     }
-  }, [qualityRequirement, allowAiAdapt, refreshQuota, value, onChange]);
+  }, [qualityRequirement, allowAiAdapt, isEdit, refreshQuota, value, onChange]);
 
   const handleDropRejected = useCallback((rejections: FileRejection[]) => {
     const firstRejection = rejections[0];
@@ -201,13 +218,18 @@ export function ImageUploader({
 
   const handleAdaptWithAi = async () => {
     if (!adaptable || adapting) return;
-    if (quota && quota.total - quota.used < AI_CREDIT_COST.PHOTO) {
+    if (!isEdit && quota && quota.total - quota.used < AI_CREDIT_COST.PHOTO) {
       setShowCredits(true);
       return;
     }
     setAdapting(true);
     try {
-      const adapted = await adaptPhotoWithAi(adaptable.file);
+      const adapted = await adaptPhotoWithAi(adaptable.file, mode);
+      if (isEdit && value.length === 0 && (await hasWhiteStudioBackground(adapted)) === false) {
+        setError(MAIN_PHOTO_WHITE_ERROR);
+        setAdaptable(null);
+        return;
+      }
       const image: ProductImage = {
         id: `temp-${Date.now()}-ai-${Math.random().toString(36).substring(2, 7)}`,
         url: URL.createObjectURL(adapted),
@@ -225,6 +247,10 @@ export function ImageUploader({
       setAdaptable(null);
       setError(null);
       const left = Math.max(0, (remainingCredits ?? AI_CREDIT_COST.PHOTO) - AI_CREDIT_COST.PHOTO);
+      if (isEdit) {
+        setAdaptedNotice('Foto mejorada (luz y formato) y añadida. No se ha cambiado el fondo ni se ha gastado ningún crédito.');
+        return;
+      }
       setAdaptedNotice(
         `Foto adaptada y añadida. Se ${AI_CREDIT_COST.PHOTO === 1 ? 'ha usado' : 'han usado'} ${creditsLabel(AI_CREDIT_COST.PHOTO)}` +
           (remainingCredits !== null ? ` · te ${left === 1 ? 'queda' : 'quedan'} ${creditsLabel(left)}.` : '.'),
@@ -254,7 +280,16 @@ export function ImageUploader({
     onChange(value.filter(img => img.id !== id));
   };
 
-  const handleSetMain = (id: string) => {
+  const handleSetMain = async (id: string) => {
+    if (isEdit) {
+      const candidate = value.find((img) => img.id === id);
+      const source = candidate?.file ?? candidate?.url;
+      if (source && (await hasWhiteStudioBackground(source)) === false) {
+        setError(MAIN_PHOTO_WHITE_ERROR);
+        return;
+      }
+      setError(null);
+    }
     onChange(value.map(img => ({
       ...img,
       isMain: img.id === id,
@@ -318,16 +353,21 @@ export function ImageUploader({
                   ) : (
                     <Sparkles className="h-4 w-4" aria-hidden />
                   )}
-                  {adapting ? 'Adaptando…' : 'Adaptar con IA (' + creditsLabel(AI_CREDIT_COST.PHOTO) + ')'}
+                  {adapting ? (isEdit ? 'Mejorando…' : 'Adaptando…') : isEdit ? 'Mejorar luz y formato (gratis)' : 'Adaptar con IA (' + creditsLabel(AI_CREDIT_COST.PHOTO) + ')'}
                 </button>
                 {adapting ? (
                   <AiProgressSteps stages={adaptStages} current={adaptStage} className="sm:max-w-xs" />
+                ) : (
+                isEdit ? (
+                  <span className="text-sm text-text-subtle">
+                    La dejamos cuadrada y a buena resolución, con la luz ajustada. No cambiamos el fondo. Sin coste.
+                  </span>
                 ) : (
                 <span className="text-sm text-text-subtle">
                   La dejamos cuadrada, a buena resolución y con fondo blanco. Solo se cobra si la foto sale bien
                   {remainingCredits !== null ? ` · te ${remainingCredits === 1 ? 'queda' : 'quedan'} ${creditsLabel(remainingCredits)}` : ''}.
                 </span>
-                )}
+                ))}
               </div>
             )}
           </AlertDescription>
@@ -374,7 +414,7 @@ export function ImageUploader({
                 {showMainBadge && !image.isMain && (
                   <button
                     type="button"
-                    onClick={() => handleSetMain(image.id)}
+                    onClick={() => void handleSetMain(image.id)}
                     className="p-2.5 bg-surface-alt/95 rounded-lg shadow-subtle hover:bg-origen-crema transition-colors"
                     aria-label="Marcar como principal"
                     title="Marcar como principal"
