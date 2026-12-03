@@ -6,6 +6,7 @@ import type { AiFeedback } from '@/lib/api/products';
 const aiApi = vi.hoisted(() => ({
   getAiAssistQuota: vi.fn(),
   regenerateProductPhoto: vi.fn(),
+  suggestProductFix: vi.fn(),
 }));
 vi.mock('@/lib/api/ai-assist', () => {
   class AiAssistError extends Error {
@@ -498,5 +499,93 @@ describe('AiFeedbackNotice · foto validada por el equipo', () => {
     expect(screen.getByRole('heading', { name: /listo para volver a enviarse/ })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('ai-photo-approved-resubmit'));
     expect(onResubmit).toHaveBeenCalled();
+  });
+});
+
+describe('AiFeedbackNotice · «Proponer un cambio» en avisos sin texto corregido (avisos antiguos)', () => {
+  const oldFeedback = (): AiFeedback => ({
+    kind: 'NEEDS_CORRECTION',
+    problems: [
+      {
+        field: 'productionInfo.productionMethod',
+        message: 'Dice «ecológicos» sin certificación. Añádela o quita la palabra.',
+      },
+    ],
+    attempt: 1,
+    createdAt: '2026-12-02T10:00:00Z',
+  });
+  const html = '<p>Las gallinas viven en libertad, todos ellos ecológicos.</p>';
+
+  beforeEach(() => aiApi.suggestProductFix.mockReset());
+
+  it('ofrece «Proponer un cambio», lo pide a la IA y luego deja aplicarlo con un clic (texto sin etiquetas HTML)', async () => {
+    aiApi.suggestProductFix.mockResolvedValue({
+      field: 'productionInfo.productionMethod',
+      corrected: '<p>Las gallinas viven en libertad.</p>',
+      alreadyFixed: false,
+    });
+    const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AiFeedbackNotice
+        feedback={oldFeedback()}
+        productId="p1"
+        onApplyTextFix={onApplyTextFix}
+        currentTextValues={{ 'productionInfo.productionMethod': html }}
+      />,
+    );
+    expect(screen.queryByTestId('ai-fix-apply')).toBeNull();
+    fireEvent.click(screen.getByTestId('ai-fix-request'));
+    await waitFor(() => expect(aiApi.suggestProductFix).toHaveBeenCalledWith('p1', 'productionInfo.productionMethod'));
+    const proposal = await screen.findByTestId('ai-fix-proposal');
+    expect(proposal).toHaveTextContent('Las gallinas viven en libertad.');
+    expect(proposal).not.toHaveTextContent('<p>');
+    fireEvent.click(screen.getByTestId('ai-fix-apply'));
+    await waitFor(() =>
+      expect(onApplyTextFix).toHaveBeenCalledWith('productionInfo.productionMethod', '<p>Las gallinas viven en libertad.</p>'),
+    );
+    expect(screen.queryByTestId('ai-fix-request')).toBeNull();
+  });
+
+  it('si el texto ya está corregido lo dice y no ofrece aplicar nada', async () => {
+    aiApi.suggestProductFix.mockResolvedValue({ field: 'productionInfo.productionMethod', corrected: html, alreadyFixed: true });
+    render(
+      <AiFeedbackNotice feedback={oldFeedback()} productId="p1" onApplyTextFix={vi.fn()} currentTextValues={{ 'productionInfo.productionMethod': html }} />,
+    );
+    fireEvent.click(screen.getByTestId('ai-fix-request'));
+    expect(await screen.findByTestId('ai-fix-already')).toBeInTheDocument();
+    expect(screen.queryByTestId('ai-fix-apply')).toBeNull();
+    expect(screen.queryByTestId('ai-fix-request')).toBeNull();
+  });
+
+  it('si falla la petición avisa y deja reintentar', async () => {
+    aiApi.suggestProductFix.mockRejectedValueOnce(new Error('x'));
+    render(<AiFeedbackNotice feedback={oldFeedback()} productId="p1" onApplyTextFix={vi.fn()} currentTextValues={{}} />);
+    fireEvent.click(screen.getByTestId('ai-fix-request'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No hemos podido preparar el cambio/);
+    expect(screen.getByTestId('ai-fix-request')).toBeInTheDocument();
+  });
+
+  it('no ofrece proponer en campos que no son de texto del productor ni cuando el aviso ya trae la propuesta', () => {
+    const fb: AiFeedback = {
+      kind: 'NEEDS_CORRECTION',
+      problems: [
+        { field: 'category', message: 'La categoría no encaja' },
+        {
+          field: 'productionInfo.origin',
+          message: 'Habla de granos ecológicos',
+          suggestedFix: { field: 'productionInfo.origin', corrected: 'Provincia de Madrid' },
+        },
+      ],
+      attempt: 1,
+      createdAt: '2026-12-02T10:00:00Z',
+    };
+    render(<AiFeedbackNotice feedback={fb} productId="p1" onApplyTextFix={vi.fn()} currentTextValues={{}} />);
+    expect(screen.queryByTestId('ai-fix-request')).toBeNull();
+    expect(screen.getByTestId('ai-fix-apply')).toBeInTheDocument();
+  });
+
+  it('sin forma de aplicar cambios (onApplyTextFix) no ofrece la propuesta', () => {
+    render(<AiFeedbackNotice feedback={oldFeedback()} productId="p1" />);
+    expect(screen.queryByTestId('ai-fix-request')).toBeNull();
   });
 });
