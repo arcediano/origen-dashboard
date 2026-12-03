@@ -54,7 +54,7 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
           <h2 id="performance-heading" className="text-lg font-semibold text-origen-bosque">Rendimiento</h2>
           <p className="text-sm text-text-subtle">Cuántas veces se ha visto y pulsado tu publicidad, medido en la web y la app.</p>
         </div>
-        <div className="inline-flex w-full rounded-xl bg-origen-pastel/60 p-1 sm:w-auto" role="group" aria-label="Periodo del informe">
+        <div className="inline-flex w-full rounded-xl border border-border-subtle bg-surface-alt p-1 shadow-subtle sm:w-auto" role="group" aria-label="Periodo del informe">
           {REPORT_PERIODS.map((p) => (
             <button
               key={p}
@@ -63,7 +63,7 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
               onClick={() => setDays(p)}
               className={cn(
                 'min-h-10 flex-1 rounded-lg px-4 text-sm font-medium transition-colors sm:flex-none',
-                days === p ? 'bg-origen-bosque text-white shadow-subtle' : 'text-origen-bosque hover:bg-white/60',
+                days === p ? 'bg-origen-bosque text-white shadow-subtle' : 'text-origen-bosque hover:bg-origen-pastel/60',
               )}
             >
               {p} días
@@ -73,7 +73,7 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
       </div>
 
       {summary && (
-        <p className="rounded-xl border border-origen-pradera/30 bg-origen-pastel/40 px-4 py-2.5 text-sm font-medium text-origen-bosque" data-testid="campaign-summary">
+        <p className="rounded-xl border border-border-subtle border-l-4 border-l-origen-hoja bg-surface-alt px-4 py-2.5 text-sm font-medium text-origen-bosque shadow-subtle" data-testid="campaign-summary">
           {summary}
         </p>
       )}

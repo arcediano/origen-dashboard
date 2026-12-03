@@ -191,7 +191,7 @@ function StepHeader({ current }: { current: Step }) {
 function StepIntro({ current }: { current: Step }) {
   const s = STEPS.find((x) => x.id === current)!;
   return (
-    <div className="rounded-2xl bg-origen-pastel/40 px-4 py-4 sm:px-5" data-testid="step-intro">
+    <div className="rounded-2xl border border-border-subtle border-l-4 border-l-origen-hoja bg-surface-alt px-4 py-4 shadow-subtle sm:px-5" data-testid="step-intro">
       <h2 className="text-base font-bold text-origen-bosque sm:text-lg">{s.title}</h2>
       <p className="mt-1 text-sm text-origen-oscuro">{s.intro}</p>
       <p className="mt-2 flex items-start gap-1.5 text-xs text-text-subtle">
@@ -557,15 +557,17 @@ export default function ReservarPuntoPage() {
                 { icon: Check, text: 'Sin permanencia: pagas solo los días que eliges' },
                 { icon: ShieldCheck, text: 'Si no aprobamos el banner, te devolvemos todo' },
               ].map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-2.5 rounded-2xl bg-origen-pastel/40 px-3.5 py-3 text-xs font-medium text-origen-oscuro sm:text-sm">
-                  <Icon className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-                  {text}
+                <li key={text} className="flex items-center gap-2.5                 rounded-2xl border border-border-subtle bg-surface-alt px-3.5 py-3 text-xs font-medium text-origen-oscuro shadow-subtle sm:text-sm">
+                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-origen-pastel">
+                                    <Icon className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
+                                  </span>
+                                  {text}
                 </li>
               ))}
             </ul>
             {placements === null ? (
               <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
-                {[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-xl bg-origen-pastel/40" />)}
+                {[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-2xl border border-border-subtle bg-surface-alt" />)}
               </div>
             ) : placements.length === 0 ? (
               <Card><EmptyState size="sm" icon={<Megaphone className="h-6 w-6" />} title="Sin puntos disponibles" description="Ahora mismo no hay puntos de publicidad abiertos a reserva. Vuelve a mirar más adelante." /></Card>

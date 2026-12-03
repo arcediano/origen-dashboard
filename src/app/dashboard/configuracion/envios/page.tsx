@@ -371,7 +371,7 @@ export default function EnviosPage() {
         )}
 
         {saveSuccess && (
-          <Alert className="border-origen-pradera/30 bg-origen-pastel/40">
+          <Alert className="border-origen-pradera/40 bg-surface-alt shadow-subtle">
             <CheckCircle2 className="w-4 h-4 text-hoja-tinta" />
             <AlertDescription className="text-origen-bosque">{saveSuccess}</AlertDescription>
           </Alert>
