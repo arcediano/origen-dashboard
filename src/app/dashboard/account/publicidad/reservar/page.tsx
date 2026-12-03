@@ -2,7 +2,7 @@
 
 /**
  * Reservar un punto de publicidad (CPD): el productor elige DÓNDE se verá su banner, QUÉ promociona (un producto o su perfil),
- * CUÁNDO (días desde mañana), escribe los textos del banner viendo cómo quedará y paga con tarjeta. La foto no se sube ni se
+ * CUÁNDO (días desde mañana), escribe los textos del banner viendo cómo quedará y paga con tarjeta o con créditos. La foto no se sube ni se
  * retoca: es la de su producto (o, en un perfil, el collage de sus más vendidos o una foto de su perfil). Los textos los escribe
  * él (sin asistente de IA); antes de pagar se corrige la ortografía y se bloquea lo no permitido. La campaña queda pendiente de
  * revisión; si se rechaza se devuelve todo el importe.
@@ -149,15 +149,16 @@ function uniqueUrls(urls: Array<string | null | undefined>): string[] {
   return Array.from(new Set(urls.filter((u): u is string => typeof u === 'string' && u.startsWith('https://')))).slice(0, 24);
 }
 
-function StepHeader({ current }: { current: Step }) {
+function StepHeader({ current, credits = false }: { current: Step; credits?: boolean }) {
   const idx = STEPS.findIndex((s) => s.id === current);
+  const hintOf = (s: (typeof STEPS)[number]) => (credits && s.id === 'pago' ? 'Revisión y créditos' : s.hint);
   return (
     <nav aria-label="Pasos de la reserva">
       {/* Móvil: «Paso 2 de 5 · Qué», lo que se decide y una barra de progreso (el listado completo no cabe en 360 px) */}
       <div className="sm:hidden" data-testid="steps-compact">
         <p className="text-sm text-origen-oscuro">
           <strong className="text-origen-bosque">Paso {idx + 1} de {STEPS.length}</strong> · {STEPS[idx].label}
-          <span className="text-text-subtle"> — {STEPS[idx].hint}</span>
+          <span className="text-text-subtle"> — {hintOf(STEPS[idx])}</span>
         </p>
         <div className="mt-2 flex gap-1" aria-hidden="true">
           {STEPS.map((s, i) => (
@@ -179,7 +180,7 @@ function StepHeader({ current }: { current: Step }) {
             </span>
             <span className="min-w-0">
               <span className={cn('block text-sm font-semibold', i === idx ? 'text-origen-bosque' : 'text-text-subtle')}>{s.label}</span>
-              <span className="block truncate text-xs text-text-subtle">{s.hint}</span>
+              <span className="block truncate text-xs text-text-subtle">{hintOf(s)}</span>
             </span>
             {i < STEPS.length - 1 && <span className="mt-3.5 hidden h-px flex-1 bg-border lg:block" aria-hidden="true" />}
           </li>
@@ -190,8 +191,17 @@ function StepHeader({ current }: { current: Step }) {
 }
 
 /** Qué se pide en el paso actual y por qué: un título, una explicación y qué hace falta tener a mano. */
-function StepIntro({ current }: { current: Step }) {
-  const s = STEPS.find((x) => x.id === current)!;
+const CREDITS_STEP_TEXT: Partial<Record<Step, { title?: string; intro?: string }>> = {
+  fechas: { intro: 'Contratas días seguidos, sin permanencia. Cada día cuesta unos créditos según el punto, y el total lo ves aquí mismo.' },
+  pago: {
+    title: 'Revisa tu reserva y confírmala',
+    intro: 'Los créditos se descuentan al reservar, sin pasar por tu tarjeta. Una persona del equipo revisa el banner antes de publicarlo; si no se aprueba, te devolvemos los créditos.',
+  },
+};
+
+function StepIntro({ current, credits = false }: { current: Step; credits?: boolean }) {
+  const base = STEPS.find((x) => x.id === current)!;
+  const s = credits ? { ...base, ...CREDITS_STEP_TEXT[current] } : base;
   return (
     <div className="rounded-2xl border border-border-subtle border-l-4 border-l-origen-hoja bg-surface-alt px-4 py-4 shadow-subtle sm:px-5" data-testid="step-intro">
       <h2 className="text-base font-bold text-origen-bosque sm:text-lg">{s.title}</h2>
@@ -243,6 +253,8 @@ export default function ReservarPuntoPage() {
   const [placements, setPlacements] = useState<AdPlacement[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [placement, setPlacement] = useState<AdPlacement | null>(null);
+  /** Las reservas se pagan con créditos (en vez de tarjeta): textos y precios en créditos. */
+  const creditsMode = placement ? !!placement.payWithCredits : !!placements?.some((p) => p.payWithCredits);
 
   // Destino
   const [targetType, setTargetType] = useState<AdTargetType | null>(null);
@@ -513,9 +525,9 @@ export default function ReservarPuntoPage() {
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-origen-pradera/10 text-hoja-tinta">
             <Check className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="mt-3 text-xl font-semibold text-origen-bosque">¡Reserva pagada!</h1>
+          <h1 className="mt-3 text-xl font-semibold text-origen-bosque">{creditsMode ? '¡Reserva confirmada!' : '¡Reserva pagada!'}</h1>
           <p className="mt-1 text-sm text-text-subtle">
-            Tu banner queda en revisión. Si lo aprobamos, se publicará el {formatDay(start)} y se verá hasta el {formatDay(end)}. Si no lo aprobamos, te devolvemos todo el importe.
+            Tu banner queda en revisión. Si lo aprobamos, se publicará el {formatDay(start)} y se verá hasta el {formatDay(end)}. Si no lo aprobamos, {creditsMode ? 'te devolvemos los créditos' : 'te devolvemos todo el importe'}.
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Link href="/dashboard/account/publicidad"><Button variant="primary" className="w-full sm:w-auto">Ver mis campañas</Button></Link>
@@ -534,10 +546,10 @@ export default function ReservarPuntoPage() {
             Campañas y rendimiento
           </Link>
           <h1 className="text-xl font-semibold text-origen-bosque sm:text-2xl">Reservar publicidad</h1>
-          <p className="mt-0.5 text-sm text-text-subtle">Elige dónde se verá tu banner en la web y la app, escribe sus textos y paga con tarjeta en 5 pasos.</p>
+          <p className="mt-0.5 text-sm text-text-subtle">Elige dónde se verá tu banner en la web y la app, {creditsMode ? 'escribe sus textos y resérvalo con tus créditos en 5 pasos.' : 'escribe sus textos y paga con tarjeta en 5 pasos.'}</p>
         </header>
         <div className="rounded-2xl border border-border bg-surface-alt p-4 shadow-subtle">
-          <StepHeader current={step} />
+          <StepHeader current={step} credits={creditsMode} />
           {placement && step !== 'punto' && step !== 'pago' && (
             <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle pt-3 text-sm" data-testid="reservation-recap">
               <div className="flex gap-1.5"><dt className="text-text-subtle">Punto:</dt><dd className="font-medium text-origen-bosque">{placement.label}</dd></div>
@@ -548,7 +560,7 @@ export default function ReservarPuntoPage() {
           )}
         </div>
 
-        <StepIntro current={step} />
+        <StepIntro current={step} credits={creditsMode} />
 
         {/* 1 · Dónde */}
         {step === 'punto' && (
@@ -556,8 +568,8 @@ export default function ReservarPuntoPage() {
             <ul className="grid gap-2 sm:grid-cols-3" data-testid="reservation-guarantees">
               {[
                 { icon: Eye, text: 'Tu producto o perfil, delante de quien compra en Origen' },
-                { icon: Check, text: 'Sin permanencia: pagas solo los días que eliges' },
-                { icon: ShieldCheck, text: 'Si no aprobamos el banner, te devolvemos todo' },
+                { icon: Check, text: creditsMode ? 'Sin permanencia: gastas créditos solo por los días que eliges' : 'Sin permanencia: pagas solo los días que eliges' },
+                { icon: ShieldCheck, text: creditsMode ? 'Si no aprobamos el banner, te devolvemos los créditos' : 'Si no aprobamos el banner, te devolvemos todo' },
               ].map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-center gap-2.5                 rounded-2xl border border-border-subtle bg-surface-alt px-3.5 py-3 text-xs font-medium text-origen-oscuro shadow-subtle sm:text-sm">
                                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-origen-pastel">
@@ -668,7 +680,8 @@ export default function ReservarPuntoPage() {
             <div role="radiogroup" aria-label="Duración" className="grid grid-cols-3 gap-2" data-testid="packs">
               {PACK_DAYS.map((d) => {
                 const total = packTotalCents(placement.dailyRate, d);
-                const off = PACK_DISCOUNT_PERCENT[d];
+                const off = creditsMode ? 0 : PACK_DISCOUNT_PERCENT[d];
+                const perDay = placement.dailyPriceCredits ?? 0;
                 return (
                   <button
                     key={d}
@@ -683,15 +696,15 @@ export default function ReservarPuntoPage() {
                     )}
                   >
                     <span className="block text-base font-semibold text-origen-bosque">{d} {d === 1 ? 'día' : 'días'}</span>
-                    <span className="block text-sm text-origen-oscuro">{formatEur(total)}</span>
-                    <span className="block text-[11px] text-text-subtle">{formatEur(Math.round(total / d))}/día</span>
+                    <span className="block text-sm text-origen-oscuro">{creditsMode ? formatCredits(perDay * d) : formatEur(total)}</span>
+                    <span className="block text-[11px] text-text-subtle">{creditsMode ? `${formatCredits(perDay)}/día` : `${formatEur(Math.round(total / d))}/día`}</span>
                     {off > 0 && <Badge variant="success" size="sm" className="mt-1">-{off} %</Badge>}
                   </button>
                 );
               })}
             </div>
             <p className="text-sm text-text-subtle">
-              Elige el primer día: tu publicidad ocupa {packDays} {packDays === 1 ? 'día' : 'días seguidos'} desde ahí. Cuantos más días, mejor precio por día. Se reserva desde mañana; los días en rojo ya están completos en este punto. Precios con IVA incluido.
+              Elige el primer día: tu publicidad ocupa {packDays} {packDays === 1 ? 'día' : 'días seguidos'} desde ahí. {creditsMode ? '' : 'Cuantos más días, mejor precio por día. '}Se reserva desde mañana; los días en rojo ya están completos en este punto.{creditsMode ? '' : ' Precios con IVA incluido.'}
             </p>
             {availabilityError && <Alert variant="error"><AlertDescription>{availabilityError}</AlertDescription></Alert>}
             {!availability && !availabilityError && <div className="h-72 animate-pulse rounded-2xl bg-origen-pastel/40" aria-busy="true" />}
