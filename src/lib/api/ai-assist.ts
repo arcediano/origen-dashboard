@@ -338,6 +338,15 @@ export async function getRewardsProgress(): Promise<RewardsProgress | null> {
   }
 }
 
+/** Saldo del productor y últimos movimientos (ledger; antes de abrirse el wallet, el cálculo anterior). */
+export async function getCreditsWallet(): Promise<{ balance: number; source: 'ledger' | 'legacy' } | null> {
+  try {
+    return await gatewayClient.get<{ balance: number; source: 'ledger' | 'legacy' }>('/ai-assist/credits/wallet');
+  } catch {
+    return null;
+  }
+}
+
 export async function getAiCreditsPricing(): Promise<AiCreditsPricingInfo> {
   try {
     return await gatewayClient.get<AiCreditsPricingInfo>('/ai-assist/credits');

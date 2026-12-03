@@ -95,3 +95,6 @@ export function bannerIssues(d: BannerDraft): string[] {
 export function formatEur(cents: number): string {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100);
 }
+
+/** «12 créditos» / «1 crédito». */
+export const formatCredits = (n: number): string => `${n} crédito${n === 1 ? '' : 's'}`;
