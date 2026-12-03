@@ -17,10 +17,10 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { Card, CardContent, CardHeader, CardTitle, PageLoader } from '@arcediano/ux-library';
+import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
+import { Card, CardContent, PageLoader } from '@arcediano/ux-library';
 import { Button, Badge } from '@arcediano/ux-library';
 import { Alert, AlertDescription } from '@arcediano/ux-library';
-import { Progress } from '@arcediano/ux-library';
 import { ConfirmDialog, DateInput, Spinner } from '@arcediano/ux-library';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@arcediano/ux-library';
 import { appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
@@ -52,6 +52,8 @@ interface CertItem {
   expiresAt: string | null;
   pendingDocumentRef: string | null; // ADR-009: renovación graciosa pendiente
   pendingExpiresAt: string | null;
+  /** Motivo con el que el equipo de Origen rechazó la certificación. */
+  rejectedReason?: string | null;
 }
 
 interface LegalDocItem {
@@ -68,6 +70,8 @@ interface LegalDocItem {
   expiresAt: string | null;
   pendingDocumentRef?: string | null; // ADR-009
   pendingExpiresAt?: string | null;
+  /** Motivo con el que el equipo de Origen rechazó el documento. */
+  rejectedReason?: string | null;
 }
 
 const DOC_META: Record<DocType, { label: string; description: string; category: string }> = {
@@ -141,7 +145,23 @@ function resolveDocumentUrl(documentRef: string | null, explicitUrl: string | nu
 }
 
 function getCardTone(): string {
-  return 'border-border-subtle bg-surface-alt';
+  return 'border-border-subtle bg-surface-alt shadow-subtle';
+}
+
+/** Aviso en línea dentro de una card: sin caja propia para no anidar cards. */
+function StatusNote({ tone, icon, children }: { tone: 'danger' | 'warning'; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <p className={`flex items-start gap-2 text-xs ${tone === 'danger' ? 'text-feedback-danger-text' : 'text-feedback-warning-text'}`}>
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/** Motivo visible por el que el botón de guardar está desactivado. */
+function missingHint(missing: string[]): string | null {
+  if (missing.length === 0) return null;
+  return `Para guardar falta: ${missing.join(' y ')}.`;
 }
 
 // ─── Componente ───────────────────────────────────────────────────────────────
@@ -273,6 +293,7 @@ export default function CertificationsPage() {
         expiresAt: c.expiresAt ?? null,
         pendingDocumentRef: c.pendingDocumentKey ?? null, // ADR-009
         pendingExpiresAt: c.pendingExpiresAt ?? null,
+        rejectedReason: c.rejectedReason ?? null,
       }));
 
       // Documentos legales (solo CIF es obligatorio): construct from known types + merge API data
@@ -302,6 +323,7 @@ export default function CertificationsPage() {
           existing.expiresAt = d.expiresAt ?? null;
           existing.pendingDocumentRef = d.pendingDocumentKey ?? null; // ADR-009
           existing.pendingExpiresAt = d.pendingExpiresAt ?? null;
+          existing.rejectedReason = d.rejectedReason ?? null;
         }
       }
 
@@ -523,19 +545,19 @@ export default function CertificationsPage() {
   return (
     <>
     <div className="w-full">
-      <PageHeader
-        title="Certificaciones"
-        description="Sube y gestiona tus certificados de calidad y la documentación obligatoria para acreditar tu tienda"
-        badgeIcon={FileBadge}
-        badgeText="Certificaciones"
-        tooltip="Certificaciones"
-        tooltipDetailed="Gestiona tus certificaciones de calidad, sellos ecológicos y documentos legales de tu tienda."
-        showBackButton={true}
-        onBack={() => router.push('/dashboard/profile')}
-      />
-
-      <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
-        <div className="mt-6 space-y-6">
+      <div className={`container mx-auto space-y-6 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
+        <div>
+          <PageHeader
+            title="Certificaciones"
+            description="Documentación legal y certificados de calidad de tu tienda"
+            badgeIcon={FileBadge}
+            badgeText="Perfil comercial"
+            tooltip="Certificaciones"
+            tooltipDetailed="Solo el CIF/NIF es obligatorio para vender. El seguro, la formación y los certificados de calidad son opcionales: los verificados muestran un sello de confianza en tu perfil."
+          />
+          <ProfileSectionNav className="mt-3" />
+        </div>
+        <div className="space-y-6">
           {/* Error global de carga */}
           {error && (
             <Alert variant="error">
@@ -577,77 +599,57 @@ export default function CertificationsPage() {
             </Alert>
           )}
 
-          {/* Barra de progreso */}
-          {!loading && !error && (
-            <Card className="border-origen-pradera/20">
-              <CardContent className="p-6">
-                <div className="flex flex-col gap-5">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                      <h3 className="font-semibold text-origen-bosque">Estado de verificación</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {verifiedCerts + verifiedDocs} de {totalItems} elementos verificados
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="w-full sm:w-48">
-                        <Progress value={overallProgress} className="h-2.5" />
-                      </div>
-                      <span className="text-lg font-bold text-hoja-tinta">{overallProgress}%</span>
-                    </div>
+          {/* Resumen: qué es obligatorio y qué es opcional */}
+          {!loading && !error && (() => {
+            const cif = legalDocs.find((d) => d.type === 'CIF');
+            const cifUploaded = !!cif && hasDocumentReference(cif.documentRef, cif.documentUrl);
+            const cifBadge = getStatusBadge(cifUploaded ? cif!.status : null, cif?.expiresAt ?? null);
+            const optionalDocs = legalDocs.filter((d) => d.type !== 'CIF');
+            const optionalVerified = optionalDocs.filter((d) => d.status === 'VERIFIED').length;
+            const allGood = !!cif && cifUploaded && cif.status === 'VERIFIED' && expiredCount === 0 && rejectedCount === 0;
+            return (
+              <section aria-labelledby="cert-summary" data-testid="cert-summary" className="rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-subtle sm:p-5">
+                <h2 id="cert-summary" className="sr-only">Resumen de tu documentación</h2>
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-text-subtle">Obligatorio</dt>
+                    <dd className="flex flex-wrap items-center gap-2 text-sm font-semibold text-origen-bosque">
+                      CIF / NIF {cifBadge}
+                    </dd>
                   </div>
-                  <div>
-                    <div className="flex flex-wrap gap-2">
-                      {verifiedCerts + verifiedDocs > 0 && <Badge variant="success"><CheckCircle className="w-3 h-3 mr-1" />{verifiedCerts + verifiedDocs} verificados</Badge>}
-                      {pendingCount > 0 && <Badge variant="warning"><Clock className="w-3 h-3 mr-1" />{pendingCount} en revisión</Badge>}
-                      {rejectedCount > 0 && <Badge variant="danger"><AlertCircle className="w-3 h-3 mr-1" />{rejectedCount} rechazados</Badge>}
-                      {expiredCount > 0 && <Badge variant="danger"><AlertTriangle className="w-3 h-3 mr-1" />{expiredCount} caducados</Badge>}
-                      {expiringSoonCount > 0 && <Badge variant="warning"><CalendarClock className="w-3 h-3 mr-1" />{expiringSoonCount} próximos a caducar</Badge>}
-                    </div>
+                  <div className="space-y-1.5">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-text-subtle">Recomendados</dt>
+                    <dd className="text-sm text-origen-bosque">
+                      <span className="font-semibold">{optionalVerified} de {optionalDocs.length}</span> verificados
+                      <span className="block text-xs text-text-subtle">Seguro de RC y formación</span>
+                    </dd>
                   </div>
-                  {overallProgress === 100 && expiredCount === 0 && rejectedCount === 0 && (
-                    <div className="rounded-xl border border-feedback-success/30 bg-feedback-success-subtle px-4 py-3 text-sm text-origen-hoja flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 shrink-0" />
-                      Toda la documentación está en orden.
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {!loading && !error && (
-            <Card className="border-border-subtle">
-              <CardContent className="p-6">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div>
-                    <h3 className="font-semibold text-origen-bosque">Resumen documental</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Revisa que esta validado, que sigue en revision y que necesita renovacion.
-                    </p>
+                  <div className="space-y-1.5">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-text-subtle">Certificados de calidad</dt>
+                    <dd className="text-sm text-origen-bosque">
+                      {certifications.length === 0
+                        ? <span className="text-text-subtle">Ninguno declarado</span>
+                        : <><span className="font-semibold">{certificationStats.verified} de {certifications.length}</span> verificados</>}
+                    </dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[36rem]">
-                    <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3">
-                      <p className="text-[11px] uppercase tracking-wide text-text-subtle">Validados</p>
-                      <p className="mt-1 text-xl font-semibold text-origen-bosque">{verifiedCerts + verifiedDocs}</p>
-                    </div>
-                    <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3">
-                      <p className="text-[11px] uppercase tracking-wide text-text-subtle">En revisión</p>
-                      <p className="mt-1 text-xl font-semibold text-origen-bosque">{pendingCount}</p>
-                    </div>
-                    <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3">
-                      <p className="text-[11px] uppercase tracking-wide text-text-subtle">Caducados</p>
-                      <p className="mt-1 text-xl font-semibold text-origen-bosque">{expiredCount}</p>
-                    </div>
-                    <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3">
-                      <p className="text-[11px] uppercase tracking-wide text-text-subtle">Rechazados</p>
-                      <p className="mt-1 text-xl font-semibold text-origen-bosque">{rejectedCount}</p>
-                    </div>
+                </dl>
+                {(pendingCount > 0 || rejectedCount > 0 || expiredCount > 0 || expiringSoonCount > 0) && (
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-border-subtle pt-4">
+                    {pendingCount > 0 && <Badge variant="warning"><Clock className="w-3 h-3 mr-1" />{pendingCount} en revisión</Badge>}
+                    {rejectedCount > 0 && <Badge variant="danger"><AlertCircle className="w-3 h-3 mr-1" />{rejectedCount} rechazados</Badge>}
+                    {expiredCount > 0 && <Badge variant="danger"><AlertTriangle className="w-3 h-3 mr-1" />{expiredCount} caducados</Badge>}
+                    {expiringSoonCount > 0 && <Badge variant="warning"><CalendarClock className="w-3 h-3 mr-1" />{expiringSoonCount} próximos a caducar</Badge>}
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                )}
+                {allGood && (
+                  <p className="mt-4 flex items-center gap-2 border-t border-border-subtle pt-4 text-sm font-medium text-hoja-tinta">
+                    <CheckCircle className="w-4 h-4 shrink-0" />
+                    Tu documentación obligatoria está en orden.
+                  </p>
+                )}
+              </section>
+            );
+          })()}
 
           {/* Sin CIF/NIF válido el perfil no es visible: aviso bloqueante */}
           {!loading && !error && (() => {
@@ -667,7 +669,7 @@ export default function CertificationsPage() {
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-feedback-danger-text" />
                 <div>
                   <p className="font-semibold text-origen-bosque">CIF/NIF obligatorio</p>
-                  <p className="text-sm text-muted-foreground">{message}</p>
+                  <p className="text-sm text-text-subtle">{message}</p>
                 </div>
               </div>
             );
@@ -675,17 +677,17 @@ export default function CertificationsPage() {
 
           {/* Documentación legal obligatoria */}
           {!loading && !error && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
+            <section aria-labelledby="legal-docs-title" className="space-y-3">
+              <div>
+                <h2 id="legal-docs-title" className="flex items-center gap-2 text-lg font-semibold text-origen-bosque">
                   <Shield className="w-5 h-5 text-hoja-tinta" />
                   Documentación legal
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
+                </h2>
+                <p className="text-sm text-text-subtle">
                   El CIF/NIF es obligatorio para operar en la plataforma. El seguro de RC y la formación en manipulación de alimentos son recomendados.
                 </p>
-              </CardHeader>
-              <CardContent>
+              </div>
+              <div>
                 <div className="grid grid-cols-1 gap-4">
                   {legalDocs.map((doc) => (
                     (() => {
@@ -695,7 +697,7 @@ export default function CertificationsPage() {
                       return (
                     <div
                       key={doc.type}
-                      className={`rounded-2xl border p-4 transition-all ${getCardTone()}`}
+                      className={`rounded-2xl border p-4 transition-all ${getCardTone()} `}
                     >
                       <div className="flex flex-col gap-4 h-full">
                         <div className="flex items-start gap-4">
@@ -706,13 +708,13 @@ export default function CertificationsPage() {
                             <div className="flex flex-col gap-2">
                               <div>
                                 <h3 className="font-semibold text-origen-bosque">{doc.label}</h3>
-                                <p className="text-sm text-muted-foreground">{doc.description}</p>
+                                <p className="text-sm text-text-subtle">{doc.description}</p>
                               </div>
                               {/* El badge y la fecha de verificación solo se muestran si hay
                                   fichero real — evita mostrar "Verificado" con "Subir documento" */}
                               <div role="status">{getStatusBadge(hasUploadedDocument ? doc.status : null, doc.expiresAt)}</div>
                               {doc.expiresAt && (
-                                <p className={`text-xs ${doc.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(doc.expiresAt) ? 'text-amber-700' : 'text-muted-foreground'}`}>
+                                <p className={`text-xs ${doc.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(doc.expiresAt) ? 'text-feedback-warning-text' : 'text-text-subtle'}`}>
                                   Caduca el {formatDate(doc.expiresAt)}
                                 </p>
                               )}
@@ -728,31 +730,29 @@ export default function CertificationsPage() {
                           )}
 
                           {doc.status === 'REJECTED' && (
-                            <div className="rounded-xl border border-feedback-danger/30 bg-feedback-danger-subtle px-3 py-2 text-xs text-feedback-danger-text flex items-start gap-2">
-                              <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span>Documento rechazado. Sube una nueva versión.</span>
-                            </div>
+                            <StatusNote tone="danger" icon={<AlertCircle className="w-3.5 h-3.5" />}>
+                              {doc.rejectedReason
+                                ? <>Documento rechazado: <strong>{doc.rejectedReason}</strong>. Sube una nueva versión.</>
+                                : 'Documento rechazado. Sube una nueva versión.'}
+                            </StatusNote>
                           )}
 
                           {doc.pendingDocumentRef && (
-                            <div className="rounded-xl border border-amber-200 bg-feedback-warning-subtle px-3 py-2 text-xs text-amber-700 flex items-start gap-2">
-                              <Clock className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span>Renovación pendiente de revisión. El documento actual permanece activo.</span>
-                            </div>
+                            <StatusNote tone="warning" icon={<Clock className="w-3.5 h-3.5" />}>
+                              Renovación pendiente de revisión. El documento actual permanece activo.
+                            </StatusNote>
                           )}
 
                           {doc.status === 'EXPIRED' && (
-                            <div className="rounded-xl border border-feedback-danger/30 bg-feedback-danger-subtle px-3 py-2 text-xs text-feedback-danger-text flex items-start gap-2">
-                              <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span>Este documento caducó el {formatDate(doc.expiresAt)}. Renuévalo para recuperar visibilidad.</span>
-                            </div>
+                            <StatusNote tone="danger" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
+                              Este documento caducó el {formatDate(doc.expiresAt)}. Renuévalo para recuperar visibilidad.
+                            </StatusNote>
                           )}
 
                           {doc.status === 'PENDING' && (
-                            <div className="rounded-xl border border-amber-200 bg-feedback-warning-subtle px-3 py-2 text-xs text-amber-700 flex items-start gap-2">
-                              <Clock className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span>Documento en revisión. Te avisaremos cuando esté verificado.</span>
-                            </div>
+                            <StatusNote tone="warning" icon={<Clock className="w-3.5 h-3.5" />}>
+                              Documento en revisión. Te avisaremos cuando esté verificado.
+                            </StatusNote>
                           )}
 
                           {hasUploadedDocument && !showUploadZone && (
@@ -784,6 +784,7 @@ export default function CertificationsPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
+                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
                                 disabled={savingFor === doc.type}
                                 leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
                                 onClick={() => requestReplace(doc.type, doc.label, 'doc', doc.status)}
@@ -794,78 +795,100 @@ export default function CertificationsPage() {
                           )}
 
                           {showUploadZone && (
-                            <div className="rounded-2xl border border-dashed border-origen-pradera/40 bg-origen-pradera/5 p-4 space-y-3">
-                              <div>
-                                <DateInput
-                                  id={`expires-${doc.type}`}
-                                  label="Fecha de caducidad del documento"
-                                  min={today}
-                                  value={expiresAtInputs[doc.type] ?? ''}
-                                  onChange={(e) => setExpiresAtInputs((prev) => ({ ...prev, [doc.type]: e.target.value }))}
-                                  required
-                                />
-                              </div>
+                            <div className="space-y-3 border-t border-border-subtle pt-4">
+                              <DateInput
+                                id={`expires-${doc.type}`}
+                                label="Fecha de caducidad (obligatoria)"
+                                min={today}
+                                value={expiresAtInputs[doc.type] ?? ''}
+                                onChange={(e) => setExpiresAtInputs((prev) => ({ ...prev, [doc.type]: e.target.value }))}
+                                required
+                              />
                               {savingFor === doc.type ? (
                                 <div className="flex flex-col items-center justify-center gap-2 py-6">
                                   <Spinner size="sm" variant="primary" />
-                                  <span className="text-xs text-muted-foreground">Subiendo documento…</span>
+                                  <span className="text-xs text-text-subtle">Subiendo documento…</span>
                                 </div>
                               ) : doc.type === 'CIF' ? (
                                 <>
-                                  <p className="text-xs text-muted-foreground">
+                                  <p className="text-xs text-text-subtle">
                                     El CIF/NIF necesita las dos caras. Sube anverso y reverso y pulsa «Guardar».
                                   </p>
-                                  {([
-                                    ['Anverso', 'front'],
-                                    ['Reverso', 'back'],
-                                  ] as const).map(([label, side]) => (
-                                    <div key={side} className="space-y-1.5">
-                                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-                                      <FileUpload
-                                        value={cifSides[side] ? [cifSides[side] as UploadedFile] : []}
-                                        onChange={(files) => setCifSides((prev) => ({ ...prev, [side]: files[0] }))}
-                                        helperText="PDF, JPG o PNG · Máx 5MB"
-                                        accept=".pdf,.jpg,.jpeg,.png"
-                                        multiple={false}
-                                        maxSize={5}
-                                      />
-                                    </div>
-                                  ))}
-                                  <div className="flex flex-wrap items-center justify-end gap-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        setCifSides({});
-                                        setUploadingFor(null);
-                                      }}
-                                    >
-                                      Cancelar
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      disabled={!cifSides.front || !cifSides.back || !expiresAtInputs.CIF}
-                                      onClick={() => void handleCifSave()}
-                                    >
-                                      Guardar CIF/NIF
-                                    </Button>
+                                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    {([
+                                      ['Anverso', 'front'],
+                                      ['Reverso', 'back'],
+                                    ] as const).map(([label, side]) => (
+                                      <div key={side} className="min-w-0 space-y-1.5">
+                                        <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle">{label}</p>
+                                        <FileUpload
+                                          value={cifSides[side] ? [cifSides[side] as UploadedFile] : []}
+                                          onChange={(files) => setCifSides((prev) => ({ ...prev, [side]: files[0] }))}
+                                          helperText="PDF, JPG o PNG · Máx 5MB"
+                                          accept=".pdf,.jpg,.jpeg,.png"
+                                          multiple={false}
+                                          maxSize={5}
+                                        />
+                                      </div>
+                                    ))}
                                   </div>
+                                  {(() => {
+                                    const missing = [
+                                      !cifSides.front && 'el anverso',
+                                      !cifSides.back && 'el reverso',
+                                      !expiresAtInputs.CIF && 'la fecha de caducidad',
+                                    ].filter(Boolean) as string[];
+                                    const hint = missingHint(missing);
+                                    return (
+                                      <div className="space-y-2">
+                                        {hint && (
+                                          <p id="cif-save-hint" role="status" className="text-xs text-feedback-warning-text">
+                                            {hint}
+                                          </p>
+                                        )}
+                                        <div className="flex flex-wrap items-center justify-end gap-2">
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="bg-origen-pastel/60"
+                                            onClick={() => {
+                                              setCifSides({});
+                                              setUploadingFor(null);
+                                            }}
+                                          >
+                                            Cancelar
+                                          </Button>
+                                          <Button
+                                            size="sm"
+                                            disabled={missing.length > 0}
+                                            aria-describedby={hint ? 'cif-save-hint' : undefined}
+                                            onClick={() => void handleCifSave()}
+                                          >
+                                            Guardar CIF/NIF
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })()}
                                 </>
                               ) : (
                                 <>
-                                  <FileUpload
-                                    value={[]}
-                                    onChange={(files) => handleLegalDocUpload(doc.type, files)}
-                                    helperText="Arrastra o haz clic para seleccionar. Sólo PDF · Máx 5MB"
-                                    accept=".pdf"
-                                    multiple={false}
-                                    maxSize={5}
-                                  />
-                                  <div className="flex items-center justify-between gap-3">
-                                    <span className="text-xs text-muted-foreground">
-                                      Arrastra o haz clic para seleccionar
-                                    </span>
-                                    <Button variant="outline" size="sm" onClick={() => setUploadingFor(null)}>
+                                  {expiresAtInputs[doc.type] ? (
+                                    <FileUpload
+                                      value={[]}
+                                      onChange={(files) => handleLegalDocUpload(doc.type, files)}
+                                      helperText="Sólo PDF · Máx 5MB"
+                                      accept=".pdf"
+                                      multiple={false}
+                                      maxSize={5}
+                                    />
+                                  ) : (
+                                    <p className="text-xs text-text-subtle" role="status">
+                                      Indica la fecha de caducidad para poder seleccionar el archivo.
+                                    </p>
+                                  )}
+                                  <div className="flex justify-end">
+                                    <Button variant="outline" size="sm" className="bg-origen-pastel/60" onClick={() => setUploadingFor(null)}>
                                       Cancelar
                                     </Button>
                                   </div>
@@ -879,6 +902,7 @@ export default function CertificationsPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
+                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
                                 disabled={savingFor === doc.type}
                                 leftIcon={<Upload className="w-3.5 h-3.5" />}
                                 onClick={() => setUploadingFor(doc.type)}
@@ -894,29 +918,29 @@ export default function CertificationsPage() {
                     })()
                   ))}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           )}
 
           {/* Certificaciones */}
           {!loading && !error && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
+            <section aria-labelledby="quality-certs-title" className="space-y-3">
+              <div>
+                <h2 id="quality-certs-title" className="flex items-center gap-2 text-lg font-semibold text-origen-bosque">
                   <Award className="w-5 h-5 text-hoja-tinta" />
                   Certificaciones de calidad
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
+                </h2>
+                <p className="text-sm text-text-subtle">
                   Certificados de calidad que avalan tus productos.
                 </p>
-              </CardHeader>
-              <CardContent>
+              </div>
+              <div>
                 {certifications.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-border-subtle bg-surface p-6 text-sm text-muted-foreground">
+                  <p className="rounded-2xl border border-border-subtle bg-surface-alt p-4 text-sm text-text-subtle shadow-subtle">
                     Aún no has declarado certificaciones de calidad en tu perfil.
-                  </div>
+                  </p>
                 ) : (
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {certifications.map((cert) => (
                     (() => {
                       const hasUploadedDocument = hasDocumentReference(cert.documentRef, cert.documentUrl);
@@ -925,7 +949,7 @@ export default function CertificationsPage() {
                       return (
                     <div
                       key={cert.certificationId}
-                      className={`rounded-2xl border p-4 transition-all ${getCardTone()}`}
+                      className={`rounded-2xl border p-4 transition-all ${getCardTone()} ${showUploadZone ? 'md:col-span-2 xl:col-span-3' : ''}`}
                     >
                       <div className="flex flex-col gap-4 h-full">
                         <div className="flex items-start gap-4">
@@ -936,13 +960,13 @@ export default function CertificationsPage() {
                             <div className="flex flex-col gap-2">
                               <div>
                                 <h3 className="font-semibold text-origen-bosque">{cert.name}</h3>
-                                <p className="text-sm text-muted-foreground">{cert.issuingBody}</p>
+                                <p className="text-sm text-text-subtle">{cert.issuingBody}</p>
                               </div>
                               {/* El badge y la fecha de verificación solo se muestran si hay
                                   fichero real — evita mostrar "Verificado" con "Subir certificado" */}
                               <div role="status">{getStatusBadge(hasUploadedDocument ? cert.status : null, cert.expiresAt)}</div>
                               {cert.expiresAt && (
-                                <p className={`text-xs ${cert.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(cert.expiresAt) ? 'text-amber-700' : 'text-muted-foreground'}`}>
+                                <p className={`text-xs ${cert.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(cert.expiresAt) ? 'text-feedback-warning-text' : 'text-text-subtle'}`}>
                                   Caduca el {formatDate(cert.expiresAt)}
                                 </p>
                               )}
@@ -959,31 +983,29 @@ export default function CertificationsPage() {
                           )}
 
                           {cert.status === 'REJECTED' && (
-                            <div className="rounded-xl border border-feedback-danger/30 bg-feedback-danger-subtle px-3 py-2 text-xs text-feedback-danger-text flex items-start gap-2">
-                              <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span>Certificado rechazado. Por favor sube una nueva versión del documento.</span>
-                            </div>
+                            <StatusNote tone="danger" icon={<AlertCircle className="w-3.5 h-3.5" />}>
+                              {cert.rejectedReason
+                                ? <>Certificado rechazado: <strong>{cert.rejectedReason}</strong>. Sube una nueva versión del documento.</>
+                                : 'Certificado rechazado. Sube una nueva versión del documento.'}
+                            </StatusNote>
                           )}
 
                           {cert.pendingDocumentRef && (
-                            <div className="rounded-xl border border-amber-200 bg-feedback-warning-subtle px-3 py-2 text-xs text-amber-700 flex items-start gap-2">
-                              <Clock className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span>Renovación pendiente de revisión. El certificado actual permanece activo.</span>
-                            </div>
+                            <StatusNote tone="warning" icon={<Clock className="w-3.5 h-3.5" />}>
+                              Renovación pendiente de revisión. El certificado actual permanece activo.
+                            </StatusNote>
                           )}
 
                           {cert.status === 'EXPIRED' && (
-                            <div className="rounded-xl border border-feedback-danger/30 bg-feedback-danger-subtle px-3 py-2 text-xs text-feedback-danger-text flex items-start gap-2">
-                              <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span>Este certificado caducó el {formatDate(cert.expiresAt)}. Renuévalo antes de volver a usarlo.</span>
-                            </div>
+                            <StatusNote tone="danger" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
+                              Este certificado caducó el {formatDate(cert.expiresAt)}. Renuévalo antes de volver a usarlo.
+                            </StatusNote>
                           )}
 
                           {cert.status === 'PENDING' && (
-                            <div className="rounded-xl border border-amber-200 bg-feedback-warning-subtle px-3 py-2 text-xs text-amber-700 flex items-start gap-2">
-                              <Clock className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span>Tu certificado está siendo revisado. Te notificaremos cuando esté verificado.</span>
-                            </div>
+                            <StatusNote tone="warning" icon={<Clock className="w-3.5 h-3.5" />}>
+                              Tu certificado está siendo revisado. Te notificaremos cuando esté verificado.
+                            </StatusNote>
                           )}
 
                           {hasUploadedDocument && !showUploadZone && (
@@ -991,6 +1013,7 @@ export default function CertificationsPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
+                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
                                 aria-label={`Ver documento ${cert.name}`}
                                 disabled={openingDoc === cert.documentRef}
                                 leftIcon={<Eye className="w-4 h-4" />}
@@ -1001,6 +1024,7 @@ export default function CertificationsPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
+                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
                                 disabled={savingFor === cert.certificationId}
                                 leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
                                 onClick={() => requestReplace(cert.certificationId, cert.name, 'cert', cert.status)}
@@ -1011,37 +1035,38 @@ export default function CertificationsPage() {
                           )}
 
                           {showUploadZone && (
-                            <div className="rounded-2xl border border-dashed border-origen-pradera/40 bg-origen-pradera/5 p-4 space-y-3">
-                              <div>
-                                <DateInput
-                                  id={`expires-cert-${cert.certificationId}`}
-                                  label="Fecha de caducidad"
-                                  min={today}
-                                  value={expiresAtCertInputs[cert.certificationId] ?? ''}
-                                  onChange={(e) => setExpiresAtCertInputs((prev) => ({ ...prev, [cert.certificationId]: e.target.value }))}
-                                  required
-                                />
-                              </div>
+                            <div className="space-y-3 border-t border-border-subtle pt-4">
+                              <DateInput
+                                id={`expires-cert-${cert.certificationId}`}
+                                label="Fecha de caducidad (obligatoria)"
+                                min={today}
+                                value={expiresAtCertInputs[cert.certificationId] ?? ''}
+                                onChange={(e) => setExpiresAtCertInputs((prev) => ({ ...prev, [cert.certificationId]: e.target.value }))}
+                                required
+                              />
                               {savingFor === cert.certificationId ? (
                                 <div className="flex flex-col items-center justify-center gap-2 py-6">
                                   <Spinner size="sm" variant="primary" />
-                                  <span className="text-xs text-muted-foreground">Subiendo certificado…</span>
+                                  <span className="text-xs text-text-subtle">Subiendo certificado…</span>
                                 </div>
                               ) : (
                                 <>
-                                  <FileUpload
-                                    value={[]}
-                                    onChange={(files) => handleCertUpload(cert.certificationId, files)}
-                                      helperText="Arrastra o haz clic para seleccionar. Sólo PDF · Máx 5MB"
+                                  {expiresAtCertInputs[cert.certificationId] ? (
+                                    <FileUpload
+                                      value={[]}
+                                      onChange={(files) => handleCertUpload(cert.certificationId, files)}
+                                      helperText="Sólo PDF · Máx 5MB"
                                       accept=".pdf"
-                                    multiple={false}
-                                    maxSize={5}
-                                  />
-                                  <div className="flex items-center justify-between gap-3">
-                                    <span className="text-xs text-muted-foreground">
-                                      Arrastra o haz clic para seleccionar
-                                    </span>
-                                    <Button variant="outline" size="sm" onClick={() => setUploadingFor(null)}>
+                                      multiple={false}
+                                      maxSize={5}
+                                    />
+                                  ) : (
+                                    <p className="text-xs text-text-subtle" role="status">
+                                      Indica la fecha de caducidad para poder seleccionar el archivo.
+                                    </p>
+                                  )}
+                                  <div className="flex justify-end">
+                                    <Button variant="outline" size="sm" className="bg-origen-pastel/60" onClick={() => setUploadingFor(null)}>
                                       Cancelar
                                     </Button>
                                   </div>
@@ -1055,6 +1080,7 @@ export default function CertificationsPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
+                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
                                 disabled={savingFor === cert.certificationId}
                                 leftIcon={<Upload className="w-3.5 h-3.5" />}
                                 onClick={() => setUploadingFor(cert.certificationId)}
@@ -1070,16 +1096,10 @@ export default function CertificationsPage() {
                     })()
                   ))}
                 </div>)}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           )}
 
-          <Alert className="mt-6">
-            <AlertDescription>
-              Los documentos verificados aparecen con un sello de confianza en tu perfil público,
-              lo que aumenta la credibilidad con los compradores.
-            </AlertDescription>
-          </Alert>
         </div>
       </div>
     </div>
@@ -1129,9 +1149,11 @@ export default function CertificationsPage() {
         title="¿Reemplazar documento verificado?"
         description={confirmReplace?.label}
         icon={<AlertTriangle className="w-5 h-5" />}
-        body="Al subir un nuevo documento, tus productos dejarán de ser visibles en la plataforma mientras el equipo de Origen revisa y verifica el nuevo archivo. El cambio deja al productor en PENDING_VERIFICATION y la verificación suele tardar entre 24 y 48 horas."
+        body={confirmReplace?.id === 'CIF'
+          ? 'Al subir un nuevo CIF/NIF, tu perfil y tus productos dejarán de ser visibles hasta que el equipo de Origen revise y verifique el nuevo archivo. Suele tardar entre 24 y 48 horas.'
+          : 'El equipo de Origen volverá a revisar el nuevo archivo. Mientras tanto no se verá el sello de verificado. Tu perfil y tus productos siguen visibles.'}
         highlightLabel="Impacto"
-        highlightValue="Productos ocultos hasta nueva verificación"
+        highlightValue={confirmReplace?.id === 'CIF' ? 'Perfil y productos ocultos hasta nueva verificación' : 'Sin impacto en la visibilidad'}
         confirmLabel="Sí, reemplazar documento"
         confirmVariant="danger"
         cancelLabel="Cancelar"
