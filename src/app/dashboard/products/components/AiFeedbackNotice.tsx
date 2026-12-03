@@ -21,6 +21,7 @@ import {
   AiAssistError,
   getAiAssistQuota,
   regenerateProductPhoto,
+  suggestProductFix,
   type RegeneratedProductPhoto,
 } from '@/lib/api/ai-assist';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
@@ -47,6 +48,9 @@ const FIELD_LABEL: Record<string, string> = {
   images: 'Imágenes',
   mainImage: 'Foto principal',
 };
+
+/** Campos de texto del productor para los que la IA puede proponer el cambio bajo demanda. */
+const SUGGESTABLE_FIELDS = ['productionInfo.origin', 'productionInfo.productionMethod', 'productionInfo.farmName'];
 
 const FIELD_STEP: Record<string, FormStepId> = {
   netContent: 'pricing',
@@ -435,6 +439,18 @@ function PhotoBlock({
 const OUTLINE_ACTION =
   'inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 text-sm font-medium text-origen-bosque transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:w-auto';
 
+/** El método de producción se guarda con marcado HTML (<p>…</p>): al productor se le enseña como texto llano. */
+export function plainText(text: string): string {
+  return text
+    .replace(/<\/(p|li|ul|ol|div)>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function friendlyNetContent(text: string): string {
   const p = parseNetContentFix(text);
   return p ? formatNetContent(p.netContent, p.netContentUnit) : text;
@@ -447,9 +463,10 @@ function friendlyNetContent(text: string): string {
 function ProblemRow({
   message,
   label,
-  fix,
+  fix: fixFromAi,
   currentValue,
   onApplyFix,
+  onRequestFix,
   stepLabel,
   onGoToStep,
   stepHref,
@@ -459,11 +476,29 @@ function ProblemRow({
   fix?: { field: string; corrected: string };
   currentValue?: string;
   onApplyFix?: (field: string, corrected: string) => void | Promise<void>;
+  /**
+   * Si el aviso señala un texto pero no trae el cambio propuesto (avisos anteriores a esa función), pide la propuesta
+   * a la IA bajo demanda. Solo se pasa en los campos de texto que admiten propuesta.
+   */
+  onRequestFix?: () => Promise<{ field: string; corrected: string; alreadyFixed: boolean }>;
   stepLabel?: string;
   onGoToStep?: () => void;
   stepHref?: string;
 }) {
   const [state, setState] = useState<'idle' | 'applying' | 'applied' | 'error'>('idle');
+  const [requested, setRequested] = useState<{ field: string; corrected: string; alreadyFixed: boolean } | null>(null);
+  const [requestState, setRequestState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const fix = fixFromAi ?? (requested && !requested.alreadyFixed ? { field: requested.field, corrected: requested.corrected } : undefined);
+  const request = async () => {
+    if (!onRequestFix) return;
+    setRequestState('loading');
+    try {
+      setRequested(await onRequestFix());
+      setRequestState('idle');
+    } catch {
+      setRequestState('error');
+    }
+  };
   const apply = async () => {
     if (!fix || !onApplyFix) return;
     setState('applying');
@@ -485,16 +520,39 @@ function ProblemRow({
           {currentValue ? (
             <p className="flex items-start gap-1.5 text-sm text-text-subtle">
               <span className="shrink-0 font-medium">Ahora:</span>
-              <span className="min-w-0 break-words">{currentValue}</span>
+              <span className="min-w-0 break-words">{plainText(currentValue)}</span>
             </p>
           ) : null}
           <p className="flex items-start gap-1.5 text-sm font-medium text-foreground">
             <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-            <span className="min-w-0 break-words">{fix.field === 'netContent' ? friendlyNetContent(fix.corrected) : fix.corrected}</span>
+            <span className="min-w-0 break-words">{fix.field === 'netContent' ? friendlyNetContent(fix.corrected) : plainText(fix.corrected)}</span>
           </p>
         </div>
       )}
+      {requested?.alreadyFixed && (
+        <p className="mt-3 text-sm text-text-subtle" data-testid="ai-fix-already">
+          Este texto ya parece corregido. Vuelve a enviar el producto a revisión y la IA lo comprobará de nuevo.
+        </p>
+      )}
+      {requestState === 'error' && (
+        <p className="mt-3 text-sm text-feedback-danger-text" role="alert">
+          No hemos podido preparar el cambio. Inténtalo de nuevo o edítalo tú.
+        </p>
+      )}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        {!fix && onRequestFix && !requested && (
+          <Button
+            variant="primary"
+            size="md"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={() => void request()}
+            loading={requestState === 'loading'}
+            loadingText="Preparando el cambio..."
+            data-testid="ai-fix-request"
+          >
+            Proponer un cambio
+          </Button>
+        )}
         {fix && onApplyFix && state !== 'applied' && (
           <Button
             variant="primary"
@@ -769,8 +827,15 @@ export function AiFeedbackNotice({
                 message={p.message}
                 label={label}
                 fix={p.suggestedFix}
-                currentValue={p.suggestedFix ? currentTextValues[p.suggestedFix.field] : undefined}
+                currentValue={
+                  p.suggestedFix ? currentTextValues[p.suggestedFix.field] : onApplyTextFix ? currentTextValues[p.field] : undefined
+                }
                 onApplyFix={onApplyTextFix}
+                onRequestFix={
+                  !p.suggestedFix && onApplyTextFix && SUGGESTABLE_FIELDS.includes(p.field)
+                    ? () => suggestProductFix(productId, p.field)
+                    : undefined
+                }
                 stepLabel={stepLabel}
                 onGoToStep={onJumpToStep && step ? () => onJumpToStep(step) : undefined}
                 stepHref={step ? `${editHref}?step=${step}` : undefined}
