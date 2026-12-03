@@ -3,9 +3,23 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Alert, Button, Card, CardIconHeader } from '@arcediano/ux-library';
-import { buildPublishChecklist, isPendingReview } from '@/lib/onboarding/publish-checklist';
-import type { ProducerReadinessReport } from '@/lib/api/onboarding';
+import { buildPublishChecklist, isPendingReview, type ChecklistItem } from '@/lib/onboarding/publish-checklist';
+import { getMyVerification, type ProducerReadinessReport, type SellerVerificationView } from '@/lib/api/onboarding';
 import { ArrowRight, BookOpen, CheckCircle2, PackagePlus, PartyPopper, Rocket } from 'lucide-react';
+
+/** Registro sanitario: es obligatorio para vender y el productor no lo rellena en el onboarding, así que se pide aquí de forma explícita. */
+export function foodRegistryItem(verification: SellerVerificationView | null | undefined): ChecklistItem | null {
+  const status = verification?.foodRegistry.status;
+  if (status !== 'NOT_PROVIDED' && status !== 'REJECTED') return null;
+  return {
+    code: 'FOOD_REGISTRY_MISSING',
+    text: status === 'REJECTED'
+      ? 'Tu registro sanitario no se pudo validar: corrígelo y vuelve a enviarlo (obligatorio para vender)'
+      : 'Indica tu registro sanitario alimentario (obligatorio para vender)',
+    href: '/dashboard/profile/verification#food-registry',
+    cta: 'Indicar registro sanitario',
+  };
+}
 
 interface OnboardingDoneProps {
   /** `undefined` = cargando; `null` = no disponible. */
@@ -20,11 +34,21 @@ interface OnboardingDoneProps {
  * cosa) y accesos a los siguientes pasos útiles.
  */
 export function OnboardingDone({ readiness, businessName, stripeConnected }: OnboardingDoneProps) {
-  const loading = readiness === undefined;
+  const [verification, setVerification] = React.useState<SellerVerificationView | null | undefined>(undefined);
+  React.useEffect(() => {
+    let active = true;
+    getMyVerification().then((v) => active && setVerification(v)).catch(() => active && setVerification(null));
+    return () => { active = false; };
+  }, []);
+
+  const loading = readiness === undefined || verification === undefined;
   const blockers = readiness?.blockers ?? [];
-  const checklist = buildPublishChecklist(blockers).filter(
+  const base = buildPublishChecklist(blockers).filter(
     (item) => !(stripeConnected && item.code === 'STRIPE_NOT_CONNECTED'),
   );
+  const food = foodRegistryItem(verification);
+  // Si readiness ya pide el registro (FOOD_PENDING) no se duplica.
+  const checklist = food && !base.some((i) => i.code === 'VERIFICATION_NOT_COMPLETE:FOOD_PENDING') ? [...base, food] : base;
   const pendingReview = isPendingReview(blockers);
   const allDone = readiness != null && checklist.length === 0;
 
@@ -38,14 +62,22 @@ export function OnboardingDone({ readiness, businessName, stripeConnected }: Onb
           {businessName ? `¡Bien hecho, ${businessName}!` : '¡Bien hecho!'}
         </h1>
         <p className="mt-2 text-sm text-text-subtle sm:text-base">
-          Has terminado la configuración inicial. {allDone ? 'Tu tienda cumple todos los requisitos.' : 'Esto es lo que queda para que tu tienda sea visible.'}
+          Has terminado la configuración inicial. {allDone ? 'Tu tienda cumple todos los requisitos.' : 'Pero tu tienda todavía no es visible en la web.'}
         </p>
       </div>
+
+      {!loading && readiness !== null && !allDone && (
+        <Alert variant="warning" data-testid="not-visible-warning">
+          <strong>Tu tienda y tus productos no aparecerán en la web</strong> hasta que completes lo de la lista de abajo: documentación
+          (CIF/NIF verificado), registro sanitario, cuenta de cobros (Stripe) y métodos de envío. Puedes hacerlo ahora o más tarde desde tu
+          panel, pero no empezarás a vender hasta entonces.
+        </Alert>
+      )}
 
       <Card variant="section" padding="md" className="rounded-2xl">
         <CardIconHeader
           icon={<Rocket className="h-5 w-5" />}
-          title="Qué falta para publicar"
+          title="Qué falta para vender"
           description="Cada punto te lleva directo a resolverlo."
         />
         {loading ? (

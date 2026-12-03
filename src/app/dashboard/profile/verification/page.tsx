@@ -140,6 +140,9 @@ export default function VerificationPage() {
               <h2 id="verification-steps" className="text-lg font-semibold text-origen-bosque">
                 Qué falta para vender
               </h2>
+              <p className="text-sm text-text-subtle">
+                Para que tu tienda y tus productos se vean en la web necesitas los cuatro pasos completados.
+              </p>
               <ol className="space-y-3">
                 {steps.map((step, i) => {
                   const Icon = STEP_ICONS[i] ?? Circle;
@@ -178,7 +181,7 @@ export default function VerificationPage() {
               </ol>
             </section>
 
-            <FoodRegistryForm current={data.foodRegistry} onSaved={setData} />
+            <FoodRegistryForm current={data.foodRegistry} timeline={data.timeline} onSaved={setData} />
 
             <section aria-labelledby="verification-history" className="space-y-3">
               <h2 id="verification-history" className="text-lg font-semibold text-origen-bosque">
