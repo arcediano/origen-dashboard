@@ -46,6 +46,7 @@ import {
   firstBookableDay,
   madridToday,
   formatDay,
+  formatCredits,
   formatEur,
   isReservable,
   targetsOf,
@@ -74,6 +75,7 @@ import { packSelection, toDayMap } from '@/lib/ad-calendar';
 import { PlacementExample } from './components/PlacementExample';
 import { AvailabilityCalendar } from './components/AvailabilityCalendar';
 import { ReservationPayment } from './components/ReservationPayment';
+import { CreditsReservationPayment } from './components/CreditsReservationPayment';
 
 type Step = 'punto' | 'destino' | 'fechas' | 'banner' | 'pago';
 /** `hint`: lo que se decide en el paso (cabecera compacta); `title`/`intro`/`needs`: la explicación completa de cada paso. */
@@ -541,7 +543,7 @@ export default function ReservarPuntoPage() {
               <div className="flex gap-1.5"><dt className="text-text-subtle">Punto:</dt><dd className="font-medium text-origen-bosque">{placement.label}</dd></div>
               {subject && <div className="flex gap-1.5"><dt className="text-text-subtle">Promocionas:</dt><dd className="font-medium text-origen-bosque">{subject}</dd></div>}
               {rangeChosen && <div className="flex gap-1.5"><dt className="text-text-subtle">Días:</dt><dd className="font-medium text-origen-bosque">{start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`}</dd></div>}
-              {quote?.available && <div className="flex gap-1.5"><dt className="text-text-subtle">Total:</dt><dd className="font-semibold text-origen-bosque">{formatEur(quote.totalCents)} (IVA incl.)</dd></div>}
+              {quote?.available && <div className="flex gap-1.5"><dt className="text-text-subtle">Total:</dt><dd className="font-semibold text-origen-bosque">{quote.payWithCredits ? formatCredits(quote.totalCredits ?? 0) : `${formatEur(quote.totalCents)} (IVA incl.)`}</dd></div>}
             </dl>
           )}
         </div>
@@ -582,7 +584,7 @@ export default function ReservarPuntoPage() {
                     <p className="mt-1 text-sm text-text-subtle">{p.description}</p>
                     <p className="mt-2 text-xs text-text-subtle">{FORMAT_INFO[p.format].label} · {FORMAT_INFO[p.format].size}</p>
                     <PlacementExample placementKey={p.key} format={p.format} className="mt-3" />
-                    <p className="mt-3 text-sm"><span className="text-text-subtle">Desde </span><strong className="text-origen-bosque">{formatEur(Math.round(p.dailyRate * 100))}</strong> <span className="text-text-subtle">/ día (IVA incl.) · los días se eligen en el paso 3</span></p>
+                    <p className="mt-3 text-sm"><span className="text-text-subtle">Desde </span><strong className="text-origen-bosque">{p.payWithCredits && p.dailyPriceCredits ? formatCredits(p.dailyPriceCredits) : formatEur(Math.round(p.dailyRate * 100))}</strong> <span className="text-text-subtle">/ día{p.payWithCredits ? '' : ' (IVA incl.)'} · los días se eligen en el paso 3</span></p>
                   </ChoiceCard>
                 ))}
               </div>
@@ -713,8 +715,8 @@ export default function ReservarPuntoPage() {
             {quoteError && <Alert variant="error"><AlertDescription>{quoteError}</AlertDescription></Alert>}
             {quote && !dateError && (
               <Card padding="md" data-testid="quote">
-                <p className="text-sm text-text-subtle">{quote.days} {quote.days === 1 ? 'día' : 'días'} × {formatEur(Math.round(quote.dailyRate * 100))}{quote.discountPercent > 0 && <> · <strong className="text-hoja-tinta">-{quote.discountPercent} % por el pack</strong></>}</p>
-                <p className="text-2xl font-semibold text-origen-bosque">{formatEur(quote.totalCents)} <span className="text-sm font-normal text-text-subtle">IVA incluido</span></p>
+                <p className="text-sm text-text-subtle">{quote.days} {quote.days === 1 ? 'día' : 'días'} × {quote.payWithCredits ? formatCredits(quote.dailyPriceCredits ?? 0) : formatEur(Math.round(quote.dailyRate * 100))}{!quote.payWithCredits && quote.discountPercent > 0 && <> · <strong className="text-hoja-tinta">-{quote.discountPercent} % por el pack</strong></>}</p>
+                <p className="text-2xl font-semibold text-origen-bosque">{quote.payWithCredits ? formatCredits(quote.totalCredits ?? 0) : <>{formatEur(quote.totalCents)} <span className="text-sm font-normal text-text-subtle">IVA incluido</span></>}</p>
                 {!quote.available && (
                   <Alert variant="error" className="mt-3"><AlertDescription>Estos días ya están ocupados en este punto: {quote.fullDays.slice(0, 6).map(formatDay).join(', ')}{quote.fullDays.length > 6 ? '…' : ''}. Prueba con otras fechas.</AlertDescription></Alert>
                 )}
@@ -932,18 +934,18 @@ export default function ReservarPuntoPage() {
                 <dt className="text-text-subtle">Dónde se verá</dt><dd className="text-right text-origen-oscuro">{SURFACE_LABELS[placement.surface]}</dd>
                 <dt className="text-text-subtle">Promocionas</dt><dd className="text-right text-origen-oscuro">{subject}</dd>
                 <dt className="text-text-subtle">Días</dt><dd className="text-right text-origen-oscuro">{formatDay(start)} – {formatDay(end)} ({quote.days})</dd>
-                <dt className="text-text-subtle">Precio</dt><dd className="text-right text-origen-oscuro">{quote.days} × {formatEur(Math.round(quote.dailyRate * 100))}{quote.discountPercent > 0 ? ` · -${quote.discountPercent} % pack` : ''}</dd>
-                <dt className="border-t border-border-subtle pt-2 font-semibold text-origen-bosque">Total a pagar</dt>
-                <dd className="border-t border-border-subtle pt-2 text-right text-lg font-bold text-origen-bosque">{formatEur(quote.totalCents)} <span className="text-xs font-normal text-text-subtle">IVA incl.</span></dd>
+                <dt className="text-text-subtle">Precio</dt><dd className="text-right text-origen-oscuro">{quote.days} × {quote.payWithCredits ? formatCredits(quote.dailyPriceCredits ?? 0) : formatEur(Math.round(quote.dailyRate * 100))}{!quote.payWithCredits && quote.discountPercent > 0 ? ` · -${quote.discountPercent} % pack` : ''}</dd>
+                <dt className="border-t border-border-subtle pt-2 font-semibold text-origen-bosque">{quote.payWithCredits ? 'Total' : 'Total a pagar'}</dt>
+                <dd className="border-t border-border-subtle pt-2 text-right text-lg font-bold text-origen-bosque">{quote.payWithCredits ? formatCredits(quote.totalCredits ?? 0) : <>{formatEur(quote.totalCents)} <span className="text-xs font-normal text-text-subtle">IVA incl.</span></>}</dd>
               </dl>
             </Card>
             <ol className="space-y-2 rounded-2xl bg-origen-pastel/40 p-4 text-sm text-origen-oscuro" data-testid="after-payment">
-              <li className="font-semibold text-origen-bosque">Qué pasa después de pagar</li>
+              <li className="font-semibold text-origen-bosque">{quote.payWithCredits ? 'Qué pasa después de reservar' : 'Qué pasa después de pagar'}</li>
               {[
                 'Revisamos tu banner (textos y foto) antes de publicarlo.',
                 `Si lo aprobamos, se publica el ${formatDay(start)} y se ve hasta el ${formatDay(end)}.`,
                 'Sigues las visitas y los clics en Campañas y rendimiento.',
-                'Tu factura estará en Finanzas → Facturas de Origen. Si no se aprueba, devolvemos todo el importe.',
+                quote.payWithCredits ? 'Los créditos se descuentan al reservar. Si no se aprueba o la cancelas antes, te los devolvemos todos.' : 'Tu factura estará en Finanzas → Facturas de Origen. Si no se aprueba, devolvemos todo el importe.',
               ].map((t, i) => (
                 <li key={t} className="flex items-start gap-2.5">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-alt text-[11px] font-bold text-hoja-tinta">{i + 1}</span>
@@ -951,7 +953,11 @@ export default function ReservarPuntoPage() {
                 </li>
               ))}
             </ol>
-            <ReservationPayment input={reservationInput} totalCents={quote.totalCents} onPaid={setPaid} onBack={() => setStep('banner')} />
+            {quote.payWithCredits ? (
+              <CreditsReservationPayment input={reservationInput} totalCredits={quote.totalCredits ?? 0} onPaid={setPaid} onBack={() => setStep('banner')} />
+            ) : (
+              <ReservationPayment input={reservationInput} totalCents={quote.totalCents} onPaid={setPaid} onBack={() => setStep('banner')} />
+            )}
           </section>
         )}
       </div>
