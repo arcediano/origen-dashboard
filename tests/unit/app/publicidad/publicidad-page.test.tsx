@@ -29,7 +29,7 @@ describe('Publicidad (Mi cuenta)', () => {
 
   it('cabecera con la acción principal hacia el asistente de reserva (dentro de Mi cuenta)', async () => {
     render(<PublicidadPage />);
-    expect(await screen.findByRole('heading', { name: 'Publicidad', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Campañas y rendimiento', level: 1 })).toBeInTheDocument();
     expect(screen.getByTestId('reserve-cta').closest('a')).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
   });
 
@@ -47,14 +47,10 @@ describe('Publicidad (Mi cuenta)', () => {
     expect(cards[2]).toHaveTextContent('Restante hoy 6,40 €');
   });
 
-  it('las facturas de publicidad se muestran aquí, no en Facturación', async () => {
-    api.invoices.mockResolvedValue({
-      status: 200,
-      data: { items: [{ id: 'i1', kind: 'invoice', number: 'PUB-202612-1A2B3C4D', issuedAt: '2026-12-02T10:00:00Z', description: 'Publicidad · Cabecera', periodLabel: '1 dic', subtotal: 86.78, vatAmount: 18.22, total: 105, originalNumber: null }], total: 1, page: 1, limit: 10 },
-    });
+  it('las facturas de publicidad no se listan aquí: enlazan a Finanzas → Facturas de Origen', async () => {
     render(<PublicidadPage />);
-    expect(await screen.findByRole('heading', { name: 'Facturas de publicidad' })).toBeInTheDocument();
-    expect(screen.getByText('PUB-202612-1A2B3C4D')).toBeInTheDocument();
+    expect(await screen.findByTestId('ad-invoices-link')).toHaveAttribute('href', '/dashboard/finanzas/facturas-origen');
+    expect(api.invoices).not.toHaveBeenCalled();
   });
 
   it('sin campañas explica cómo empezar', async () => {

@@ -166,11 +166,16 @@ function ChoiceCard({ selected, onClick, children, testId }: { selected: boolean
       aria-pressed={selected}
       data-testid={testId}
       className={cn(
-        'w-full rounded-xl border-2 p-4 text-left transition-colors',
+        'relative w-full rounded-2xl border-2 p-4 text-left transition-colors sm:p-5',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
-        selected ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60',
+        selected ? 'border-origen-bosque bg-origen-pastel/40 shadow-subtle' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60',
       )}
     >
+      {selected && (
+        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-origen-bosque text-white" aria-hidden="true">
+          <Check className="h-3 w-3" />
+        </span>
+      )}
       {children}
     </button>
   );
@@ -469,12 +474,22 @@ export default function ReservarPuntoPage() {
         <header>
           <Link href="/dashboard/account/publicidad" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-hoja-tinta hover:underline">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Publicidad
+            Campañas y rendimiento
           </Link>
           <h1 className="text-xl font-semibold text-origen-bosque sm:text-2xl">Reservar publicidad</h1>
           <p className="mt-0.5 text-sm text-text-subtle">Elige dónde se verá tu banner, escribe sus textos y paga con tarjeta.</p>
         </header>
-        <StepHeader current={step} />
+        <div className="rounded-2xl border border-border bg-surface-alt p-4 shadow-subtle">
+          <StepHeader current={step} />
+          {placement && step !== 'punto' && step !== 'pago' && (
+            <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle pt-3 text-sm" data-testid="reservation-recap">
+              <div className="flex gap-1.5"><dt className="text-text-subtle">Punto:</dt><dd className="font-medium text-origen-bosque">{placement.label}</dd></div>
+              {subject && <div className="flex gap-1.5"><dt className="text-text-subtle">Promocionas:</dt><dd className="font-medium text-origen-bosque">{subject}</dd></div>}
+              {rangeChosen && <div className="flex gap-1.5"><dt className="text-text-subtle">Días:</dt><dd className="font-medium text-origen-bosque">{start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`}</dd></div>}
+              {quote?.available && <div className="flex gap-1.5"><dt className="text-text-subtle">Total:</dt><dd className="font-semibold text-origen-bosque">{formatEur(quote.totalCents)} (IVA incl.)</dd></div>}
+            </dl>
+          )}
+        </div>
 
         {/* 1 · Dónde */}
         {step === 'punto' && (
@@ -489,7 +504,7 @@ export default function ReservarPuntoPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 {placements.map((p) => (
                   <ChoiceCard key={p.key} selected={placement?.key === p.key} onClick={() => { setPlacement(p); setTargetType(targetsOf(p).length === 1 ? targetsOf(p)[0] : null); setProduct(null); setQuote(null); }} testId={`placement-${p.key}`}>
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2 pr-6">
                       <p className="font-semibold text-origen-bosque">{p.label}</p>
                       <Badge variant="neutral" size="sm">{SURFACE_LABELS[p.surface]}</Badge>
                     </div>
