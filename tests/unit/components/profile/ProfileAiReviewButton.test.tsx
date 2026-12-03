@@ -2,16 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const { quotaMock, reviewMock, draftMock, refineMock } = vi.hoisted(() => ({
+const { quotaMock, reviewMock, refineMock } = vi.hoisted(() => ({
   quotaMock: vi.fn(),
   reviewMock: vi.fn(),
-  draftMock: vi.fn(),
   refineMock: vi.fn(),
 }));
 
 vi.mock('@/lib/api/ai-assist', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api/ai-assist')>();
-  return { ...actual, getAiAssistQuota: quotaMock, reviewProfile: reviewMock, draftProfile: draftMock, refineProfileText: refineMock };
+  return { ...actual, getAiAssistQuota: quotaMock, reviewProfile: reviewMock, refineProfileText: refineMock };
 });
 
 // AddCreditsModal arrastra Stripe (loadStripe, Elements...) -- se stubea: ya
@@ -32,96 +31,35 @@ describe('ProfileAiReviewButton', () => {
     quotaMock.mockResolvedValue({ enabled: true, used: 1, total: 5 });
   });
 
-  it('sin textos ni fotos ya no se bloquea: ofrece redactar desde cero', () => {
-    render(<ProfileAiReviewButton fields={{}} onApply={vi.fn()} />);
+  it('sin textos ni fotos ya no se bloquea: ofrece crear el perfil con el asistente', () => {
+    render(<ProfileAiReviewButton fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Mejorar con IA' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Redactar con IA' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Crear perfil con IA' })).not.toBeDisabled();
   });
 
-  it('banner: sin contenido invita a contarle al asistente lo básico; con contenido ofrece mejorar y redactar de nuevo', () => {
-    const { rerender } = render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} />);
-    expect(screen.getByTestId('profile-ai-review-start-hint')).toHaveTextContent('cuéntale al asistente lo básico');
-    expect(screen.getByRole('button', { name: 'Redactar mi perfil con IA' })).not.toBeDisabled();
-    rerender(<ProfileAiReviewButton variant="banner" fields={{ tagline: 'Queso de Cantabria' }} onApply={vi.fn()} />);
-    expect(screen.queryByTestId('profile-ai-review-start-hint')).toBeNull();
+  it('banner: sin contenido explica los 3 pasos y ofrece crear el perfil; con contenido ofrece mejorar y crear uno nuevo', () => {
+    const { rerender } = render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} />);
+    expect(screen.getByTestId('profile-ai-draft-steps')).toHaveTextContent('Sube una foto horizontal');
+    expect(screen.getByRole('button', { name: 'Crear mi perfil con IA' })).not.toBeDisabled();
+    rerender(<ProfileAiReviewButton variant="banner" fields={{ tagline: 'Queso de Cantabria' }} onApply={vi.fn()} onSavePackage={vi.fn()} />);
+    expect(screen.queryByTestId('profile-ai-draft-steps')).toBeNull();
     expect(screen.getByRole('button', { name: 'Mejorar con IA' })).not.toBeDisabled();
     expect(screen.getByTestId('profile-ai-draft-secondary')).toBeInTheDocument();
   });
 
-  describe('redactar desde cero', () => {
-    async function openDraft() {
-      const onApply = vi.fn();
-      render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={onApply} />);
-      await userEvent.click(screen.getByRole('button', { name: 'Redactar mi perfil con IA' }));
-      expect(await screen.findByText('Redacta tu perfil con IA')).toBeInTheDocument();
-      return onApply;
-    }
-
-    it('abre el formulario de preguntas con el coste a la vista y sin opción de webs', async () => {
-      await openDraft();
-      await userEvent.click(screen.getByText('¿Tienes más información? (opcional)'));
-      expect(screen.queryByLabelText('Dirección web 1')).toBeNull();
-      expect(screen.queryByText(/Páginas web/)).toBeNull();
-      expect(screen.getByLabelText('Pega aquí un texto')).toBeInTheDocument();
-      expect(screen.getByLabelText('¿Qué elaboras o cultivas?')).toBeInTheDocument();
-      expect(screen.getByLabelText('¿Cuál es tu historia?')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Redactar (2 créditos)' })).toBeInTheDocument();
-      expect(draftMock).not.toHaveBeenCalled();
+  describe('crear el perfil con el asistente (paquete foto + textos)', () => {
+    it('abre el asistente de pasos con el coste del paquete y sin pedir créditos de antemano', async () => {
+      render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Crear mi perfil con IA' }));
+      const wizard = await screen.findByTestId('profile-package-wizard');
+      expect(within(wizard).getByText('Crea tu perfil con el asistente')).toBeInTheDocument();
+      expect(within(wizard).getByRole('button', { name: 'Crear mi perfil (2 créditos)' })).toBeDisabled();
     });
 
-    it('sin responder nada pide contar algo y no llama a la IA', async () => {
-      await openDraft();
-      await userEvent.click(screen.getByRole('button', { name: 'Redactar (2 créditos)' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent('Cuéntanos algo');
-      expect(draftMock).not.toHaveBeenCalled();
-    });
-
-    it('envía respuestas y texto pegado y aplica solo lo que el productor acepta', async () => {
-      draftMock.mockResolvedValue({
-        suggestions: [
-          { field: 'tagline', current: '', suggested: 'Miel de mi pueblo', reason: 'de tus respuestas' },
-          { field: 'description', current: '', suggested: 'Somos una familia…', reason: 'de tu texto' },
-        ],
-        photoSuggestions: [],
-      });
-      const onApply = await openDraft();
-      await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel de azahar');
-      await userEvent.click(screen.getByText('¿Tienes más información? (opcional)'));
-      await userEvent.type(screen.getByLabelText('Pega aquí un texto'), 'Folleto de la finca');
-      await userEvent.click(screen.getByRole('button', { name: 'Redactar (2 créditos)' }));
-
-      await waitFor(() => expect(draftMock).toHaveBeenCalledTimes(1));
-      expect(draftMock).toHaveBeenCalledWith({
-        answers: { whatYouDo: 'Miel de azahar' },
-        notes: 'Folleto de la finca',
-      });
-
-      expect(await screen.findByText('Tu perfil, redactado')).toBeInTheDocument();
-      // Es un texto nuevo: no hay "Antes".
-      expect(screen.queryByText(/Antes:/)).toBeNull();
-      const accept = screen.getAllByRole('button', { name: /Aceptar/ });
-      await userEvent.click(accept[0]);
-      expect(onApply).toHaveBeenCalledWith('tagline', 'Miel de mi pueblo');
-      expect(onApply).toHaveBeenCalledTimes(1);
-    });
-
-    it('si la IA no puede redactar nada, lo dice, no cobra y permite añadir información', async () => {
-      draftMock.mockResolvedValue({ suggestions: [], photoSuggestions: [] });
-      await openDraft();
-      await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Algo');
-      await userEvent.click(screen.getByRole('button', { name: 'Redactar (2 créditos)' }));
-      expect(await screen.findByText('Necesitamos algo más de información')).toBeInTheDocument();
-      expect(screen.getByText(/No se han gastado créditos/)).toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'Añadir información' }));
-      expect(await screen.findByText('Redacta tu perfil con IA')).toBeInTheDocument();
-    });
-
-    it('sin créditos suficientes abre la compra en vez del formulario', async () => {
-      quotaMock.mockResolvedValue({ enabled: true, used: 4, total: 5 });
-      render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} />);
-      await userEvent.click(screen.getByRole('button', { name: 'Redactar mi perfil con IA' }));
-      await waitFor(() => expect(screen.getByTestId('add-credits-modal')).toBeInTheDocument());
-      expect(screen.queryByText('Redacta tu perfil con IA')).toBeNull();
+    it('con perfil ya escrito ofrece mejorar y, aparte, crear un perfil nuevo', async () => {
+      render(<ProfileAiReviewButton variant="banner" fields={FIELDS} onApply={vi.fn()} onSavePackage={vi.fn()} />);
+      await userEvent.click(screen.getByTestId('profile-ai-draft-secondary'));
+      expect(await screen.findByTestId('profile-package-wizard')).toBeInTheDocument();
     });
   });
 
@@ -137,7 +75,7 @@ describe('ProfileAiReviewButton', () => {
       render(
         <ProfileAiReviewButton
           fields={{ tagline: 'Miel', description: 'Hacemos miel.' }}
-          onApply={onApply}
+          onApply={onApply} onSavePackage={vi.fn()}
           businessName="Miel de la Sierra"
           {...extra}
         />,
@@ -202,7 +140,7 @@ describe('ProfileAiReviewButton', () => {
   });
 
   it('pide confirmación de gasto de crédito antes de llamar a la IA', async () => {
-    render(<ProfileAiReviewButton fields={FIELDS} onApply={vi.fn()} />);
+    render(<ProfileAiReviewButton fields={FIELDS} onApply={vi.fn()} onSavePackage={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
     await waitFor(() => expect(quotaMock).toHaveBeenCalled());
     expect(screen.getByText('Revisar con el asistente de IA')).toBeInTheDocument();
@@ -211,7 +149,7 @@ describe('ProfileAiReviewButton', () => {
 
   it('sin créditos, abre el modal de compra en vez de confirmar gasto', async () => {
     quotaMock.mockResolvedValue({ enabled: true, used: 5, total: 5 });
-    render(<ProfileAiReviewButton fields={FIELDS} onApply={vi.fn()} />);
+    render(<ProfileAiReviewButton fields={FIELDS} onApply={vi.fn()} onSavePackage={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
     await waitFor(() => expect(screen.getByTestId('add-credits-modal')).toBeInTheDocument());
     expect(screen.queryByText('Revisar con el asistente de IA')).not.toBeInTheDocument();
@@ -224,7 +162,7 @@ describe('ProfileAiReviewButton', () => {
       ],
     });
     const onApply = vi.fn();
-    render(<ProfileAiReviewButton fields={FIELDS} onApply={onApply} />);
+    render(<ProfileAiReviewButton fields={FIELDS} onApply={onApply} onSavePackage={vi.fn()} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Gastar 2 créditos y revisar' }));
@@ -244,7 +182,7 @@ describe('ProfileAiReviewButton', () => {
       ],
     });
     const onApply = vi.fn();
-    render(<ProfileAiReviewButton fields={FIELDS} onApply={onApply} />);
+    render(<ProfileAiReviewButton fields={FIELDS} onApply={onApply} onSavePackage={vi.fn()} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Gastar 2 créditos y revisar' }));
@@ -257,7 +195,7 @@ describe('ProfileAiReviewButton', () => {
 
   it('sin sugerencias, avisa que los textos ya están bien', async () => {
     reviewMock.mockResolvedValue({ suggestions: [] });
-    render(<ProfileAiReviewButton fields={FIELDS} onApply={vi.fn()} />);
+    render(<ProfileAiReviewButton fields={FIELDS} onApply={vi.fn()} onSavePackage={vi.fn()} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mejorar con IA' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Gastar 2 créditos y revisar' }));
@@ -274,14 +212,14 @@ describe('ProfileAiReviewButton', () => {
 
   it('variant="banner" muestra un aviso prominente con los créditos restantes', async () => {
     quotaMock.mockResolvedValue({ enabled: true, used: 1, total: 5 });
-    render(<ProfileAiReviewButton variant="banner" fields={FIELDS} onApply={vi.fn()} />);
+    render(<ProfileAiReviewButton variant="banner" fields={FIELDS} onApply={vi.fn()} onSavePackage={vi.fn()} />);
 
-    expect(screen.getByText('Mejora textos e imágenes y da más valor a tu perfil')).toBeInTheDocument();
+    expect(screen.getByText('Crea tu perfil con el asistente')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('profile-ai-review-banner-credits')).toHaveTextContent('4'));
   });
 
   it('habilitado con solo fotos, aunque no haya texto', () => {
-    render(<ProfileAiReviewButton fields={{}} onApply={vi.fn()} photos={[PHOTO]} />);
+    render(<ProfileAiReviewButton fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} photos={[PHOTO]} />);
     expect(screen.getByRole('button', { name: 'Mejorar con IA' })).not.toBeDisabled();
   });
 
@@ -294,7 +232,7 @@ describe('ProfileAiReviewButton', () => {
     render(
       <ProfileAiReviewButton
         fields={{}}
-        onApply={vi.fn()}
+        onApply={vi.fn()} onSavePackage={vi.fn()}
         photos={[PHOTO]}
         onApplyPhoto={onApplyPhoto}
       />,

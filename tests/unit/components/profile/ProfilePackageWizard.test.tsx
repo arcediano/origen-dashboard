@@ -1,0 +1,175 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+const { quotaMock, packageMock, refineMock, dims } = vi.hoisted(() => ({
+  quotaMock: vi.fn(),
+  packageMock: vi.fn(),
+  refineMock: vi.fn(),
+  dims: vi.fn(),
+}));
+
+vi.mock('@/lib/api/ai-assist', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/ai-assist')>();
+  return { ...actual, getAiAssistQuota: quotaMock, draftProfilePackage: packageMock, refineProfileText: refineMock };
+});
+vi.mock('@/lib/validations/image-quality', async (orig) => ({
+  ...(await orig<typeof import('@/lib/validations/image-quality')>()),
+  getImageDimensions: (...a: unknown[]) => dims(...a),
+}));
+vi.mock('@/app/dashboard/products/components/ai-onboarding/AddCreditsModal', () => ({
+  AddCreditsModal: ({ open }: { open: boolean }) => (open ? <div data-testid="add-credits-modal" /> : null),
+}));
+
+import { ProfilePackageWizard } from '@/app/dashboard/profile/components/ProfilePackageWizard';
+
+const photo = () => new File([new Uint8Array(10)], 'tienda.jpg', { type: 'image/jpeg' });
+const RESULT = {
+  suggestions: [
+    { field: 'tagline', suggested: 'Miel de mi pueblo', reason: 'de tus respuestas', current: '' },
+    { field: 'description', suggested: 'Somos una familia de apicultores.', reason: 'de tu historia', current: '' },
+  ],
+  banner: { imageBase64: 'QUJD', mediaType: 'image/jpeg' as const, adjusted: true },
+};
+
+function setup(onSave = vi.fn().mockResolvedValue(undefined)) {
+  render(<ProfilePackageWizard open onOpenChange={vi.fn()} onSave={onSave} />);
+  return onSave;
+}
+
+async function fillForm() {
+  await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel de azahar');
+  await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
+}
+
+describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + textos, un paquete)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    quotaMock.mockResolvedValue({ enabled: true, used: 1, total: 5 });
+    dims.mockResolvedValue({ width: 2400, height: 900 });
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ blob: async () => new Blob(['abc'], { type: 'image/jpeg' }) })));
+  });
+
+  it('el paquete cuesta 2 créditos, la foto es obligatoria y no se puede crear hasta tener respuesta y foto válida', async () => {
+    setup();
+    const create = screen.getByRole('button', { name: 'Crear mi perfil (2 créditos)' });
+    expect(screen.getByText('Obligatoria')).toBeInTheDocument();
+    expect(screen.getByText(/La foto tiene que ser horizontal/)).toBeInTheDocument();
+    expect(create).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel');
+    expect(create).toBeDisabled(); // falta la foto
+    await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
+    await waitFor(() => expect(create).toBeEnabled());
+    expect(await screen.findByText(/Foto válida \(2400×900 px\)/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('package-credits')).toHaveTextContent('Te quedan 4 créditos'));
+  });
+
+  it('una foto vertical grande se acepta y avisa de que el asistente la ajustará sin coste extra', async () => {
+    dims.mockResolvedValue({ width: 900, height: 1400 });
+    setup();
+    await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
+    expect(await screen.findByText(/No es horizontal \(900×1400 px\): el asistente la ajustará/)).toBeInTheDocument();
+  });
+
+  it('una foto demasiado pequeña da error claro y no deja crear el perfil', async () => {
+    dims.mockResolvedValue({ width: 500, height: 400 });
+    setup();
+    await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel');
+    await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
+    expect(await screen.findByRole('alert')).toHaveTextContent('demasiado pequeña');
+    expect(screen.getByRole('button', { name: 'Crear mi perfil (2 créditos)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Elegir otra foto' })).toBeInTheDocument();
+  });
+
+  it('envía respuestas y foto en UNA llamada, enseña foto + textos editables y guarda sin pasar por «Editar»', async () => {
+    packageMock.mockResolvedValue(RESULT);
+    const onSave = setup();
+    await fillForm();
+    await userEvent.click(await screen.findByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
+    await waitFor(() => expect(packageMock).toHaveBeenCalledTimes(1));
+    expect(packageMock).toHaveBeenCalledWith(expect.objectContaining({ answers: { whatYouDo: 'Miel de azahar' }, banner: expect.any(File) }));
+
+    expect(await screen.findByText('Tu perfil está listo para revisar')).toBeInTheDocument();
+    expect(screen.getByText('Ajustada por el asistente')).toBeInTheDocument();
+    expect(screen.getByAltText('Tu foto de cabecera')).toBeInTheDocument();
+
+    // editar un texto y quitar el otro
+    const tagline = screen.getByLabelText('Eslogan', { selector: 'textarea' });
+    await userEvent.clear(tagline);
+    await userEvent.type(tagline, 'Miel de azahar de Sevilla');
+    const descSection = screen.getByLabelText('Historia', { selector: 'section' });
+    await userEvent.click(within(descSection).getByRole('checkbox', { name: 'Usar' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar mi perfil' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const pkg = onSave.mock.calls[0][0];
+    expect(pkg.fields).toEqual({ tagline: 'Miel de azahar de Sevilla' }); // la historia desmarcada no se guarda
+    expect(pkg.banner).toBeInstanceOf(File);
+    expect(await screen.findByText('¡Perfil guardado!')).toBeInTheDocument();
+  });
+
+  it('mientras guarda y mientras prepara se ven spinners (nunca una pantalla muda)', async () => {
+    let resolveSave: () => void = () => undefined;
+    const onSave = vi.fn(() => new Promise<void>((r) => { resolveSave = r; }));
+    let resolvePkg: (v: typeof RESULT) => void = () => undefined;
+    packageMock.mockReturnValue(new Promise((r) => { resolvePkg = r; }));
+    setup(onSave);
+    await fillForm();
+    await userEvent.click(await screen.findByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
+    expect(await screen.findByTestId('package-loading')).toHaveTextContent('Creando tu perfil');
+    resolvePkg(RESULT);
+    await screen.findByText('Tu perfil está listo para revisar');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar mi perfil' }));
+    expect(await screen.findByTestId('package-saving')).toHaveTextContent('Guardando tu perfil');
+    resolveSave();
+    expect(await screen.findByText('¡Perfil guardado!')).toBeInTheDocument();
+  });
+
+  it('si guardar falla vuelve a la revisión con el error y se puede reintentar sin pagar de nuevo', async () => {
+    packageMock.mockResolvedValue(RESULT);
+    const onSave = vi.fn().mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValueOnce(undefined);
+    setup(onSave);
+    await fillForm();
+    await userEvent.click(await screen.findByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
+    await screen.findByText('Tu perfil está listo para revisar');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar mi perfil' }));
+    expect(await screen.findByText('Sin conexión')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar mi perfil' }));
+    expect(await screen.findByText('¡Perfil guardado!')).toBeInTheDocument();
+    expect(packageMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('si el asistente no entrega todo, lo dice, no cobra y deja volver a intentarlo', async () => {
+    packageMock.mockResolvedValue({ suggestions: [], banner: null });
+    setup();
+    await fillForm();
+    await userEvent.click(await screen.findByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
+    expect(await screen.findByText(/No se ha gastado ningún crédito/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crear mi perfil (2 créditos)' })).toBeEnabled();
+  });
+
+  it('sin créditos suficientes abre la compra y no llama a la IA', async () => {
+    quotaMock.mockResolvedValue({ enabled: true, used: 4, total: 5 });
+    setup();
+    await fillForm();
+    await waitFor(() => expect(screen.getByTestId('package-credits')).toHaveTextContent('Te queda 1 crédito'));
+    await userEvent.click(screen.getByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
+    expect(await screen.findByTestId('add-credits-modal')).toBeInTheDocument();
+    expect(packageMock).not.toHaveBeenCalled();
+  });
+
+  it('retoca un texto con los ajustes rápidos (gratis) y deja el resultado editable', async () => {
+    packageMock.mockResolvedValue(RESULT);
+    refineMock.mockResolvedValue('Miel de mi pueblo, más corta');
+    setup();
+    await fillForm();
+    await userEvent.click(await screen.findByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
+    await screen.findByText('Tu perfil está listo para revisar');
+    const tagSection = screen.getByLabelText('Eslogan', { selector: 'section' });
+    await userEvent.click(within(tagSection).getByRole('button', { name: 'Más corto' }));
+    await waitFor(() => expect(screen.getByLabelText('Eslogan', { selector: 'textarea' })).toHaveValue('Miel de mi pueblo, más corta'));
+    expect(refineMock).toHaveBeenCalledWith('tagline', 'Miel de mi pueblo', 'SHORTER');
+  });
+});
