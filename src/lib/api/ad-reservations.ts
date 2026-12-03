@@ -24,6 +24,9 @@ export interface AdPlacement {
   capacity: number;
   /** Tarifa por día, IVA incluido. */
   dailyRate: number;
+  /** Se reserva con créditos: precio por día en `dailyPriceCredits`. */
+  payWithCredits?: boolean;
+  dailyPriceCredits?: number | null;
   isActive: boolean;
   sortOrder: number;
 }
@@ -39,6 +42,10 @@ export interface ReservationContext {
 export interface ReservationQuote {
   placement: string;
   days: number;
+  /** true: la reserva se paga con créditos (precio en `totalCredits`) en vez de con tarjeta. */
+  payWithCredits?: boolean;
+  dailyPriceCredits?: number;
+  totalCredits?: number;
   dailyRate: number;
   totalCents: number;
   discountPercent: number;
@@ -68,6 +75,8 @@ export interface ReservationResult {
   status: ReservationPaymentStatus;
   clientSecret: string | null;
   totalCents: number;
+  /** Solo si se pagó con créditos. */
+  totalCredits?: number;
   holdMinutes: number;
 }
 
