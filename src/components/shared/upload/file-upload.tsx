@@ -14,6 +14,7 @@
 import * as React from 'react';
 import { useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import {
   buildImageAspectRatioError,
   buildImageResolutionError,
@@ -362,6 +363,7 @@ export function FileUpload({
             size="sm"
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled}
+            className={TINTED_BUTTON}
           >
             {buttonText}
           </Button>
@@ -428,7 +430,7 @@ export function FileUpload({
                   variant="ghost"
                   size="sm"
                   onClick={() => handleDownloadFile(file)}
-                  className="text-muted-foreground hover:text-origen-bosque h-11 w-11 p-0"
+                  className={cn(TINTED_BUTTON, 'h-11 w-11 p-0')}
                 >
                   <Download className="w-4 h-4" />
                 </Button>

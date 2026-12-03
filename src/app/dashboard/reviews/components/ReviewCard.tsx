@@ -32,6 +32,7 @@ import {
   Flag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button, SwipeableRow, StarRating } from '@arcediano/ux-library';
 import type { Review } from '@/types/review';
 import { ReviewResponseSheet } from './ReviewResponseSheet';
@@ -207,6 +208,7 @@ export function ReviewCard({ review, onRespond, onFlag, className }: ReviewCardP
                   size="sm"
                   variant="secondary"
                   onClick={() => setSheetOpen(true)}
+                  className={TINTED_BUTTON}
                   leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
                 >
                   Responder

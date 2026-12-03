@@ -10,6 +10,8 @@ import {
   type SellerVerificationView,
 } from '@/lib/api/onboarding';
 import { GatewayError } from '@/lib/api/client';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 const OPTIONS: { value: FoodRegistryType; label: string; help: string }[] = [
   { value: 'RGSEAA', label: 'RGSEAA', help: 'Registro General Sanitario de Empresas Alimentarias y Alimentos. Es el más habitual en elaboradores y envasadores.' },
@@ -194,7 +196,7 @@ export function FoodRegistryForm({ current, timeline, onSaved }: Props) {
             <p className="mt-3 text-sm text-text-subtle">Registro verificado. Puedes vender con él.</p>
           )}
 
-          <Button type="button" variant="secondary" size="sm" className="mt-3 min-h-11 bg-origen-pastel/60" onClick={startEditing}>
+          <Button type="button" variant="secondary" size="sm" className={cn(TINTED_BUTTON, 'mt-3 min-h-11')} onClick={startEditing}>
             <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
             {current.status === 'VERIFIED' ? 'Cambiar registro' : current.status === 'REJECTED' ? 'Corregir y reenviar' : 'Corregir datos'}
           </Button>
@@ -304,7 +306,7 @@ export function FoodRegistryForm({ current, timeline, onSaved }: Props) {
               {saving ? 'Guardando...' : changingVerified ? 'Guardar y volver a verificar' : declared ? 'Guardar cambios' : 'Enviar registro'}
             </Button>
             {declared && (
-              <Button type="button" variant="secondary" disabled={saving} className="min-h-11 w-full bg-origen-pastel/60 sm:w-auto" onClick={() => setEditing(false)}>
+              <Button type="button" variant="secondary" disabled={saving} className={cn(TINTED_BUTTON, 'min-h-11 w-full sm:w-auto')} onClick={() => setEditing(false)}>
                 Cancelar
               </Button>
             )}

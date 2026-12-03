@@ -49,6 +49,7 @@ import { EnhancedStep4Documents } from '@/components/features/onboarding/compone
 import { EnhancedStep5Payments } from '@/components/features/onboarding/components/steps/step-stripe';
 import { Camera, CheckCircle, Clock, CreditCard, FileText, MapPin, Sparkles, Truck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 // ============================================================================
 // CONFIGURACIÓN
@@ -650,7 +651,7 @@ export default function OnboardingPage() {
             <div className="mt-8 hidden items-center justify-between border-t border-border pt-6 lg:flex">
               <div>
                 {currentStep > 0 && (
-                  <Button variant="secondary" onClick={handleBack} disabled={isSubmitting}>
+                  <Button variant="secondary" onClick={handleBack} disabled={isSubmitting} className={TINTED_BUTTON}>
                     Anterior
                   </Button>
                 )}

@@ -56,6 +56,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type {
@@ -726,7 +727,7 @@ export function StepCertificationsAttributes({
               {!showCatalogPanel && !showCertForm && (
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Button
-                    className="w-full sm:flex-1"
+                    className={cn(TINTED_BUTTON, 'w-full sm:flex-1')}
                     variant="secondary"
                     onClick={openCatalogPanel}
                     leftIcon={<Search className="w-4 h-4" />}
@@ -902,7 +903,7 @@ export function StepCertificationsAttributes({
                             size="sm"
                             variant="secondary"
                             onClick={resetCertForm}
-                            className="w-full sm:w-auto"
+                            className={cn(TINTED_BUTTON, 'w-full sm:w-auto')}
                           >
                             Cancelar
                           </Button>
@@ -1180,6 +1181,7 @@ export function StepCertificationsAttributes({
                 <Button
                   size="sm"
                   variant="secondary"
+                  className={TINTED_BUTTON}
                   onClick={() => {
                     if (showAttrForm) {
                       resetAttrForm();
@@ -1305,7 +1307,7 @@ export function StepCertificationsAttributes({
                         </div>
 
                         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                          <Button size="sm" variant="secondary" onClick={resetAttrForm} className="w-full sm:w-auto">
+                          <Button size="sm" variant="secondary" onClick={resetAttrForm} className={cn(TINTED_BUTTON, 'w-full sm:w-auto')}>
                             Cancelar
                           </Button>
                           <Button

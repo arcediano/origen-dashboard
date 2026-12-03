@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { useHideBottomTabBar } from '@/hooks/useHideBottomTabBar';
 
 import {
@@ -617,7 +618,7 @@ function StatusCard({
                 disabled={isUpdating}
                 loading={isUpdating}
                 loadingText="Actualizando..."
-                className="justify-start"
+                className={cn('justify-start', t.variant !== 'primary' && TINTED_BUTTON)}
               >
                 {t.label}
               </Button>
@@ -1234,7 +1235,7 @@ export default function ProductoDetallePage() {
             <DialogFooter className="flex-col-reverse sm:flex-row gap-2 px-6 py-4">
               <Button
                 variant="ghost"
-                className="flex-1"
+                className={cn(TINTED_BUTTON, 'flex-1')}
                 onClick={() => setShowDeleteDialog(false)}
                 disabled={isDeleting}
               >

@@ -11,6 +11,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Settings } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import {
   Card,
   CardContent,
@@ -471,6 +473,7 @@ export default function NotificationsPage() {
                         size="sm"
                         onClick={handleMarkAllAsRead}
                         disabled={isMarkingAll}
+                        className={TINTED_BUTTON}
                       >
                         Marcar todas como leídas
                       </Button>
@@ -482,7 +485,7 @@ export default function NotificationsPage() {
                       asChild
                       variant="ghost"
                       size="icon"
-                      className="sm:hidden text-hoja-tinta hover:text-origen-bosque"
+                      className={cn(TINTED_BUTTON, 'sm:hidden')}
                     >
                       <Link href="/dashboard/configuracion/notificaciones" aria-label="Preferencias de notificaciones" title="Preferencias de notificaciones">
                         <Settings className="w-4 h-4" />
@@ -543,6 +546,7 @@ export default function NotificationsPage() {
                         size="sm"
                         onClick={handleLoadMore}
                         disabled={isLoadingMore}
+                        className={TINTED_BUTTON}
                       >
                         {isLoadingMore ? 'Cargando...' : 'Cargar más'}
                       </Button>

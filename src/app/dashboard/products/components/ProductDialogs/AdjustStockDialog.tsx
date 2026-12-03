@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { Package, Plus, Minus, Save, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { Button, Input } from '@arcediano/ux-library';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@arcediano/ux-library';
 import { type Product } from '@/types/product';
@@ -238,6 +239,7 @@ export function AdjustStockDialog({
       <div className="flex justify-end gap-2 px-6 pb-6">
         <Button
           variant="ghost"
+          className={TINTED_BUTTON}
           onClick={() => onOpenChange(false)}
           disabled={isLoading}
         >

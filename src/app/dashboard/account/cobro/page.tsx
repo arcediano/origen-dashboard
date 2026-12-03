@@ -16,6 +16,8 @@ import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { Button, Badge, Card, CardContent, CardHeader, CardTitle, CardIconHeader, Alert, AlertDescription, PageLoader, PageError, MobilePullRefresh, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
 import { CreditCard, CheckCircle2, AlertCircle, ArrowUpRight, Landmark, ShieldCheck, CircleEllipsis, Loader2, X } from 'lucide-react';
 import { loadProducerProfile } from '@/lib/api/onboarding';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { openStripeDashboard } from '@/lib/stripe/connect-client';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { useStripeConnectPolling } from '@/lib/stripe/use-stripe-connect-polling';
@@ -341,7 +343,7 @@ export default function PaymentsPage() {
                         }
                         variant={showEmbeddedOnboarding && paymentStage !== 'connected' ? 'outline' : 'primary'}
                         disabled={isOpeningStripe}
-                        className="w-full sm:w-auto min-h-[44px]"
+                        className={cn('w-full sm:w-auto min-h-[44px]', showEmbeddedOnboarding && paymentStage !== 'connected' && TINTED_BUTTON)}
                       >
                         <span className="inline-flex items-center gap-2">
                           {isOpeningStripe ? (

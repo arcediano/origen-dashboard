@@ -18,6 +18,7 @@ import React, { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { Card, Badge, Button, Avatar, AvatarFallback, AvatarImage, StarRating, Textarea, EmptyState } from '@arcediano/ux-library';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@arcediano/ux-library';
 import {
@@ -356,6 +357,7 @@ export function ReviewsList({
                       size="sm"
                       variant="ghost"
                       onClick={() => { setShowFlagDialog(null); setFlagReason(''); }}
+                      className={TINTED_BUTTON}
                     >
                       Cancelar
                     </Button>
@@ -393,6 +395,7 @@ export function ReviewsList({
                       variant="secondary"
                       size="sm"
                       onClick={() => setRespondingTo(review.id)}
+                      className={TINTED_BUTTON}
                       leftIcon={<MessageSquare className="w-4 h-4" />}
                     >
                       Responder

@@ -36,6 +36,7 @@ import {
 } from '@arcediano/ux-library';
 import { CREDITS_VAT_RATE_PCT, splitVatIncluded, whatCreditsCover } from '@/lib/ai-assist/credit-costs';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { notifyAiCreditsChanged } from '@/hooks/useAiCredits';
 import {
   checkoutAiCredits,
@@ -164,7 +165,7 @@ function SavedCardPicker({
             type="button"
             variant="ghost"
             size="sm"
-            className="!w-auto"
+            className={cn(TINTED_BUTTON, '!w-auto')}
             disabled={disabled}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
@@ -268,7 +269,7 @@ function SavedCardPicker({
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="!w-auto"
+                          className={cn(TINTED_BUTTON, '!w-auto')}
                           disabled={removingId === card.id}
                           onClick={() => setConfirmId(null)}
                         >
@@ -438,7 +439,7 @@ function PaymentStep({
         )}
       </div>
       <DialogFooter className="justify-between sm:justify-between">
-        <Button type="button" variant="ghost" size="sm" onClick={onBack} disabled={isPaying}>
+        <Button type="button" variant="ghost" size="sm" className={TINTED_BUTTON} onClick={onBack} disabled={isPaying}>
           Atrás
         </Button>
         <Button

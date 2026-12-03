@@ -17,6 +17,7 @@ import { Progress } from '@arcediano/ux-library';
 import { useProducerProfile } from '@/components/features/dashboard/hooks';
 import { useAuth } from '@/contexts/AuthContext';
 import { useReadiness } from '@/contexts/ReadinessContext';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { getProducerProfile, type ProducerProfileData } from '@/lib/api/producers';
 
 const itemVariants = {
@@ -244,7 +245,7 @@ export default function ProfilePage() {
               <div className="flex-1" />
               <div className="flex justify-end mt-4">
                 <Link href="/dashboard/profile/personal">
-                  <Button variant="secondary" size="sm">
+                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
                     <span className="flex items-center gap-1">
                       Ver detalles
                       <ChevronRight className="w-4 h-4" />
@@ -275,7 +276,7 @@ export default function ProfilePage() {
               <div className="flex-1" />
               <div className="flex justify-end mt-4">
                 <Link href="/dashboard/profile/business">
-                  <Button variant="secondary" size="sm">
+                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
                     <span className="flex items-center gap-1">
                       Ver detalles
                       <ChevronRight className="w-4 h-4" />
@@ -308,7 +309,7 @@ export default function ProfilePage() {
               <div className="flex-1" />
               <div className="flex justify-end mt-4">
                 <Link href="/dashboard/profile/certifications">
-                  <Button variant="secondary" size="sm">
+                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
                     <span className="flex items-center gap-1">
                       Ver detalles
                       <ChevronRight className="w-4 h-4" />

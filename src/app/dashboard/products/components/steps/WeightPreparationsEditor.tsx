@@ -18,6 +18,7 @@ import { Boxes, Plus, Save, Trash2 } from 'lucide-react';
 import type { MeasureKind } from '@/types/product';
 import { fetchProductById, syncProductOptions, syncProductVariants } from '@/lib/api/products';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { formatBaseQuantity, measureUnits } from '@/lib/products/quantity-format';
 import { WeightBuyerPreview, type PreviewPreparation } from './WeightBuyerPreview';
 
@@ -267,7 +268,7 @@ export function WeightPreparationsEditor({
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11"
+          className={`${TINTED_BUTTON} min-h-11`}
           onClick={() => {
             setSaved(false);
             setDrafts((prev) => [...prev, { key: nextKey(), name: '', price: 0, stock: 0 }]);

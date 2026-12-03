@@ -16,6 +16,7 @@ import {
   Leaf,
 } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { Button, PageLoader, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
 import { useReadiness } from '@/contexts/ReadinessContext';
@@ -169,7 +170,7 @@ export default function VerificationPage() {
                             <Button
                               variant={step.state === 'error' ? 'primary' : 'secondary'}
                               size="sm"
-                              className={step.state === 'error' ? undefined : 'bg-origen-pastel/60'}
+                              className={step.state === 'error' ? undefined : TINTED_BUTTON}
                             >
                               {step.action.label}
                             </Button>

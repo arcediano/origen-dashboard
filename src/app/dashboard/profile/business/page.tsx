@@ -62,6 +62,8 @@ import {
   type UpdateProducerProfilePayload,
 } from '@/lib/api/producers';
 import { uploadFile } from '@/lib/api/media';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { isValidVideoUrl } from '@/lib/onboarding/video';
 import { IMAGE_QUALITY_PRESETS } from '@/lib/validations/image-quality';
 import {
@@ -1512,7 +1514,7 @@ export default function BusinessInfoPage() {
               </p>
             )}
             <div className="flex gap-2">
-              <Button variant="ghost" size="md" className="flex-1" onClick={handleCancel}>
+              <Button variant="ghost" size="md" className={cn(TINTED_BUTTON, 'flex-1')} onClick={handleCancel}>
                 <span className="flex items-center gap-2 whitespace-nowrap flex-nowrap">
                   <X className="w-4 h-4" />
                   Cancelar

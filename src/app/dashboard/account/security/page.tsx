@@ -9,6 +9,8 @@ import { Alert, AlertDescription, Badge, CardIconHeader, PageLoader, Button, Car
 import { changePassword, getTwoFactorStatus, setupTwoFactor, enableTwoFactor, disableTwoFactor } from '@/lib/api/auth';
 import { logoutUser } from '@/lib/api/auth';
 import { GatewayError } from '@/lib/api/client';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 // ─── TIPOS INTERNOS ───────────────────────────────────────────────────────────
 
@@ -516,7 +518,7 @@ export default function SecurityPage() {
                       </div>
                       <Dialog open={twoFaDialog} onOpenChange={setTwoFaDialog}>
                         <DialogTrigger asChild>
-                          <Button variant="secondary" onClick={handleStartDisable2FA}>
+                          <Button variant="secondary" className={TINTED_BUTTON} onClick={handleStartDisable2FA}>
                             Desactivar
                           </Button>
                         </DialogTrigger>
@@ -552,6 +554,7 @@ export default function SecurityPage() {
                             <DialogFooter>
                               <Button
                                 variant="secondary"
+                                className={TINTED_BUTTON}
                                 onClick={() => handleClose2FAFlow()}
                                 disabled={twoFa.isLoading}
                               >
@@ -692,6 +695,7 @@ export default function SecurityPage() {
                         <DialogFooter>
                           <Button
                             variant="secondary"
+                            className={TINTED_BUTTON}
                             onClick={() => handleClose2FAFlow()}
                             disabled={twoFa.isLoading}
                           >
@@ -748,7 +752,7 @@ export default function SecurityPage() {
                               esta página ni de su app, es así como Apple diseñó el sistema. */}
                           {twoFa.setupData.otpauthUri && (
                             <div className="sm:hidden space-y-2">
-                              <Button asChild variant="secondary" className="w-full">
+                              <Button asChild variant="secondary" className={cn(TINTED_BUTTON, 'w-full')}>
                                 <a href={twoFa.setupData.otpauthUri}>
                                   Probar acceso directo a mi app de autenticación
                                 </a>
@@ -798,6 +802,7 @@ export default function SecurityPage() {
                         <DialogFooter>
                           <Button
                             variant="secondary"
+                            className={TINTED_BUTTON}
                             onClick={() => setTwoFa((prev) => ({ ...prev, step: 'setup-choose-app', error: null }))}
                             disabled={twoFa.isLoading}
                           >
@@ -892,6 +897,7 @@ export default function SecurityPage() {
                         <DialogFooter>
                           <Button
                             variant="secondary"
+                            className={TINTED_BUTTON}
                             onClick={() => setTwoFa((prev) => ({ ...prev, step: 'setup-qr', error: null }))}
                             disabled={twoFa.isLoading}
                           >

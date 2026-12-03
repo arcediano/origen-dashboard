@@ -14,6 +14,7 @@ import { Alert, Button, Textarea } from '@arcediano/ux-library';
 import { confirmReturnReceived } from '@/lib/api/orders';
 import type { ReturnReceipt } from '@/types/order';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 const day = (iso: string) => format(new Date(iso), "d 'de' MMMM", { locale: es });
 
@@ -99,7 +100,7 @@ export function ReturnReceiptCard({
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             He recibido el producto sin tocar
           </Button>
-          <Button variant="outline" size="md" className="min-h-11 w-full sm:w-auto" onClick={() => setReporting(true)} data-testid="return-report-issue">
+          <Button variant="outline" size="md" className={cn(TINTED_BUTTON, 'min-h-11 w-full sm:w-auto')} onClick={() => setReporting(true)} data-testid="return-report-issue">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             Hay un problema
           </Button>
@@ -130,7 +131,7 @@ export function ReturnReceiptCard({
             >
               Reportar el problema
             </Button>
-            <Button variant="outline" size="md" className="min-h-11 w-full sm:w-auto" onClick={() => setReporting(false)}>
+            <Button variant="outline" size="md" className={cn(TINTED_BUTTON, 'min-h-11 w-full sm:w-auto')} onClick={() => setReporting(false)}>
               Cancelar
             </Button>
           </div>

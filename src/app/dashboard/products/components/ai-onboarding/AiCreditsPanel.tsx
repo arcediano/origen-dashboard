@@ -13,6 +13,7 @@
 import { Coins, Package, Plus, Sparkles } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 export interface AiCreditsPanelProps {
@@ -150,7 +151,7 @@ export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCre
             type="button"
             variant="outline"
             size="sm"
-            className="w-full shrink-0 px-3 xs:w-auto"
+            className={cn(TINTED_BUTTON, 'w-full shrink-0 px-3 xs:w-auto')}
             onClick={onRecharge}
             aria-label="Recargar créditos"
             leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}

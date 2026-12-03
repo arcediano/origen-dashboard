@@ -10,6 +10,8 @@ import { Download, FileMinus, Megaphone, Receipt, Sparkles } from 'lucide-react'
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge, Button } from '@arcediano/ux-library';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { ORIGIN_DOC_TYPE_LABEL, type OriginDocType, type OriginDocument } from '@/lib/invoices/origin-documents';
 
 const ICON: Record<OriginDocType, typeof Receipt> = {
@@ -74,7 +76,7 @@ export function OriginDocumentRow({ doc, onDownload }: { doc: OriginDocument; on
         disabled={!doc.downloadUrl}
         onClick={() => onDownload(doc)}
         aria-label={doc.downloadUrl ? `Descargar ${doc.number ?? doc.title}` : `${doc.title}: factura aún no disponible`}
-        className="min-h-11 min-w-11 shrink-0 bg-origen-pastel/60 hover:bg-origen-pastel disabled:opacity-40"
+        className={cn(TINTED_BUTTON, 'min-h-11 min-w-11 shrink-0 disabled:opacity-40')}
       >
         <Download className="h-4 w-4" aria-hidden="true" />
       </Button>

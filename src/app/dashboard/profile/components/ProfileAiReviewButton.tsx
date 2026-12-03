@@ -58,6 +58,8 @@ import {
   type ProfileReviewSuggestion,
 } from '@/lib/ai-assist/profile-review';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 type Step = 'idle' | 'confirm' | 'draft' | 'loading' | 'review' | 'empty' | 'error';
 /** `review`: mejora lo que ya hay escrito; `draft`: redacta desde cero con lo que el productor cuenta. */
@@ -338,6 +340,7 @@ export function ProfileAiReviewButton({
               <Button
                 type="button"
                 variant="ghost"
+                className={TINTED_BUTTON}
                 disabled={disabled}
                 onClick={() => handleOpen('draft')}
                 data-testid="profile-ai-draft-secondary"
@@ -421,6 +424,7 @@ export function ProfileAiReviewButton({
         type="button"
         variant="outline"
         size="sm"
+        className={TINTED_BUTTON}
         disabled={disabled}
         leftIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
         onClick={() => handleOpen(canReview ? 'review' : 'draft')}
@@ -447,7 +451,7 @@ export function ProfileAiReviewButton({
               </DialogHeader>
               <ProfileDraftForm onSubmit={(input) => void handleDraftSubmit(input)} />
               <DialogFooter>
-                <Button type="button" variant="ghost" size="sm" onClick={close}>
+                <Button type="button" variant="ghost" size="sm" className={TINTED_BUTTON} onClick={close}>
                   Cancelar
                 </Button>
                 <Button type="submit" form={PROFILE_DRAFT_FORM_ID} variant="primary" size="sm" className="whitespace-nowrap">
@@ -472,7 +476,7 @@ export function ProfileAiReviewButton({
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <Button type="button" variant="ghost" size="sm" onClick={close}>
+                <Button type="button" variant="ghost" size="sm" className={TINTED_BUTTON} onClick={close}>
                   Cancelar
                 </Button>
                 <Button type="button" variant="primary" size="sm" onClick={handleConfirm}>
@@ -504,7 +508,7 @@ export function ProfileAiReviewButton({
               </DialogHeader>
               <DialogFooter>
                 {mode === 'draft' && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => setStep('draft')}>
+                  <Button type="button" variant="outline" size="sm" className={TINTED_BUTTON} onClick={() => setStep('draft')}>
                     Añadir información
                   </Button>
                 )}
@@ -549,7 +553,7 @@ export function ProfileAiReviewButton({
                       aria-expanded={showPreview}
                       onClick={() => setShowPreview((v) => !v)}
                       data-testid="toggle-buyer-preview"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-subtle bg-white px-4 text-sm font-semibold text-origen-bosque hover:bg-origen-pradera/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
+                className={cn(TINTED_BUTTON, 'inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera')}
                     >
                       {showPreview ? 'Ocultar la vista del comprador' : 'Ver cómo lo verá el comprador'}
                     </button>
@@ -606,7 +610,7 @@ export function ProfileAiReviewButton({
                                 type="button"
                                 disabled={refining !== null}
                                 onClick={() => void handleRefine(suggestion, value)}
-                                className="min-h-11 rounded-full border border-border-subtle bg-white px-4 text-sm font-medium text-origen-bosque hover:bg-origen-pradera/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50"
+                                className={cn(TINTED_BUTTON, 'min-h-11 px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50')}
                               >
                                 {refining === suggestion.field ? '…' : label}
                               </button>
@@ -639,6 +643,7 @@ export function ProfileAiReviewButton({
                             type="button"
                             variant="outline"
                             size="sm"
+                            className={TINTED_BUTTON}
                             leftIcon={<X className="h-4 w-4" aria-hidden="true" />}
                             onClick={() => handleDiscard(suggestion)}
                           >
@@ -713,6 +718,7 @@ export function ProfileAiReviewButton({
                             type="button"
                             variant="outline"
                             size="sm"
+                            className={TINTED_BUTTON}
                             leftIcon={<X className="h-4 w-4" aria-hidden="true" />}
                             onClick={() => handleDiscardPhoto(suggestion)}
                           >

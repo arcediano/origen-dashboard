@@ -18,6 +18,7 @@ import * as React from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, ImagePlus, Loader2, RefreshCw, Trash2, Undo2 } from 'lucide-react';
 import { Alert, AlertDescription, Badge, Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import {
   buildImageResolutionError,
   getImageDimensions,
@@ -61,7 +62,7 @@ export interface ProfileImageManagerProps {
 const ACCEPT = PROFILE_IMAGE_ALLOWED_TYPES.join(',');
 
 const ICON_BUTTON =
-  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-alt text-origen-bosque transition-colors hover:text-origen-pradera focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-origen-pradera disabled:cursor-not-allowed disabled:opacity-40';
+  `inline-flex h-11 w-11 shrink-0 items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-origen-pradera disabled:cursor-not-allowed disabled:opacity-40 ${TINTED_BUTTON}`;
 
 async function validateFile(file: File, requirement?: ImageQualityRequirement): Promise<string | null> {
   const basic = validateImageFileBasics(file);
@@ -305,6 +306,7 @@ export function ProfileImageManager({
                           type="button"
                           variant="outline"
                           size="sm"
+                          className={TINTED_BUTTON}
                           leftIcon={<Undo2 className="h-4 w-4" />}
                           onClick={() => handleRestore(item.id)}
                         >
@@ -378,6 +380,7 @@ export function ProfileImageManager({
           <Button
             type="button"
             variant="outline"
+            className={TINTED_BUTTON}
             disabled={isFull}
             leftIcon={<ImagePlus className="h-4 w-4" />}
             onClick={() => addInputRef.current?.click()}
