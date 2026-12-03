@@ -13,21 +13,19 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { AlertCircle, CalendarClock, CreditCard, Settings, Snowflake } from 'lucide-react';
+import { AlertCircle, CalendarClock, ChevronRight, CreditCard, FileText, Receipt, Settings, Snowflake } from 'lucide-react';
 import {
   Badge,
   Button,
   Card,
-    EmptyState,
+  EmptyState,
   MobilePullRefresh,
   PageError,
   PageLoader,
-  Table,
   ToggleGroup,
   ToggleGroupItem,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
-  type Column,
 } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { loadProducerProfile } from '@/lib/api/onboarding';
@@ -50,14 +48,78 @@ const day = (iso: string) => format(new Date(iso), "d 'de' MMM", { locale: es })
 
 type AccountStage = 'connected' | 'pending' | 'empty';
 
-function Kpi({ label, value, hint, tone = 'default' }: { label: string; value: string; hint: string; tone?: 'default' | 'danger' | 'success' }) {
-  const valueColor = tone === 'danger' ? 'text-feedback-danger-text' : 'text-origen-bosque';
+/** Atajos de Finanzas: todo el dinero y los documentos a un toque. Icono pastel sobre card blanca (guía 1.3). */
+const SHORTCUTS = [
+  { href: '/dashboard/finanzas/facturas-origen', icon: Receipt, title: 'Facturas de Origen', hint: 'Comisión, publicidad y créditos de IA' },
+  { href: '/dashboard/facturas', icon: FileText, title: 'Facturas de venta', hint: 'Las de tus pedidos' },
+  { href: '/dashboard/account/cobro', icon: Settings, title: 'Cuenta de cobro', hint: 'Tu cuenta de Stripe' },
+] as const;
+
+function Shortcuts() {
   return (
-    <Card padding="md" className="min-w-0">
-      <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle">{label}</p>
-      <p className={`mt-1 truncate text-2xl font-extrabold tabular-nums sm:text-3xl ${valueColor}`}>{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-    </Card>
+    <nav aria-label="Accesos de Finanzas" className="grid gap-3 sm:grid-cols-3" data-testid="finance-shortcuts">
+      {SHORTCUTS.map(({ href, icon: Icon, title, hint }) => (
+        <Link
+          key={href}
+          href={href}
+          className="group flex min-h-16 items-center gap-3.5 rounded-xl border border-border bg-surface-alt px-4 py-3.5 shadow-origen transition-colors hover:border-origen-pradera focus:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:rounded-2xl"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-origen-pastel shadow-subtle">
+            <Icon className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-origen-bosque">{title}</span>
+            <span className="block truncate text-xs text-text-subtle">{hint}</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-text-subtle transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Resumen: una cifra principal (lo que vas a cobrar) y, debajo, lo secundario en bloques tintados. */
+function SummaryHero({
+  pending,
+  hint,
+  held,
+  debt,
+  hasDebt,
+}: {
+  pending: string;
+  hint: string;
+  held: number;
+  debt: number;
+  hasDebt: boolean;
+}) {
+  return (
+    <section
+      className="rounded-2xl border border-border bg-surface-alt p-5 shadow-subtle sm:rounded-[28px] sm:p-6 lg:p-8"
+      data-testid="finance-summary"
+    >
+      <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle">Pendiente de cobrar</p>
+      <p className="mt-1 truncate text-4xl font-extrabold tabular-nums text-origen-bosque sm:text-5xl">{pending}</p>
+      <p className="mt-1.5 text-sm text-text-subtle">{hint}</p>
+
+      <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl bg-origen-pastel/40 px-4 py-3.5">
+          <dt className="flex items-center gap-1.5 text-xs font-semibold text-text-subtle">
+            <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
+            Retenido por incidencias
+          </dt>
+          <dd className="mt-0.5 text-lg font-bold tabular-nums text-origen-bosque">{euros(held)}</dd>
+        </div>
+        <div className={`rounded-2xl px-4 py-3.5 ${hasDebt ? 'bg-feedback-danger-subtle' : 'bg-origen-pastel/40'}`}>
+          <dt className="text-xs font-semibold text-text-subtle">Deuda con Origen</dt>
+          <dd className={`mt-0.5 text-lg font-bold tabular-nums ${hasDebt ? 'text-feedback-danger-text' : 'text-origen-bosque'}`}>
+            {euros(debt)}
+            <span className="ml-2 text-xs font-medium text-text-subtle">
+              {hasDebt ? 'Se cobra de tu cuenta de Stripe' : 'Estás al día'}
+            </span>
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -134,12 +196,6 @@ function PaymentsContent() {
     p.payoutFreeze?.frozen
       ? `Retenido · ${p.payoutFreeze.reasonLabel ?? 'incidencia abierta'}`
       : `Se paga el ${day(p.transferScheduledAt)}`;
-  const payoutColumns: Column<SellerPayoutItem>[] = [
-    { key: 'order', header: 'Pedido', accessor: (p) => <span className="text-sm font-medium text-origen-bosque">{p.orderNumber}</span> },
-    { key: 'status', header: 'Estado', accessor: (p) => payoutBadge(p, shown.indexOf(p) === firstFree) },
-    { key: 'date', header: 'Fecha de pago', accessor: (p) => <span className="text-sm text-text-subtle">{payoutDateLine(p)}</span> },
-    { key: 'amount', header: 'Importe', className: 'text-right', accessor: (p) => <span className="text-sm font-bold tabular-nums text-origen-bosque">{euros(p.netAmount)}</span> },
-  ];
 
   return (
     <div className="w-full">
@@ -209,38 +265,27 @@ function PaymentsContent() {
                   <ToggleGroupItem value="proximos">Próximos cobros</ToggleGroupItem>
                   <ToggleGroupItem value="historial">Historial</ToggleGroupItem>
                 </ToggleGroup>
-                <Link
-                  href="/dashboard/account/cobro"
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-hoja-tinta underline-offset-2 hover:underline"
-                >
-                  <Settings className="h-4 w-4" aria-hidden="true" />
-                  Cuenta de cobro
-                </Link>
               </div>
 
               {vista === 'historial' ? (
                 <PayoutHistorySection />
               ) : (
               <>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                <Kpi
-                  label="Pendiente de cobrar"
-                  value={`${euros(releasableTotal)}${truncated ? '+' : ''}`}
-                  hint={
-                    next
-                      ? `Próximo pago el ${day(next.transferScheduledAt)}${heldTotal > 0 ? ` · ${euros(heldTotal)} retenidos` : ''}`
-                      : heldTotal > 0
-                        ? `${euros(heldTotal)} retenidos por incidencias`
-                        : 'Sin cobros programados'
-                  }
-                />
-                <Kpi
-                  label="Deuda con Origen"
-                  value={euros(debtCents / 100)}
-                  tone={hasDebt ? 'danger' : 'success'}
-                  hint={hasDebt ? 'Se cobra de tu cuenta de Stripe' : 'Estás al día'}
-                />
-              </div>
+              <SummaryHero
+                pending={`${euros(releasableTotal)}${truncated ? '+' : ''}`}
+                hint={
+                  next
+                    ? `Próximo pago el ${day(next.transferScheduledAt)}`
+                    : heldTotal > 0
+                      ? 'Todo tu saldo está retenido por incidencias'
+                      : 'Sin cobros programados'
+                }
+                held={heldTotal}
+                debt={debtCents / 100}
+                hasDebt={hasDebt}
+              />
+
+              <Shortcuts />
 
               {policyLoaded && <PayoutScheduleNotice days={payoutPolicy.payoutRetentionDays} />}
 
@@ -248,6 +293,7 @@ function PaymentsContent() {
               <DebtsSection />
 
               <section className="space-y-3" data-testid="upcoming-payouts">
+                <h2 className="text-base font-bold text-origen-bosque sm:text-lg">Próximos cobros</h2>
                 {shown.length === 0 ? (
                   <Card variant="section" padding="md">
                     <EmptyState
@@ -256,38 +302,27 @@ function PaymentsContent() {
                     />
                   </Card>
                 ) : (
-                  <>
-                    {/* Móvil: tarjetas, como Pedidos */}
-                    <div className="block space-y-3 lg:hidden">
-                      {shown.map((p, index) => (
-                        <PayoutCard
-                          key={p.orderId}
-                          icon={
-                            p.payoutFreeze?.frozen ? (
-                              <Snowflake className="h-5 w-5 text-feedback-warning-text" aria-hidden="true" />
-                            ) : (
-                              <CalendarClock className="h-5 w-5 text-origen-pino" aria-hidden="true" />
-                            )
-                          }
-                          title={p.orderNumber}
-                          ariaLabel={`Pedido ${p.orderNumber}`}
-                          badge={payoutBadge(p, index === firstFree)}
-                          subtitle={payoutDateLine(p)}
-                          amount={euros(p.netAmount)}
-                          onPress={() => openOrder(p)}
-                        />
-                      ))}
-                    </div>
-                    {/* Escritorio: tabla */}
-                    <div className="hidden lg:block">
-                      <Table
-                        data={shown}
-                        columns={payoutColumns}
-                        keyExtractor={(p) => p.orderId}
-                        onRowClick={openOrder}
+                  // Una fila por cobro a todo el ancho, igual que las facturas (guía 9)
+                  <div className="space-y-3">
+                    {shown.map((p, index) => (
+                      <PayoutCard
+                        key={p.orderId}
+                        icon={
+                          p.payoutFreeze?.frozen ? (
+                            <Snowflake className="h-5 w-5 text-feedback-warning-text" aria-hidden="true" />
+                          ) : (
+                            <CalendarClock className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
+                          )
+                        }
+                        title={p.orderNumber}
+                        ariaLabel={`Pedido ${p.orderNumber}`}
+                        badge={payoutBadge(p, index === firstFree)}
+                        subtitle={payoutDateLine(p)}
+                        amount={euros(p.netAmount)}
+                        onPress={() => openOrder(p)}
                       />
-                    </div>
-                  </>
+                    ))}
+                  </div>
                 )}
                 {payoutsTotal > shown.length && (
                   <p className="text-center text-xs text-muted-foreground">

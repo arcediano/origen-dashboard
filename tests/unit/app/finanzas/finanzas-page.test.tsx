@@ -37,13 +37,16 @@ describe('Finanzas › Cobros y pagos', () => {
     readinessState.requirementsDue = [];
   });
 
-  it('vista por defecto: dos cifras, un aviso de una línea y los próximos cobros; sin lista de enlaces', async () => {
+  it('vista por defecto: resumen con la cifra principal, accesos, un aviso de una línea y los próximos cobros', async () => {
     render(<PaymentsPage />);
     expect(await screen.findByText('Pendiente de cobrar')).toBeInTheDocument();
+    expect(screen.getByTestId('finance-summary')).toBeInTheDocument();
     expect(screen.getByText('Deuda con Origen')).toBeInTheDocument();
     expect(screen.queryByText('Próximo cobro')).toBeNull(); // ya no hay una tercera cifra repetida
     expect(screen.getByTestId('payout-schedule-notice').textContent).toMatch(/Cobras 14 días naturales/);
     expect(screen.getByTestId('upcoming-payouts')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Facturas de Origen/ })).toHaveAttribute('href', '/dashboard/finanzas/facturas-origen');
+    expect(screen.getByRole('link', { name: /Facturas de venta/ })).toHaveAttribute('href', '/dashboard/facturas');
     expect(screen.queryByTestId('payments-links')).toBeNull();
     expect(screen.queryByTestId('history-view')).toBeNull();
   });
