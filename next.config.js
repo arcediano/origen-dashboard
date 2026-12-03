@@ -3,6 +3,8 @@ const fs = require("fs");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // No anunciar el framework en cada respuesta.
+  poweredByHeader: false,
   eslint: {
     ignoreDuringBuilds: true,
   },

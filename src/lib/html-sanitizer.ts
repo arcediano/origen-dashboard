@@ -23,6 +23,13 @@ const SANITIZE_CONFIG: Parameters<typeof DOMPurify.sanitize>[1] = {
   ALLOW_DATA_ATTR: false,
 };
 
+// Los enlaces que abren pestaña nueva no deben dar acceso a `window.opener` (tabnabbing): se fuerza rel=noopener noreferrer.
+DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  if (node.tagName === 'A' && node.getAttribute('target') === '_blank') {
+    node.setAttribute('rel', 'noopener noreferrer');
+  }
+});
+
 /**
  * Sanitiza HTML manteniendo un conjunto restrictivo de etiquetas seguras
  * @param html - HTML crudo a sanitizar

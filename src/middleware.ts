@@ -77,6 +77,10 @@ function buildCspHeader(nonce: string): string {
   const devEval = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'";
   return [
     "default-src 'self'",
+    // Clickjacking, <base> inyectado y plugins: cerrados (X-Frame-Options ya cubría el marco en navegadores antiguos).
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "object-src 'none'",
     `script-src 'self' 'nonce-${nonce}'${devEval} https://js.stripe.com https://connect-js.stripe.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",

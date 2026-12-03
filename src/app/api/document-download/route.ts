@@ -29,6 +29,11 @@ if (!process.env.NEXT_PUBLIC_API_GATEWAY_URL) {
  *  Ejemplo real: producers/15/documents/cif/2c1c4270-af0a-41be-846f-b2077a96ae10.pdf */
 const DOCUMENT_KEY_REGEX = /^(producers\/[\w\-]+\/)?documents\/[\w\-.\/]+$/;
 
+/** Rechaza segmentos `.`/`..` y barras repetidas: la regex anterior los dejaba pasar (el backend ya valida la propiedad, esto es defensa en profundidad). */
+export function isSafeDocumentKey(key: string): boolean {
+  return DOCUMENT_KEY_REGEX.test(key) && !key.split('/').some((seg) => seg === '' || seg === '.' || seg === '..');
+}
+
 export async function GET(req: NextRequest) {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get('accessToken')?.value;
@@ -41,7 +46,7 @@ export async function GET(req: NextRequest) {
   }
 
   const key = req.nextUrl.searchParams.get('key');
-  if (!key || !DOCUMENT_KEY_REGEX.test(key)) {
+  if (!key || !isSafeDocumentKey(key)) {
     return NextResponse.json(
       { success: false, message: 'Clave de documento invalida' },
       { status: 400 },
