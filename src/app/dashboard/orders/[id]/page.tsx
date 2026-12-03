@@ -35,6 +35,7 @@ import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { HideBottomTabBar } from '@/components/shared/mobile/HideBottomTabBar';
 import { fetchReturnWindowDays } from '@/lib/api/disputes';
 import { OrderDisputeLink } from '@/components/orders/OrderDisputeLink';
+import { ReturnReceiptCard } from '../components/ReturnReceiptCard';
 
 // Hooks y API
 import { fetchOrderById, fetchSellerOrderInvoice, updateOrderStatus } from '@/lib/api/orders';
@@ -637,6 +638,10 @@ export default function OrderDetailPage() {
                       </div>
                     )}
                   </div>
+                </motion.div>
+              ) : order.status === 'returned' && order.returnReceipt ? (
+                <motion.div custom={1} variants={cardVariants}>
+                  <ReturnReceiptCard orderId={order.id} receipt={order.returnReceipt} onChanged={refreshOrder} />
                 </motion.div>
               ) : (
                 <motion.div custom={1} variants={cardVariants}>
