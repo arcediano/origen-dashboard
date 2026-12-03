@@ -3,7 +3,7 @@
 /**
  * Condiciones de los créditos, en lenguaje claro. Se muestra al comprar créditos y al reservar publicidad con ellos, para que el
  * productor sepa qué compra, qué factura recibe y cuándo se le devuelven. Debe reflejar siempre el comportamiento real del sistema
- * (precio con IVA incluido, factura en la compra, devolución de créditos —nunca de dinero— al rechazar o cancelar una reserva).
+ * (precio con IVA incluido, factura en la compra, créditos comprados no reembolsables, devolución de créditos —nunca de dinero— al rechazar o cancelar una reserva).
  */
 import { Info } from 'lucide-react';
 
@@ -16,7 +16,7 @@ const POINTS: Record<CreditsLegalVariant, { title: string; items: string[] }> = 
       'Créditos para usar los servicios de Origen: el asistente de IA (productos, fotos y perfil) y la publicidad dentro de Origen.',
       'El precio de cada pack ya incluye el IVA (21 %). Te mostramos el desglose antes de pagar.',
       'Tu factura es la de esta compra de créditos. La encontrarás en Finanzas → Facturas de Origen. Usar los créditos después no genera otra factura.',
-      'Los créditos no caducan, no son dinero y no se pueden canjear por euros ni transferir a otra cuenta.',
+      'Los créditos no caducan y no son dinero. Una vez comprados no se reembolsan, ni se canjean por euros ni se transfieren a otra cuenta.',
       'Solo se descuentan cuando el servicio te entrega el resultado: si la IA falla y no te da nada, no pierdes créditos.',
     ],
   },
