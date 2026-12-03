@@ -4,7 +4,7 @@
  * comisión mensual, rectificativas de comisión, publicidad y compras de créditos de IA. Sin React ni red.
  */
 
-import type { AdInvoiceItem, CommissionCreditNoteItem, CommissionInvoiceItem } from '@/lib/api/orders';
+import type { AdInvoiceItem, AiCreditInvoiceItem, CommissionCreditNoteItem, CommissionInvoiceItem } from '@/lib/api/orders';
 import type { AiCreditPurchaseItem } from '@/lib/api/ai-assist';
 
 export type OriginDocType = 'commission' | 'credit-note' | 'advertising' | 'ai-credits';
@@ -89,17 +89,39 @@ export function fromAdInvoice(a: AdInvoiceItem, downloadPath: (kind: AdInvoiceIt
   };
 }
 
+const aiCreditsTitle = (credits: number) => `${credits} ${credits === 1 ? 'crédito' : 'créditos'} del asistente de IA`;
+
+export function fromAiCreditInvoice(i: AiCreditInvoiceItem, downloadPath: (id: string) => string): OriginDocument {
+  return {
+    key: `ai-${i.purchaseId}`,
+    type: 'ai-credits',
+    number: i.number,
+    title: aiCreditsTitle(i.credits),
+    detail: 'IVA incluido',
+    date: i.issuedAt,
+    total: i.total,
+    downloadUrl: downloadPath(i.id),
+  };
+}
+
+/** Compra confirmada cuya factura aún no se ha emitido (se genera en minutos o en el reintento diario). */
 export function fromAiPurchase(p: AiCreditPurchaseItem): OriginDocument {
   return {
     key: `ai-${p.id}`,
     type: 'ai-credits',
     number: null,
-    title: `${p.credits} ${p.credits === 1 ? 'crédito' : 'créditos'} del asistente de IA`,
-    detail: 'IVA incluido · la factura se emitirá próximamente',
+    title: aiCreditsTitle(p.credits),
+    detail: 'IVA incluido · factura en preparación',
     date: p.createdAt,
     total: p.amountCents / 100,
     downloadUrl: null,
   };
+}
+
+/** Facturas emitidas + compras sin factura todavía (sin duplicar la compra que ya tiene la suya). */
+export function mergeAiCreditDocuments(invoices: OriginDocument[], purchases: OriginDocument[]): OriginDocument[] {
+  const invoiced = new Set(invoices.map((d) => d.key));
+  return [...invoices, ...purchases.filter((p) => !invoiced.has(p.key))];
 }
 
 export function filterDocuments(docs: OriginDocument[], f: OriginDocFilters): OriginDocument[] {

@@ -4,9 +4,11 @@ import {
   activeFilterCount,
   filterDocuments,
   fromAdInvoice,
+  fromAiCreditInvoice,
   fromAiPurchase,
   fromCommissionInvoice,
   fromCreditNote,
+  mergeAiCreditDocuments,
   periodLabel,
   sortDocuments,
 } from '@/lib/invoices/origin-documents';
@@ -23,6 +25,15 @@ describe('origin-documents', () => {
     expect(docs[0]).toMatchObject({ type: 'commission', title: 'Comisión de noviembre 2026', downloadUrl: '/api/v1/orders/seller/commission-invoices/c1/download' });
     expect(docs[2].downloadUrl).toBe('/dl/invoice/a1');
     expect(docs[3]).toMatchObject({ type: 'ai-credits', number: null, downloadUrl: null, total: 12.1 });
+  });
+
+  it('una compra de IA con factura se descarga y no se duplica con la compra', () => {
+    const inv = fromAiCreditInvoice({ id: 'i1', purchaseId: 'p1', number: 'IA-202610-ABCD1234', issuedAt: '2026-10-01T08:01:00Z', credits: 50, subtotal: 10, vatAmount: 2.1, total: 12.1 }, (id) => `/ai/${id}`);
+    expect(inv).toMatchObject({ number: 'IA-202610-ABCD1234', downloadUrl: '/ai/i1' });
+    const merged = mergeAiCreditDocuments([inv], [docs[3], fromAiPurchase({ id: 'p2', credits: 3, amountCents: 150, currency: 'eur', createdAt: '2026-10-02T08:00:00Z' })]);
+    expect(merged.map((d) => d.key)).toEqual(['ai-p1', 'ai-p2']);
+    expect(merged[0].downloadUrl).toBe('/ai/i1');
+    expect(merged[1].downloadUrl).toBeNull();
   });
 
   it('una comisión en borrador no se puede descargar', () => {

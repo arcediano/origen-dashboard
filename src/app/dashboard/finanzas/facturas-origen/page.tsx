@@ -18,7 +18,9 @@ import { Pagination, PageError, EmptyState, Card, appShellPaddingClass, NAV_HEIG
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import {
   adInvoiceDownloadPath,
+  aiCreditInvoiceDownloadPath,
   fetchSellerAdInvoices,
+  fetchSellerAiCreditInvoices,
   fetchSellerCommissionCreditNotes,
   fetchSellerCommissionInvoices,
   fetchSellerPayouts,
@@ -29,9 +31,11 @@ import {
   EMPTY_FILTERS,
   filterDocuments,
   fromAdInvoice,
+  fromAiCreditInvoice,
   fromAiPurchase,
   fromCommissionInvoice,
   fromCreditNote,
+  mergeAiCreditDocuments,
   sortDocuments,
   type OriginDocFilters,
   type OriginDocSort,
@@ -71,11 +75,12 @@ export default function FacturasOrigenPage() {
     setError(null);
     try {
       // La comisión es lo esencial: si falla, error de página. Lo demás es complementario y no debe romperla.
-      const [commission, notes, ads, ai] = await Promise.all([
+      const [commission, notes, ads, ai, aiInvoices] = await Promise.all([
         fetchAll(fetchSellerCommissionInvoices),
         fetchAll(fetchSellerCommissionCreditNotes).catch(() => ({ items: [] })),
         fetchAll(fetchSellerAdInvoices).catch(() => ({ items: [] })),
         listAiCreditPurchases().catch(() => []),
+        fetchSellerAiCreditInvoices().catch(() => ({ data: undefined })),
       ]);
       if (commission.error) {
         setError(commission.error);
@@ -85,7 +90,10 @@ export default function FacturasOrigenPage() {
         ...commission.items.map(fromCommissionInvoice),
         ...notes.items.map(fromCreditNote),
         ...ads.items.map((a) => fromAdInvoice(a, adInvoiceDownloadPath)),
-        ...ai.map(fromAiPurchase),
+        ...mergeAiCreditDocuments(
+          (aiInvoices.data?.items ?? []).map((i) => fromAiCreditInvoice(i, aiCreditInvoiceDownloadPath)),
+          ai.map(fromAiPurchase),
+        ),
       ]);
     } catch {
       setError('Error al cargar las facturas de Origen');
