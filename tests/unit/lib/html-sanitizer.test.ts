@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ensureRichTextHtml, getVisibleTextLength } from '@/lib/html-sanitizer';
+import { ensureRichTextHtml, getVisibleTextLength, sanitizeHtml } from '@/lib/html-sanitizer';
 
 describe('ensureRichTextHtml', () => {
   it('devuelve vacío para valores vacíos', () => {
@@ -42,5 +42,18 @@ describe('getVisibleTextLength', () => {
   it('devuelve 0 para valores vacíos', () => {
     expect(getVisibleTextLength()).toBe(0);
     expect(getVisibleTextLength(null)).toBe(0);
+  });
+});
+
+describe('sanitizeHtml · enlaces que abren pestaña nueva', () => {
+  it('fuerza rel="noopener noreferrer" en target="_blank" (sin tabnabbing)', () => {
+    const out = sanitizeHtml('<a href="https://ejemplo.es" target="_blank" rel="opener">x</a>');
+    expect(out).toContain('target="_blank"');
+    expect(out).toContain('rel="noopener noreferrer"');
+    expect(out).not.toContain('opener"');
+  });
+
+  it('no toca enlaces sin target', () => {
+    expect(sanitizeHtml('<a href="https://ejemplo.es">x</a>')).toBe('<a href="https://ejemplo.es">x</a>');
   });
 });

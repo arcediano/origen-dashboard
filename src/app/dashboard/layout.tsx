@@ -12,19 +12,9 @@ import { DashboardSidebar } from '@/app/dashboard/components/sidebar/DashboardSi
 import { DashboardHeader } from '@/app/dashboard/components/header/DashboardHeader';
 import { BottomTabBar, MobileTopBar, MobilePageTransition } from '@/components/features/dashboard/components/mobile';
 import { cn } from '@/lib/utils';
-import { type SellerStatus } from '@/types/seller';
 import { useAuth } from '@/contexts/AuthContext';
 import { ReadinessProvider } from '@/contexts/ReadinessContext';
 import { useActionBarOpen } from '@/hooks/useHideBottomTabBar';
-
-// Datos mock - @todo: GET /api/producer/status
-const MOCK_PRODUCER_STATUS = {
-  status: 'pending_verification' as SellerStatus,
-  details: {
-    documentsVerified: 3,
-    totalDocuments: 7,
-  }
-};
 
 export default function DashboardLayout({
   children,
