@@ -38,6 +38,7 @@ import { CREDITS_VAT_RATE_PCT, splitVatIncluded, whatCreditsCover } from '@/lib/
 import { cn } from '@/lib/utils';
 import { notifyAiCreditsChanged } from '@/hooks/useAiCredits';
 import { RewardsProgressCard } from './RewardsProgressCard';
+import { CreditsLegalNote } from '@/components/shared/CreditsLegalNote';
 import {
   checkoutAiCredits,
   checkoutAiCreditsWithSavedCard,
@@ -666,6 +667,8 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
               </p>
 
               <RewardsProgressCard />
+
+              <CreditsLegalNote variant="purchase" />
 
               {pricing.purchasedCredits > 0 && (
                 <p className="text-sm text-text-subtle">

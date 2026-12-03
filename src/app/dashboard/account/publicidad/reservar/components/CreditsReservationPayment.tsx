@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Coins } from 'lucide-react';
 import { Alert, AlertDescription, Button } from '@arcediano/ux-library';
+import { CreditsLegalNote } from '@/components/shared/CreditsLegalNote';
 import { formatCredits } from '@/lib/ad-reservation-flow';
 import { getCreditsWallet } from '@/lib/api/ai-assist';
 import { confirmReservation, createReservation, type CreateReservationInput, type ReservationSummary } from '@/lib/api/ad-reservations';
@@ -66,6 +67,8 @@ export function CreditsReservationPayment({ input, totalCredits, onPaid, onBack 
           )}
         </p>
       </div>
+
+      <CreditsLegalNote variant="reservation" />
 
       {missing > 0 && (
         <Alert variant="warning">
