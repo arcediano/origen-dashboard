@@ -96,6 +96,18 @@ function buildSections(company: CompanyInfo | null): LegalSection[] {
     ],
   },
   {
+    title: 'Créditos, asistente de IA y publicidad',
+    items: [
+      '**Qué son los créditos.** Son un saldo de uso prepago dentro de Origen. Sirven para usar el asistente de IA (crear productos, adaptar imágenes, redactar el perfil) y para reservar publicidad en Origen. No son dinero, ni moneda electrónica, ni un depósito, y no generan intereses.',
+      '**Compra y factura.** Los créditos se compran en packs. El precio de cada pack incluye el IVA y se muestra antes de pagar. La factura es la de la compra de créditos y la tienes en tu panel (Finanzas → Facturas de Origen); gastar los créditos después no genera otra factura.',
+      '**No caducan y no se reembolsan.** Los créditos no caducan. Una vez comprados, no se reembolsan ni se canjean por euros, y no se pueden transferir a otra cuenta. Al contratar como profesional, no te corresponde el derecho de desistimiento previsto para consumidores.',
+      '**Créditos regalados.** Origen puede conceder créditos sin coste (por ejemplo, de bienvenida al validar tu cuenta o por tus ventas con Origen Rewards). Siguen estas mismas condiciones. Origen puede cambiar o retirar estos programas hacia el futuro, sin afectar a los créditos ya concedidos.',
+      '**Asistente de IA.** Los créditos solo se descuentan cuando el asistente te entrega el resultado; si falla y no te entrega nada, no se descuentan. Sus propuestas son una ayuda: tú las revisas y eres responsable de lo que publicas.',
+      '**Publicidad con créditos.** Los créditos se descuentan al hacer la reserva. Origen revisa el banner antes de publicarlo: si lo rechazamos, o lo cancelas mientras sigue pendiente de revisión, te devolvemos los mismos créditos a tu saldo (créditos, no dinero). Una vez aprobada, la reserva no se puede cancelar ni se devuelven créditos. La publicidad se identifica con la etiqueta «Publicidad». No se emite una factura por cada reserva: tu factura es la de la compra de los créditos.',
+      '**Precios y costes.** Origen puede modificar el precio de los packs y el coste en créditos de cada servicio. Los cambios se aplican desde su publicación y no afectan a lo ya contratado.',
+    ],
+  },
+  {
     title: 'Conducta prohibida y suspensión',
     items: [
       'Está prohibido suplantar identidades, manipular valoraciones, eludir la plataforma para evitar la comisión en pedidos iniciados en ella, o usar la plataforma para fines ilícitos o que perjudiquen a terceros o a su funcionamiento.',
@@ -146,7 +158,7 @@ export default async function TermsPage() {
     <LegalPage
       icon={<FileText />}
       title="Términos y condiciones"
-      updated="octubre 2026"
+      updated="diciembre 2026"
       intro="Estas condiciones regulan tu uso de Origen Marketplace como productor. Léelas con atención: al completar tu registro confirmas que las has leído y las aceptas."
       sections={buildSections(company)}
       related={[
