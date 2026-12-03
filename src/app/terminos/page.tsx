@@ -104,6 +104,7 @@ function buildSections(company: CompanyInfo | null): LegalSection[] {
       '**Créditos regalados.** Origen puede conceder créditos sin coste (por ejemplo, de bienvenida al validar tu cuenta o por tus ventas con Origen Rewards). Siguen estas mismas condiciones. Origen puede cambiar o retirar estos programas hacia el futuro, sin afectar a los créditos ya concedidos.',
       '**Asistente de IA.** Los créditos solo se descuentan cuando el asistente te entrega el resultado; si falla y no te entrega nada, no se descuentan. Sus propuestas son una ayuda: tú las revisas y eres responsable de lo que publicas.',
       '**Publicidad con créditos.** Los créditos se descuentan al hacer la reserva. Origen revisa el banner antes de publicarlo: si lo rechazamos, o lo cancelas mientras sigue pendiente de revisión, te devolvemos los mismos créditos a tu saldo (créditos, no dinero). Una vez aprobada, la reserva no se puede cancelar ni se devuelven créditos. La publicidad se identifica con la etiqueta «Publicidad». No se emite una factura por cada reserva: tu factura es la de la compra de los créditos.',
+      '**Baja de la cuenta.** Si te das de baja, pierdes el saldo de créditos que te quede, tanto comprado como regalado, sin derecho a reembolso. Gástalos antes de darte de baja si quieres aprovecharlos.',
       '**Precios y costes.** Origen puede modificar el precio de los packs y el coste en créditos de cada servicio. Los cambios se aplican desde su publicación y no afectan a lo ya contratado.',
     ],
   },

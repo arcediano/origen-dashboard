@@ -18,6 +18,7 @@ const POINTS: Record<CreditsLegalVariant, { title: string; items: string[] }> = 
       'Tu factura es la de esta compra de créditos. La encontrarás en Finanzas → Facturas de Origen. Usar los créditos después no genera otra factura.',
       'Los créditos no caducan y no son dinero. Una vez comprados no se reembolsan, ni se canjean por euros ni se transfieren a otra cuenta.',
       'Solo se descuentan cuando el servicio te entrega el resultado: si la IA falla y no te da nada, no pierdes créditos.',
+      'Si te das de baja de Origen, pierdes el saldo que te quede, sin reembolso.',
     ],
   },
   reservation: {
