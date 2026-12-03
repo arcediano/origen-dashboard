@@ -4,7 +4,7 @@
  *  - Lista: tabla en escritorio y tarjetas (como OrderCard) en móvil; las que esperan respuesta
  *    llevan el borde de aviso.
  *  - Detalle: al elegir una disputa se muestra su conversación completa sobre una superficie
- *    blanca a todo el ancho, sin tarjeta, con las secciones separadas por líneas.
+ *    dentro de una card blanca de esquinas redondeadas (`rounded-2xl`, `rounded-[28px]` desde sm).
  *  - Sin disputas: el estado vacío va directamente sobre el fondo, centrado.
  */
 
@@ -88,10 +88,17 @@ export function DisputesInbox({
 
   if (selected) {
     return (
-      <div className="border-y border-border-subtle bg-white" data-testid="dispute-detail">
-        <div className={`${CONTAINER} py-5 sm:py-6`}>
+      <div className={`${CONTAINER} py-5 sm:py-6 lg:py-8`}>
+        <div className="rounded-2xl border border-border bg-surface-alt p-4 shadow-subtle sm:rounded-[28px] sm:p-6 lg:p-8" data-testid="dispute-detail">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <Button variant="ghost" size="md" className="w-auto" onClick={() => select(null)} leftIcon={<ArrowLeft className="h-4 w-4" />}>
+            {/* Fondo tintado: un botón blanco sobre la card blanca no se distingue (guía 1.3) */}
+            <Button
+              variant="ghost"
+              size="md"
+              className="w-auto bg-origen-pastel/60 hover:bg-origen-pastel"
+              onClick={() => select(null)}
+              leftIcon={<ArrowLeft className="h-4 w-4" />}
+            >
               Todas las disputas
             </Button>
             <Link

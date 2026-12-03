@@ -1068,6 +1068,35 @@ export async function fetchSellerAdInvoices(params?: {
 export const adInvoiceDownloadPath = (kind: AdInvoiceItem['kind'], id: string) =>
   `/api/v1/orders/seller/ad-invoices/${kind}/${id}/download`;
 
+// ─── Facturas de compras de créditos de IA ───────────────────────────────────
+
+export interface AiCreditInvoiceItem {
+  id: string;
+  /** Compra de créditos que factura. */
+  purchaseId: string;
+  number: string;
+  issuedAt: string;
+  credits: number;
+  subtotal: number;
+  vatAmount: number;
+  total: number;
+}
+
+/** GET /api/v1/orders/seller/ai-credit-invoices */
+export async function fetchSellerAiCreditInvoices(): Promise<ApiResponse<{ items: AiCreditInvoiceItem[]; total: number }>> {
+  try {
+    const res = await gatewayClient.get<{ items: AiCreditInvoiceItem[]; total: number }>('/orders/seller/ai-credit-invoices');
+    return { data: { items: res.items ?? [], total: res.total ?? 0 }, status: 200 };
+  } catch (err) {
+    console.error('[orders] fetchSellerAiCreditInvoices', err);
+    const message = err instanceof GatewayError ? err.message : 'Error al cargar las facturas de créditos de IA';
+    return { error: message, status: err instanceof GatewayError ? err.status : 500 };
+  }
+}
+
+/** Ruta de descarga del PDF de una factura de créditos de IA. */
+export const aiCreditInvoiceDownloadPath = (id: string) => `/api/v1/orders/seller/ai-credit-invoices/${id}/download`;
+
 // ─── Deudas y contracargos del productor (libro por pedido) ──────────────────
 
 export type SellerDebtKind = 'REVERSAL_FAILED' | 'CHARGEBACK_LOST' | 'MANUAL' | 'STRIPE_FEE';

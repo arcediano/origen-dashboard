@@ -62,7 +62,7 @@ function Placeholder() {
 
 /** Mismo fondo que la web: crema de la marca con puntitos suaves. */
 const SPLIT_BACKGROUND =
-  'radial-gradient(circle at 14% 20%, hsl(var(--pradera) / .22) 0 2px, transparent 3px), radial-gradient(circle at 82% 34%, hsl(var(--pradera) / .18) 0 1.5px, transparent 3px), radial-gradient(circle at 40% 84%, hsl(var(--pradera) / .2) 0 1.5px, transparent 3px), linear-gradient(135deg, hsl(var(--crema)) 0%, hsl(var(--pastel) / .6) 100%)';
+  'radial-gradient(circle at 88% 12%, hsl(var(--sol) / .28) 0, transparent 38%), radial-gradient(circle at 12% 110%, hsl(var(--pradera) / .45) 0, transparent 45%), linear-gradient(135deg, hsl(var(--bosque)) 0%, hsl(var(--pino)) 100%)';
 
 function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom, producer, collage }: {
   format: AdFormat; mobile: boolean; imageUrl: string | null; title: string; sub: string; ctaText: string; priceFrom?: string | null; producer?: { name: string; logoUrl: string | null; city: string | null } | null; collage?: string[] | null;
@@ -93,12 +93,12 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
   const slimFormat = format === 'SLIM';
   const media = collageEl && !slimFormat ? collageEl : photo;
   const cta = (small: boolean) => (
-    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-origen-bosque font-semibold text-white shadow-sm', small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm')}>{ctaText || 'Botón'}</span>
+    <span className={cn('inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-origen-sol font-extrabold text-origen-oscuro shadow-md ring-2 ring-white/30', small ? 'px-3.5 py-2 text-xs' : 'px-6 py-3 text-base')}>{ctaText || 'Botón'}</span>
   );
-  const chipCls = 'rounded-full bg-origen-bosque/10 px-2 py-0.5 text-[11px] font-semibold text-origen-bosque';
+  const chipCls = 'rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white';
   const chips = (priceFrom || producer) && (
     <div className="flex flex-wrap items-center gap-1.5">
-      {priceFrom && <span className={chipCls}>Desde {priceFrom}</span>}
+      {priceFrom && <span className="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-origen-bosque shadow-sm">Desde {priceFrom}</span>}
       {producer && <span className={chipCls}>✓ Verificado</span>}
     </div>
   );
@@ -111,20 +111,20 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
         </span>
       )}
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-sm font-bold text-origen-oscuro">{producer.name}</span>
-        {producer.city && <span className="block truncate text-xs text-origen-oscuro/70">{producer.city}</span>}
+        <span className="block truncate text-sm font-bold text-white">{producer.name}</span>
+        {producer.city && <span className="block truncate text-xs text-white/75">{producer.city}</span>}
       </span>
     </div>
   );
   const label = (floating: boolean) => <AdLabel className={floating ? 'self-start' : 'self-start'} />;
   const frame = (children: React.ReactNode) => (
     <div className="relative rounded-2xl border-2 border-origen-bosque" style={{ background: SPLIT_BACKGROUND }} data-testid="split-preview">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-xl border border-origen-bosque/30" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-xl border       border-white/15" />
       {children}
     </div>
   );
-  const titleCls = 'text-balance font-serif font-bold text-origen-oscuro';
-  const subCls = 'text-origen-oscuro/75';
+        const titleCls = 'text-balance font-serif font-bold text-white';
+        const subCls = 'text-white/85';
   if (format === 'CARD') {
     return frame(
       <div className="flex flex-col p-1.5">

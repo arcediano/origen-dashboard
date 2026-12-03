@@ -7,8 +7,7 @@
  * - Labels localizados en español
  *
  * Reutilizar en:
- * - InvoicesTable.tsx (origen-dashboard)
- * - InvoiceCard.tsx (origen-dashboard)
+ * - InvoiceRow.tsx (origen-dashboard)
  * - Cualquier otra zona que muestre estado de factura
  */
 

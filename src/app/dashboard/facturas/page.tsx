@@ -11,8 +11,7 @@
  *
  * Sigue el mismo patrón de orders/page.tsx:
  * - PageHeader con información contextual
- * - Vista móvil: lista de cards con InvoiceCard (space-y-3, mismo patrón que orders/page.tsx)
- * - Vista desktop: Tabla con InvoicesTable
+ * - Lista de filas a todo el ancho con InvoiceRow (mismo patrón que Facturas de Origen), en móvil y escritorio
  * - Paginación
  * - Estados de error, carga y vacío
  */
@@ -25,8 +24,7 @@ import { FileText } from 'lucide-react';
 // Componentes UI
 import { Card, Pagination, MobilePullRefresh, PageLoader, PageError, EmptyState, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { InvoicesTable } from './components/InvoicesTable';
-import { InvoiceCard, InvoiceCardSkeleton } from './components/InvoiceCard';
+import { InvoiceRow, InvoiceRowSkeleton } from './components/InvoiceRow';
 import { InvoiceFilters, type InvoiceSortBy } from './components/InvoiceFilters';
 
 // API
@@ -244,30 +242,18 @@ export default function FacturasPage() {
               </Card>
             ) : (
               <>
-                {/* Móvil: lista de tarjetas */}
-                <div className="space-y-3 block lg:hidden" aria-busy={isTableLoading || undefined}>
+                <ul className="space-y-3" aria-busy={isTableLoading || undefined} data-testid="invoice-list">
                   {isTableLoading
-                    ? Array.from({ length: 5 }).map((_, i) => (
-                        <InvoiceCardSkeleton key={i} />
-                      ))
+                    ? Array.from({ length: 5 }).map((_, i) => <InvoiceRowSkeleton key={i} />)
                     : sortedInvoices.map((invoice) => (
-                        <InvoiceCard
+                        <InvoiceRow
                           key={invoice.orderId}
                           invoice={invoice}
-                          onPress={handleViewOrder}
+                          onOpenOrder={handleViewOrder}
                           onDownload={handleDownload}
                         />
                       ))}
-                </div>
-
-                {/* Desktop: tabla */}
-                <div className="hidden lg:block">
-                  <InvoicesTable
-                    invoices={sortedInvoices}
-                    onDownload={handleDownload}
-                    isLoading={isTableLoading}
-                  />
-                </div>
+                </ul>
 
                 {/* Paginación */}
                 {totalPages > 1 && (

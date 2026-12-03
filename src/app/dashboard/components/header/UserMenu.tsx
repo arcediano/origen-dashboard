@@ -264,9 +264,9 @@ export function UserMenu({
               </Link>
             </div>
 
-            {/* ── Finanzas (solo productores): misma estructura que la sección Finanzas del menú lateral ── */}
+            {/* ── Finanzas (solo productores): solo en móvil/tablet; en escritorio (lg+) ya está en el menú lateral ── */}
             {userType === 'producer' && FINANCE_SECTION && (
-              <div className="py-2 border-t border-border-subtle" role="group" aria-label={FINANCE_SECTION.label} data-testid="user-menu-finance">
+              <div className="py-2 border-t border-border-subtle lg:hidden" role="group" aria-label={FINANCE_SECTION.label} data-testid="user-menu-finance">
                 <p className="px-5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
                   {FINANCE_SECTION.label}
                 </p>

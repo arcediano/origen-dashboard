@@ -140,6 +140,8 @@ describe('UserMenu', () => {
 
     const group = screen.getByTestId('user-menu-finance');
     expect(group.textContent).toMatch(/^Finanzas/);
+    // En escritorio (lg+) la sección está en el menú lateral: el desplegable solo la muestra en móvil/tablet
+    expect(group.className).toContain('lg:hidden');
     const links = Array.from(group.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href')]);
     const sidebar = DASHBOARD_NAV_SECTIONS.find((s) => s.id === 'finanzas')!.items.map((i) => [i.label, i.href]);
     expect(links).toEqual(sidebar);
