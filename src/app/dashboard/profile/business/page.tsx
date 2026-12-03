@@ -66,6 +66,10 @@ import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { isValidVideoUrl } from '@/lib/onboarding/video';
 import { IMAGE_QUALITY_PRESETS } from '@/lib/validations/image-quality';
+import { checkBannerFile } from '@/lib/validations/banner-check';
+import { ImageWithSpinner } from '@/components/shared/ImageWithSpinner';
+import { BannerFormatAssist } from '@/app/dashboard/profile/components/BannerFormatAssist';
+import type { ProfilePackageToSave } from '@/app/dashboard/profile/components/ProfilePackageWizard';
 import {
   PROFILE_IMAGE_COLLECTIONS,
   activeItems,
@@ -411,6 +415,8 @@ export default function BusinessInfoPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  /** Imagen rechazada como cabecera (no panorámica o pequeña) y el motivo: se ofrece adaptarla con el asistente. */
+  const [bannerIssue, setBannerIssue] = useState<{ file: File; message: string } | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [uploadingImageIds, setUploadingImageIds] = useState<ReadonlySet<string>>(new Set());
   const [imageErrors, setImageErrors] = useState<Record<string, string>>({});
@@ -600,20 +606,50 @@ export default function BusinessInfoPage() {
     }
   };
 
-  const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadBanner = async (file: File) => {
     setIsUploadingBanner(true);
     setSaveError(null);
     try {
       const { key, url } = await uploadFile(file, 'visual/banner');
       setForm((prev) => ({ ...prev, banner: url ?? URL.createObjectURL(file), bannerKey: key }));
+      setBannerIssue(null);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Error al subir el banner.');
     } finally {
       setIsUploadingBanner(false);
-      e.target.value = '';
     }
+  };
+
+  const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBannerIssue(null);
+    // La cabecera tiene que ser panorámica y de un mínimo de resolución: si no, error y ayuda del asistente.
+    const check = await checkBannerFile(file);
+    if (!check.ok) {
+      setBannerIssue({ file, message: check.message });
+      return;
+    }
+    await uploadBanner(file);
+  };
+
+  /**
+   * «Crear mi perfil con IA»: guarda la foto de cabecera y los textos aceptados DIRECTAMENTE (sin pasar por «Editar»).
+   * Solo toca esos campos, en el formulario y en su estado inicial, para no pisar nada que el productor tenga a medias.
+   */
+  const handleSavePackage = async ({ fields, banner }: ProfilePackageToSave) => {
+    const { key, url } = await uploadFile(banner, 'visual/banner');
+    await updateProducerProfile({ ...fields, bannerKey: key });
+    const changes = {
+      ...fields,
+      banner: url ?? URL.createObjectURL(banner),
+      bannerKey: key,
+    } as Partial<BusinessFormState>;
+    setForm((prev) => ({ ...prev, ...changes }));
+    setInitialForm((prev) => ({ ...prev, ...changes }));
+    setBannerIssue(null);
+    setSaveSuccess('Perfil guardado: tu foto de cabecera y tus textos ya están publicados.');
   };
 
   const handleCancel = () => {
@@ -844,9 +880,20 @@ export default function BusinessInfoPage() {
                   </p>
                 </div>
               )}
+              {bannerIssue && (
+                <div className="border-b border-border-subtle px-4 py-4 sm:px-6">
+                  <BannerFormatAssist
+                    file={bannerIssue.file}
+                    message={bannerIssue.message}
+                    onAdapted={uploadBanner}
+                    onDismiss={() => setBannerIssue(null)}
+                  />
+                </div>
+              )}
+
               <div className="h-40 sm:h-48 bg-linear-to-r from-origen-pradera to-origen-hoja relative">
                 {form.banner ? (
-                  <img key={form.banner} src={form.banner} alt="Banner" className="w-full h-full object-cover" />
+                  <ImageWithSpinner src={form.banner} alt="Banner" className="w-full h-full object-cover" />
                 ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-white/70">
                     <ImageIcon className="w-12 h-12 sm:w-16 sm:h-16 text-white/40" aria-hidden="true" />
@@ -985,6 +1032,7 @@ export default function BusinessInfoPage() {
                 setIsEditing(true);
                 setForm((prev) => ({ ...prev, [field]: value }));
               }}
+              onSavePackage={handleSavePackage}
               photos={photoCandidates}
               onApplyPhoto={(collection, itemId, file) => {
                 setIsEditing(true);

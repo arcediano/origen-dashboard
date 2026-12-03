@@ -9,6 +9,8 @@ import * as React from 'react';
 import { Input } from '@arcediano/ux-library';
 import { FileUpload } from '@/components/shared';
 import { IMAGE_QUALITY_PRESETS, getImageQualityHint } from '@/lib/validations/image-quality';
+import { checkBannerFile } from '@/lib/validations/banner-check';
+import { BannerFormatAssist } from '@/app/dashboard/profile/components/BannerFormatAssist';
 import { getVideoEmbedUrl, isValidVideoUrl } from '@/lib/onboarding/video';
 import type { VisualData } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
@@ -29,6 +31,22 @@ const kb = (size: number) => (size > 0 ? `${(size / 1024).toFixed(1)} KB` : unde
 export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedStep2VisualProps) {
   const [videoExpanded, setVideoExpanded] = React.useState(Boolean(data.introVideo));
   const update = (patch: Partial<VisualData>) => onChange({ ...data, ...patch });
+  // Cabecera rechazada (no panorámica o pequeña): se enseña el motivo y el asistente puede darle formato.
+  const [bannerIssue, setBannerIssue] = React.useState<{ file: File; message: string } | null>(null);
+  const acceptBanner = (file: File) => {
+    setBannerIssue(null);
+    update({
+      banner: {
+        id: `banner-${Date.now()}`,
+        file,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        preview: URL.createObjectURL(file),
+        status: 'pending',
+      },
+    });
+  };
 
   const video = data.introVideo?.trim() ?? '';
   const videoValid = video !== '' && isValidVideoUrl(video);
@@ -91,16 +109,37 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
             />
           </div>
         ) : (
+          <>
           <FileUpload
             value={[]}
-            onChange={(files) => files[0] && update({ banner: files[0] })}
+            onChange={async (files) => {
+              const picked = files[0];
+              if (!picked) return;
+              const check = picked.file ? await checkBannerFile(picked.file) : ({ ok: true } as const);
+              if (!check.ok && picked.file) {
+                setBannerIssue({ file: picked.file, message: check.message });
+                return;
+              }
+              setBannerIssue(null);
+              update({ banner: picked });
+            }}
             helperText="Arrastra tu imagen o toca para subirla"
             accept="image/jpeg,image/png,image/webp"
             multiple={false}
             maxSize={5}
-            qualityRequirement={IMAGE_QUALITY_PRESETS.profileBanner}
             dimensionsHint={getImageQualityHint(IMAGE_QUALITY_PRESETS.profileBanner)}
           />
+          {bannerIssue && (
+            <div className="mt-3">
+              <BannerFormatAssist
+                file={bannerIssue.file}
+                message={bannerIssue.message}
+                onAdapted={acceptBanner}
+                onDismiss={() => setBannerIssue(null)}
+              />
+            </div>
+          )}
+          </>
         )}
       </StepSection>
 

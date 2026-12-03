@@ -74,18 +74,6 @@ export interface ProfileDraftAnswers {
   animals?: string;
 }
 
-export interface ProfileDraftPhoto {
-  mediaType: 'image/jpeg';
-  /** Base64 sin prefijo `data:`. */
-  imageBase64: string;
-}
-
-export interface ProfileDraftInput {
-  answers?: ProfileDraftAnswers;
-  notes?: string;
-  photos?: ProfileDraftPhoto[];
-}
-
 /** Preguntas guiadas: con 1 o 2 respuestas basta; ninguna es obligatoria por separado. */
 export const PROFILE_DRAFT_QUESTIONS: {
   key: keyof ProfileDraftAnswers;
@@ -119,7 +107,6 @@ export const PROFILE_DRAFT_QUESTIONS: {
   },
 ];
 
-export const PROFILE_DRAFT_MAX_PHOTOS = 3;
 
 /** Ajustes rápidos de tono/longitud de un texto ya propuesto (no consumen créditos). */
 export type RefineInstruction = 'SHORTER' | 'WARMER' | 'PROFESSIONAL' | 'SIMPLER';
