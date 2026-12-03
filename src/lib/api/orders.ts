@@ -74,6 +74,7 @@ interface BackendOrder {
   smallBasketPenalty?: number;
   payoutFreeze?: PayoutFreeze;
   payoutOutlook?: PayoutOutlook;
+  returnReceipt?: Order['returnReceipt'];
   estimatedDelivery?: string;
   createdAt: string;
   updatedAt: string;
@@ -238,6 +239,7 @@ function mapBackendOrder(o: BackendOrder): Order {
     smallBasketPenalty: o.smallBasketPenalty,
     payoutFreeze: o.payoutFreeze,
     payoutOutlook: o.payoutOutlook,
+    returnReceipt: o.returnReceipt ?? null,
     couponCode: o.couponCode,
 
     status,
@@ -556,6 +558,27 @@ export async function updateOrderStatus(
       return { error: err.message, status: err.status };
     }
     return { error: 'Error al actualizar el pedido', status: 500 };
+  }
+}
+
+/**
+ * El productor confirma que ha recibido la devolución sin tocar (`OK`) o reporta un problema (`ISSUE`, con motivo).
+ * Sin esta confirmación, Origen no puede aprobar el reembolso al comprador.
+ */
+export async function confirmReturnReceived(
+  id: string,
+  payload: { outcome: 'OK' } | { outcome: 'ISSUE'; issue: string },
+): Promise<ApiResponse<{ id: string; returnStep: string }>> {
+  try {
+    const res = await gatewayClient.post<{ id: string; returnStep: string }>(
+      `/orders/seller/${id}/return-received`,
+      payload,
+    );
+    return { data: res, status: 200 };
+  } catch (err) {
+    console.error('[orders] confirmReturnReceived', err);
+    if (err instanceof GatewayError) return { error: err.message, status: err.status };
+    return { error: 'No se pudo guardar la confirmación', status: 500 };
   }
 }
 

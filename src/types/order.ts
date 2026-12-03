@@ -111,7 +111,24 @@ export interface OrderInvoice {
   hasPdf: boolean;
 }
 
+/** Seguimiento del producto devuelto (solo en devoluciones pedidas por el comprador, estado «returned»). */
+export type ReturnReceiptStep = 'AWAITING_SHIPMENT' | 'AWAITING_RECEIPT' | 'RECEIVED' | 'ISSUE';
+export interface ReturnReceipt {
+  step: ReturnReceiptStep;
+  requestedAt: string;
+  shippedAt: string | null;
+  shippedNote: string | null;
+  receivedAt: string | null;
+  issue: string | null;
+  /** Hasta cuándo debería enviar el producto el comprador. */
+  shipDeadlineAt: string;
+  /** Hasta cuándo debería confirmar el productor la recepción (una vez enviado). */
+  confirmDeadlineAt: string | null;
+}
+
 export interface Order {
+  /** Seguimiento de la devolución en curso (null/ausente si no hay o no la pidió el comprador). */
+  returnReceipt?: ReturnReceipt | null;
   id: string;
   orderNumber: string;
   customerId: string;
