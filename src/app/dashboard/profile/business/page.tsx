@@ -858,6 +858,17 @@ export default function BusinessInfoPage() {
                   </p>
                 </div>
               )}
+              {bannerIssue && (
+                <div className="border-b border-border-subtle px-4 py-4 sm:px-6">
+                  <BannerFormatAssist
+                    file={bannerIssue.file}
+                    message={bannerIssue.message}
+                    onAdapted={uploadBanner}
+                    onDismiss={() => setBannerIssue(null)}
+                  />
+                </div>
+              )}
+
               <div className="h-40 sm:h-48 bg-linear-to-r from-origen-pradera to-origen-hoja relative">
                 {form.banner ? (
                   <img key={form.banner} src={form.banner} alt="Banner" className="w-full h-full object-cover" />
@@ -894,17 +905,6 @@ export default function BusinessInfoPage() {
                   aria-label="Subir banner"
                 />
               </div>
-
-              {bannerIssue && (
-                <div className="px-4 pt-4 sm:px-6">
-                  <BannerFormatAssist
-                    file={bannerIssue.file}
-                    message={bannerIssue.message}
-                    onAdapted={uploadBanner}
-                    onDismiss={() => setBannerIssue(null)}
-                  />
-                </div>
-              )}
 
               {/* Patron "identidad separada del banner": el nombre y el tagline viven
                   siempre en el flujo normal de CardContent (fondo blanco, tipografia de
