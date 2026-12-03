@@ -55,8 +55,8 @@ export interface ImageUploaderProps {
   allowAiAdapt?: boolean;
   /**
    * `create` (alta): «Adaptar con IA» deja la foto cuadrada y con fondo blanco (1 crédito).
-   * `edit` (producto ya creado): la IA solo corrige luz y formato, nunca el fondo (gratis), y la foto principal
-   * debe ser de estudio con fondo blanco (si no, error).
+   * `edit` (producto ya creado): la IA solo corrige luz y formato, nunca el fondo (también 1 crédito), y la foto
+   * principal debe ser de estudio con fondo blanco (si no, error y sin cobrar).
    */
   mode?: 'create' | 'edit';
 }
@@ -218,8 +218,15 @@ export function ImageUploader({
 
   const handleAdaptWithAi = async () => {
     if (!adaptable || adapting) return;
-    if (!isEdit && quota && quota.total - quota.used < AI_CREDIT_COST.PHOTO) {
+    if (quota && quota.total - quota.used < AI_CREDIT_COST.PHOTO) {
       setShowCredits(true);
+      return;
+    }
+    // En edición el fondo no se toca: si la foto va a ser la principal y no es de estudio con fondo blanco, se avisa ANTES
+    // de llamar a la IA para no cobrar un crédito por algo que no se va a poder usar.
+    if (isEdit && value.length === 0 && (await hasWhiteStudioBackground(adaptable.file)) === false) {
+      setError(MAIN_PHOTO_WHITE_ERROR);
+      setAdaptable(null);
       return;
     }
     setAdapting(true);
@@ -247,12 +254,8 @@ export function ImageUploader({
       setAdaptable(null);
       setError(null);
       const left = Math.max(0, (remainingCredits ?? AI_CREDIT_COST.PHOTO) - AI_CREDIT_COST.PHOTO);
-      if (isEdit) {
-        setAdaptedNotice('Foto mejorada (luz y formato) y añadida. No se ha cambiado el fondo ni se ha gastado ningún crédito.');
-        return;
-      }
       setAdaptedNotice(
-        `Foto adaptada y añadida. Se ${AI_CREDIT_COST.PHOTO === 1 ? 'ha usado' : 'han usado'} ${creditsLabel(AI_CREDIT_COST.PHOTO)}` +
+        `${isEdit ? 'Foto mejorada (luz y formato) y añadida; no se ha cambiado el fondo.' : 'Foto adaptada y añadida.'} Se ${AI_CREDIT_COST.PHOTO === 1 ? 'ha usado' : 'han usado'} ${creditsLabel(AI_CREDIT_COST.PHOTO)}` +
           (remainingCredits !== null ? ` · te ${left === 1 ? 'queda' : 'quedan'} ${creditsLabel(left)}.` : '.'),
       );
       refreshQuota();
@@ -353,21 +356,19 @@ export function ImageUploader({
                   ) : (
                     <Sparkles className="h-4 w-4" aria-hidden />
                   )}
-                  {adapting ? (isEdit ? 'Mejorando…' : 'Adaptando…') : isEdit ? 'Mejorar luz y formato (gratis)' : 'Adaptar con IA (' + creditsLabel(AI_CREDIT_COST.PHOTO) + ')'}
+                  {adapting ? (isEdit ? 'Mejorando…' : 'Adaptando…') : isEdit ? 'Mejorar luz y formato (' + creditsLabel(AI_CREDIT_COST.PHOTO) + ')' : 'Adaptar con IA (' + creditsLabel(AI_CREDIT_COST.PHOTO) + ')'}
                 </button>
                 {adapting ? (
                   <AiProgressSteps stages={adaptStages} current={adaptStage} className="sm:max-w-xs" />
                 ) : (
-                isEdit ? (
-                  <span className="text-sm text-text-subtle">
-                    La dejamos cuadrada y a buena resolución, con la luz ajustada. No cambiamos el fondo. Sin coste.
-                  </span>
-                ) : (
                 <span className="text-sm text-text-subtle">
-                  La dejamos cuadrada, a buena resolución y con fondo blanco. Solo se cobra si la foto sale bien
+                  {isEdit
+                    ? 'La dejamos cuadrada y a buena resolución, con la luz ajustada. No cambiamos el fondo.'
+                    : 'La dejamos cuadrada, a buena resolución y con fondo blanco.'}{' '}
+                  Solo se cobra si la foto sale bien
                   {remainingCredits !== null ? ` · te ${remainingCredits === 1 ? 'queda' : 'quedan'} ${creditsLabel(remainingCredits)}` : ''}.
                 </span>
-                ))}
+                )}
               </div>
             )}
           </AlertDescription>

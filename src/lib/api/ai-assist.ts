@@ -223,7 +223,7 @@ async function fileToDownscaledJpegBase64(file: File): Promise<string> {
  * resolución): el servidor la deja cuadrada, a 2000 px y con fondo blanco, y
  * solo cobra 1 crédito si el resultado es válido y es el mismo producto.
  * Devuelve la foto nueva lista para entrar por el flujo normal de subida.
- * `mode: 'edit'` (producto ya creado): solo luz y formato, sin cambiar el fondo y sin gastar créditos.
+ * `mode: 'edit'` (producto ya creado): solo luz y formato, sin cambiar el fondo; también cuesta 1 crédito.
  */
 export async function adaptPhotoWithAi(file: File, mode: 'create' | 'edit' = 'create'): Promise<File> {
   try {
@@ -233,7 +233,7 @@ export async function adaptPhotoWithAi(file: File, mode: 'create' | 'edit' = 'cr
       { imageBase64, mediaType: 'image/jpeg', mode },
       { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
     );
-    if (mode === 'create') notifyAiCreditsChanged();
+    notifyAiCreditsChanged();
     const bytes = Uint8Array.from(atob(res.imageBase64), (c) => c.charCodeAt(0));
     const baseName = file.name.replace(/\.[^.]+$/, '') || 'foto';
     return new File([bytes], `${baseName}-ia.jpg`, { type: 'image/jpeg' });
