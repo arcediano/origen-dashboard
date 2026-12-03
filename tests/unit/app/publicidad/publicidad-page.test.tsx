@@ -5,6 +5,7 @@ const api = vi.hoisted(() => ({ campaigns: vi.fn(), report: vi.fn(), invoices: v
 vi.mock('next/link', () => ({ default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 vi.mock('@/lib/api/campaigns', () => ({ fetchMyCampaigns: api.campaigns, fetchCampaignReport: api.report, deleteCampaign: api.del }));
 vi.mock('@/lib/api/orders', () => ({ fetchSellerAdInvoices: api.invoices, adInvoiceDownloadPath: (k: string, id: string) => `/dl/${k}/${id}` }));
+vi.mock('@/app/dashboard/components/PageHeader', () => ({ PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => <header><h1>{title}</h1>{actions}</header> }));
 vi.mock('@/hooks/useDelayedLoading', () => ({ useDelayedLoading: () => false }));
 const readinessState = vi.hoisted(() => ({ readiness: null as unknown }));
 vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: readinessState.readiness, isLoading: false, refetch: vi.fn() }) }));
