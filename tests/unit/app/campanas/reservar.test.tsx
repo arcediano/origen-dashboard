@@ -124,6 +124,28 @@ describe('Reservar un punto de publicidad', () => {
     return screen.findByTestId('availability-calendar');
   };
 
+  it('con pago en créditos: textos y packs en créditos, sin euros ni descuentos', async () => {
+    api.placements.mockResolvedValue({
+      status: 200,
+      data: [placement({ payWithCredits: true, dailyPriceCredits: 4 })],
+    });
+    api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, payWithCredits: true, dailyPriceCredits: 4, totalCredits: 12, dailyRate: 15, totalCents: 0, discountPercent: 10, capacity: 1, fullDays: [], available: true } });
+    render(<ReservarPuntoPage />);
+    const card = await screen.findByTestId('placement-catalog-hero-banner');
+    expect(card).toHaveTextContent('4 créditos');
+    expect(card).not.toHaveTextContent('15,00');
+    expect(screen.getByText(/resérvalo con tus créditos/)).toBeInTheDocument();
+    expect(screen.queryByText(/paga con tarjeta en 5 pasos/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('reservation-guarantees')).toHaveTextContent('te devolvemos los créditos');
+    await userEvent.click(card);
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(await screen.findByTestId('target-producer'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByTestId('availability-calendar');
+    expect(screen.getByTestId('pack-3')).toHaveTextContent('12 créditos');
+    expect(screen.getByTestId('pack-3')).not.toHaveTextContent('%');
+  });
+
   it('ofrece los puntos activos y reservables, también el de zona, y no los apagados', async () => {
     render(<ReservarPuntoPage />);
     expect(await screen.findByTestId('placement-catalog-hero-banner')).toHaveTextContent('15,00');
