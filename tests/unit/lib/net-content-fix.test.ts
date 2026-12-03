@@ -15,3 +15,22 @@ describe('net-content-fix', () => {
     expect(formatNetContent(undefined, 'g')).toBe('');
   });
 });
+
+import { stockUnitInfo } from '@/lib/net-content-fix';
+
+describe('stockUnitInfo · qué es «1 unidad» de stock', () => {
+  it('docena y media docena', () => {
+    expect(stockUnitInfo(12, 'ud')).toEqual({ plural: 'docenas', one: '1 docena (12 unidades)' });
+    expect(stockUnitInfo(6, 'ud')?.plural).toBe('medias docenas');
+  });
+  it('otros packs y envases con peso o volumen', () => {
+    expect(stockUnitInfo(4, 'ud')).toEqual({ plural: 'packs de 4 unidades', one: '1 pack de 4 unidades' });
+    expect(stockUnitInfo(500, 'g')).toEqual({ plural: 'envases de 500 g', one: '1 envase de 500 g' });
+    expect(stockUnitInfo(0.75, 'l')?.one).toBe('1 envase de 0,75 l');
+  });
+  it('sin formato o de 1 unidad no aporta nada', () => {
+    expect(stockUnitInfo(undefined, 'ud')).toBeNull();
+    expect(stockUnitInfo(0, 'g')).toBeNull();
+    expect(stockUnitInfo(1, 'ud')).toBeNull();
+  });
+});

@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils';
 import { FORM_STEPS, stepPosition } from '@/types/product';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
 import { measureUnits } from '@/lib/products/quantity-format';
+import { formatNetContent, stockUnitInfo } from '@/lib/net-content-fix';
 import type { MeasureKind } from '@/types/product';
 
 interface StepPricingInventoryProps {
@@ -70,6 +71,8 @@ export function StepPricingInventory({
   const units = measureUnits(measureKind);
   const isLocked = !!formData.saleModeLocked;
   const isWeightSale = isWeight && !hasVariants;
+  // Con un formato de venta (docena, pack, envase) cada unidad de stock es UN formato completo: se dice para que no confunda.
+  const stockFormat = !isWeightSale ? stockUnitInfo(formData?.netContent, formData?.netContentUnit) : null;
   const weightPrice = (formData.pricePerKgCents ?? 0) / 100;
   const shownPrice = isWeightSale ? weightPrice : basePrice;
   const hasBasePrice = shownPrice >= MIN_PRODUCT_PRICE_EUROS;
@@ -472,12 +475,20 @@ export function StepPricingInventory({
 
           {/* Stock */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            {stockFormat && (
+              <p className="md:col-span-2 -mb-2 text-sm text-text-subtle" data-testid="stock-format-hint">
+                Vendes en formato de {formatNetContent(formData?.netContent, formData?.netContentUnit)}: cada unidad de stock es {stockFormat.one}. Si
+                tienes 10 {stockFormat.plural}, el cliente podrá comprar hasta 10.
+              </p>
+            )}
             <Input
-              label={isWeightSale ? `Stock actual (${units.base})` : 'Stock actual'}
+              label={isWeightSale ? `Stock actual (${units.base})` : stockFormat ? `Stock actual (en ${stockFormat.plural})` : 'Stock actual'}
               required
               tooltip={isWeightSale
                 ? `Stock disponible en ${units.base}; se actualizará automáticamente con los pedidos.`
-                : 'Número de unidades disponibles para la venta. Se actualizará automáticamente con los pedidos.'}
+                : stockFormat
+                  ? `Cuenta cuántos formatos tienes a la venta: cada unidad de stock es ${stockFormat.one}, no cada pieza suelta. Cuando el cliente compra 1, se descuenta 1. Se actualizará automáticamente con los pedidos.`
+                  : 'Número de unidades disponibles para la venta. Se actualizará automáticamente con los pedidos.'}
               type="number"
               value={formData?.stock ?? 0}
               onChange={(e) => onInputChange('stock', parseInt(e.target.value) || 0)}
@@ -485,7 +496,7 @@ export function StepPricingInventory({
               inputSize="lg"
             />
             <Input
-              label={isWeightSale ? `Umbral de stock bajo (${units.base})` : 'Umbral de stock bajo'}
+              label={isWeightSale ? `Umbral de stock bajo (${units.base})` : stockFormat ? `Umbral de stock bajo (en ${stockFormat.plural})` : 'Umbral de stock bajo'}
               tooltip={isWeightSale
                 ? `Recibirás una notificación cuando queden menos ${units.base} que este umbral.`
                 : 'Recibirás una notificación cuando el stock esté por debajo de este número. Recomendado: 5-10 unidades.'}
