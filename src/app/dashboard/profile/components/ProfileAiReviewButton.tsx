@@ -408,31 +408,6 @@ export function ProfileAiReviewButton({
 
       <Dialog open={open} onOpenChange={(next) => !next && close()}>
         <DialogContent className="sm:max-w-xl">
-<<<<<<< HEAD
-          {step === 'draft' && (
-            <>
-              <DialogHeader>
-                <DialogTitle>Redacta tu perfil con IA</DialogTitle>
-                <DialogDescription>
-                  Cuéntale al asistente lo básico de tu negocio y propondrá tu eslogan, tu historia y cómo produces.
-                  Cuesta {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} y solo se gastan si te entrega textos. Tú decides
-                  qué aceptar.
-                </DialogDescription>
-              </DialogHeader>
-              <ProfileDraftForm onSubmit={(input) => void handleDraftSubmit(input)} />
-              <DialogFooter>
-                <Button type="button" variant="ghost" size="sm" className={TINTED_BUTTON} onClick={close}>
-                  Cancelar
-                </Button>
-                <Button type="submit" form={PROFILE_DRAFT_FORM_ID} variant="primary" size="sm" className="whitespace-nowrap">
-                  Redactar ({creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)})
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-
-=======
->>>>>>> b5ce8244e40e196ffde5bae15c2e8a3500af3b43
           {step === 'confirm' && (
             <>
               <DialogHeader>
@@ -477,14 +452,6 @@ export function ProfileAiReviewButton({
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
-<<<<<<< HEAD
-                {mode === 'draft' && (
-                  <Button type="button" variant="outline" size="sm" className={TINTED_BUTTON} onClick={() => setStep('draft')}>
-                    Añadir información
-                  </Button>
-                )}
-=======
->>>>>>> b5ce8244e40e196ffde5bae15c2e8a3500af3b43
                 <Button type="button" variant="primary" size="sm" onClick={close}>
                   Entendido
                 </Button>
