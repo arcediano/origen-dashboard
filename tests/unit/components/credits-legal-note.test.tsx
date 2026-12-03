@@ -8,7 +8,8 @@ describe('CreditsLegalNote', () => {
     const box = screen.getByTestId('credits-legal-purchase');
     expect(box).toHaveTextContent(/IVA \(21 %\)/);
     expect(box).toHaveTextContent(/Tu factura es la de esta compra de créditos/);
-    expect(box).toHaveTextContent(/no caducan, no son dinero/);
+    expect(box).toHaveTextContent(/no caducan y no son dinero/);
+    expect(box).toHaveTextContent(/Una vez comprados no se reembolsan/);
     expect(box).toHaveTextContent(/si la IA falla/);
   });
 
