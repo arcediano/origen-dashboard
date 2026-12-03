@@ -11,6 +11,7 @@ describe('CreditsLegalNote', () => {
     expect(box).toHaveTextContent(/no caducan y no son dinero/);
     expect(box).toHaveTextContent(/Una vez comprados no se reembolsan/);
     expect(box).toHaveTextContent(/si la IA falla/);
+    expect(box).toHaveTextContent(/Si te das de baja de Origen, pierdes el saldo/);
   });
 
   it('reserva: se descuenta al reservar, se devuelven créditos (no dinero) y no hay factura por reserva', () => {
