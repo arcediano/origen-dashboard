@@ -86,6 +86,7 @@ export function ProductFormSteps({
             onImagesChange={onImagesChange}
             completed={completedTabs.images}
             isPublishedProduct={isPublishedProduct}
+            mode={productId ? 'edit' : 'create'}
           />
         )}
 

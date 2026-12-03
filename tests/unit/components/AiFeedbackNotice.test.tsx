@@ -443,6 +443,19 @@ describe('AiFeedbackNotice · cambio propuesto por la IA (aplicar con un clic)',
     expect(screen.queryByTestId('ai-fix-apply')).toBeNull();
   });
 
+  it('formato de venta: muestra «12 unidades» legible y aplica «12 ud»', async () => {
+    const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
+    const fb = fixFeedback();
+    fb.problems = [
+      { field: 'netContent', message: 'Indica el formato de venta', suggestedFix: { field: 'netContent', corrected: '12 ud' } },
+    ] as AiFeedback['problems'];
+    render(<AiFeedbackNotice feedback={fb} productId="p1" onApplyTextFix={onApplyTextFix} currentTextValues={{ netContent: '' }} />);
+    expect(screen.getByTestId('ai-fix-proposal')).toHaveTextContent('12 unidades');
+    expect(screen.getByTestId('ai-problem')).toHaveTextContent('Formato de venta');
+    fireEvent.click(screen.getByTestId('ai-fix-apply'));
+    await waitFor(() => expect(onApplyTextFix).toHaveBeenCalledWith('netContent', '12 ud'));
+  });
+
   it('si no se puede guardar avisa y deja reintentar o editarlo a mano', async () => {
     const onApplyTextFix = vi.fn().mockRejectedValue(new Error('x'));
     render(<AiFeedbackNotice feedback={fixFeedback()} productId="p1" onApplyTextFix={onApplyTextFix} />);

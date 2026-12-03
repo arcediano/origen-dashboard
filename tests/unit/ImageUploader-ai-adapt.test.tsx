@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { IMAGE_QUALITY_PRESETS } from '@/lib/validations/image-quality';
 
+const hasWhite = vi.fn();
+vi.mock('@/lib/validations/white-background', async (orig) => ({
+  ...(await orig<typeof import('@/lib/validations/white-background')>()),
+  hasWhiteStudioBackground: (...a: unknown[]) => hasWhite(...a),
+}));
+
 const adaptPhotoWithAi = vi.fn();
 const getAiAssistQuota = vi.fn();
 
@@ -95,5 +101,60 @@ describe('ImageUploader · Adaptar con IA', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Adaptar con IA/ }));
     await screen.findByText(/No se ha gastado ningún crédito/);
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('ImageUploader · modo edición', () => {
+  const edit = (value: unknown[] = [], onChange = vi.fn()) =>
+    render(
+      <ImageUploader
+        value={value as never}
+        onChange={onChange}
+        qualityRequirement={IMAGE_QUALITY_PRESETS.productImage}
+        allowAiAdapt
+        mode="edit"
+      />,
+    );
+
+  it('ofrece «Mejorar luz y formato (gratis)», llama a la IA en modo edit y no cobra ni abre créditos', async () => {
+    hasWhite.mockResolvedValue(true);
+    adaptPhotoWithAi.mockResolvedValue(new File([new Uint8Array(5)], 'a-ia.jpg', { type: 'image/jpeg' }));
+    const onChange = vi.fn();
+    const { container } = edit([], onChange);
+    drop(container);
+    const btn = await screen.findByRole('button', { name: /Mejorar luz y formato \(gratis\)/ });
+    expect(screen.getByText(/No cambiamos el fondo/)).toBeTruthy();
+    fireEvent.click(btn);
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    expect(adaptPhotoWithAi).toHaveBeenCalledWith(expect.any(File), 'edit');
+    expect(await screen.findByText(/No se ha cambiado el fondo ni se ha gastado ningún crédito/)).toBeTruthy();
+  });
+
+  it('si la foto mejorada sería la principal y no tiene fondo blanco, da error y no se añade', async () => {
+    hasWhite.mockResolvedValue(false);
+    adaptPhotoWithAi.mockResolvedValue(new File([new Uint8Array(5)], 'a-ia.jpg', { type: 'image/jpeg' }));
+    const onChange = vi.fn();
+    const { container } = edit([], onChange);
+    drop(container);
+    fireEvent.click(await screen.findByRole('button', { name: /Mejorar luz y formato/ }));
+    expect(await screen.findByText(/La foto principal debe ser de estudio con fondo blanco/)).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('«Marcar como principal» una foto sin fondo blanco da error; con fondo blanco la cambia', async () => {
+    const imgs = [
+      { id: 'a', url: 'blob:a', isMain: true, sortOrder: 0 },
+      { id: 'b', url: 'blob:b', isMain: false, sortOrder: 1 },
+    ];
+    hasWhite.mockResolvedValueOnce(false);
+    const onChange = vi.fn();
+    edit(imgs, onChange);
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como principal' }));
+    expect(await screen.findByText(/La foto principal debe ser de estudio con fondo blanco/)).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+    hasWhite.mockResolvedValueOnce(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como principal' }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    expect(onChange.mock.calls[0][0].find((i: { id: string }) => i.id === 'b').isMain).toBe(true);
   });
 });

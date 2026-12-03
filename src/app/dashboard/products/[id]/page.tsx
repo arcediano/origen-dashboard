@@ -4,6 +4,7 @@
  */
 'use client';
 
+import { parseNetContentFix, formatNetContent } from '@/lib/net-content-fix';
 import { AssistantResultCard } from '@/app/dashboard/products/components/AssistantResultCard';
 import { ProductStatusBadge, isHiddenFromStore } from '@/app/dashboard/products/components/ProductStatusBadge';
 import { ListingQualityCard } from '@/app/dashboard/products/components/ListingQualityCard';
@@ -928,8 +929,17 @@ export default function ProductoDetallePage() {
                   'productionInfo.origin': product.productionInfo?.origin ?? '',
                   'productionInfo.productionMethod': product.productionInfo?.productionMethod ?? '',
                   'productionInfo.farmName': product.productionInfo?.farmName ?? '',
+                  netContent: formatNetContent(product.netContent, product.netContentUnit),
                 }}
                 onApplyTextFix={async (field, corrected) => {
+                  if (field === 'netContent') {
+                    const parsed = parseNetContentFix(corrected);
+                    if (!parsed) throw new Error('Formato no válido');
+                    const res = await updateProduct(product.id, parsed);
+                    if (res.error) throw new Error(res.error);
+                    if (res.data) setProduct(res.data);
+                    return;
+                  }
                   const key = field.replace('productionInfo.', '');
                   const res = await updateProduct(product.id, {
                     productionInfo: {
