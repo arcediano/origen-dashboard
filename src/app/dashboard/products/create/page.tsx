@@ -171,7 +171,10 @@ export default function CreateProductPage() {
   return (
     <div className="w-full">
       {/* Elementos decorativos — solo desktop */}
-      <div className="hidden lg:block fixed top-0 right-0 w-64 h-64 bg-origen-pradera/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+      {/* Adorno: recortado en su propio contenedor para que no genere scroll horizontal. */}
+      <div className="hidden lg:block pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-origen-pradera/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+      </div>
       <div className="hidden lg:block fixed bottom-0 left-0 w-48 h-48 bg-origen-hoja/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none" />
 
       <PageHeader
