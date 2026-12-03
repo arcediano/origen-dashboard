@@ -8,6 +8,7 @@
 import { gatewayClient, GatewayError } from './client';
 import { notifyAiCreditsChanged } from '@/lib/ai-assist/credits-events';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
+import type { RewardsProgress } from '@/lib/ai-assist/ai-credits';
 import type {
   AiCreditPurchaseStatusResult,
   AiCreditsCheckoutResult,
@@ -328,6 +329,15 @@ export async function refineProfileText(
 }
 
 /** Precios de los paquetes de créditos y cuántos tiene ya comprados el productor. */
+/** Progreso de Origen Rewards (ventas netas, hitos concedidos y próximo hito). `null` si no se puede cargar. */
+export async function getRewardsProgress(): Promise<RewardsProgress | null> {
+  try {
+    return await gatewayClient.get<RewardsProgress>('/ai-assist/credits/rewards');
+  } catch {
+    return null;
+  }
+}
+
 export async function getAiCreditsPricing(): Promise<AiCreditsPricingInfo> {
   try {
     return await gatewayClient.get<AiCreditsPricingInfo>('/ai-assist/credits');
