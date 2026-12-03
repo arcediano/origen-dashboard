@@ -102,7 +102,7 @@ export function buildVerificationSteps(
   const foodStatus = data.foodRegistry?.status ?? 'NOT_PROVIDED';
   const food: VerificationStep = {
     key: 'food',
-    title: 'Registro sanitario alimentario',
+    title: 'Registro sanitario alimentario (obligatorio)',
     description:
       foodStatus === 'VERIFIED'
         ? 'Tu registro sanitario ha sido comprobado por el equipo de Origen.'
@@ -110,7 +110,7 @@ export function buildVerificationSteps(
           ? `Tu registro no se ha podido validar${data.foodRegistry?.reason ? `: ${data.foodRegistry.reason}` : '.'} Corrígelo y vuelve a enviarlo.`
           : foodStatus === 'PENDING'
             ? 'Hemos recibido tu registro y el equipo de Origen lo está contrastando con el registro oficial.'
-            : 'Indica tu número de registro sanitario (RGSEAA, REGA o autonómico) o explica por qué estás exento.',
+            : 'Es obligatorio para vender: indica tu número de registro sanitario (RGSEAA, REGA o autonómico) o explica por qué estás exento.',
     state: foodStatus === 'VERIFIED' ? 'done' : foodStatus === 'REJECTED' ? 'error' : foodStatus === 'PENDING' ? 'current' : 'todo',
     action: foodStatus === 'VERIFIED' || foodStatus === 'PENDING' ? undefined : { label: 'Indicar registro sanitario', href: '#food-registry' },
   };

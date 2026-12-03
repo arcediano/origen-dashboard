@@ -18,11 +18,15 @@ const ROUTES = {
   payments: '/dashboard/account/cobro',
   business: '/dashboard/profile/business',
   certifications: '/dashboard/profile/certifications',
+  verification: '/dashboard/profile/verification',
+  foodRegistry: '/dashboard/profile/verification#food-registry',
 } as const;
 
 function actionFor(code: string): Pick<ChecklistItem, 'href' | 'cta'> {
   if (code === 'MISSING_DELIVERY_OPTION') return { href: ROUTES.shipping, cta: 'Configurar envíos' };
   if (code === 'STRIPE_NOT_CONNECTED') return { href: ROUTES.payments, cta: 'Conectar Stripe' };
+  if (code === 'VERIFICATION_NOT_COMPLETE:FOOD_PENDING') return { href: ROUTES.foodRegistry, cta: 'Indicar registro sanitario' };
+  if (code.startsWith('VERIFICATION_NOT_COMPLETE')) return { href: ROUTES.verification, cta: 'Ver mi verificación' };
   if (code.startsWith('DOCUMENT_')) return { href: ROUTES.certifications, cta: 'Revisar documentos' };
   if (code === 'MISSING_BUSINESS_NAME') return { href: ROUTES.business, cta: 'Añadir nombre' };
   return { href: ROUTES.business, cta: 'Completar en Mi negocio' };
