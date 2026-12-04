@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { AlertCircle, CalendarClock, ChevronRight, Coins, CreditCard, Receipt, Settings, Snowflake } from 'lucide-react';
+import { AlertCircle, CalendarClock, ChevronRight, CreditCard, Snowflake } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -25,6 +25,7 @@ import {
   PageLoader,
   ToggleGroup,
   ToggleGroupItem,
+  Tooltip,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
 } from '@arcediano/ux-library';
@@ -52,36 +53,6 @@ const euros = formatEuros;
 const day = (iso: string) => format(new Date(iso), "d 'de' MMM", { locale: es });
 
 type AccountStage = 'connected' | 'pending' | 'empty';
-
-/** Atajos de Finanzas: todo el dinero y los documentos a un toque. Icono pastel sobre card blanca (guía 1.3). */
-const SHORTCUTS = [
-  { href: '/dashboard/finanzas/creditos', icon: Coins, title: 'Créditos y Rewards', hint: 'Saldo, premios por vender y movimientos' },
-  { href: '/dashboard/finanzas/facturacion', icon: Receipt, title: 'Facturación', hint: 'Tus ventas, comisiones y servicios' },
-  { href: '/dashboard/account/cobro', icon: Settings, title: 'Cuenta de cobro', hint: 'Tu cuenta de Stripe' },
-] as const;
-
-function Shortcuts() {
-  return (
-    <nav aria-label="Accesos de Finanzas" className="grid gap-3" data-testid="finance-shortcuts">
-      {SHORTCUTS.map(({ href, icon: Icon, title, hint }) => (
-        <Link
-          key={href}
-          href={href}
-          className="group flex min-h-16 items-center gap-3.5 rounded-xl border border-border bg-surface-alt px-4 py-3.5 shadow-origen transition-colors hover:border-origen-pradera focus:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:rounded-2xl"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-origen-pastel shadow-subtle">
-            <Icon className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-origen-bosque">{title}</span>
-            <span className="block truncate text-xs text-text-subtle">{hint}</span>
-          </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-text-subtle transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 function PaymentsContent() {
   const router = useRouter();
@@ -265,9 +236,24 @@ function PaymentsContent() {
                 <MoneyBreakdown split={split} status={insights.status} />
               </div>
 
-              <div className="grid gap-4 sm:gap-6 lg:grid-cols-3 lg:items-start">
-              <section className="space-y-3 lg:col-span-2" data-testid="upcoming-payouts">
-                <h2 className="text-base font-bold text-origen-bosque sm:text-lg">Próximos cobros</h2>
+              <section className="space-y-3" data-testid="upcoming-payouts">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-1.5 text-base font-bold text-origen-bosque sm:text-lg">
+                    Próximos cobros
+                    <Tooltip
+                      content="Pedidos entregados pendientes de pago"
+                      detailed="Cada fila es un pedido y muestra el importe neto que recibirás y el día en que se transfiere. Si tiene una incidencia abierta, aparece como retenido."
+                      size="sm"
+                    />
+                  </h2>
+                  <Link
+                    href="/dashboard/account/cobro"
+                    className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-origen-bosque underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
+                  >
+                    Cuenta de cobro
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
                 {shown.length === 0 ? (
                   <Card variant="section" padding="md">
                     <EmptyState
@@ -305,11 +291,7 @@ function PaymentsContent() {
                 )}
               </section>
 
-              <aside className="space-y-4" aria-label="Accesos y avisos">
-                <Shortcuts />
-                {policyLoaded && <PayoutScheduleNotice days={payoutPolicy.payoutRetentionDays} />}
-              </aside>
-              </div>
+              {policyLoaded && <PayoutScheduleNotice days={payoutPolicy.payoutRetentionDays} />}
 
               <DebtsSection />
 

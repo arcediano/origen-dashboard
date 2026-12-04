@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { format, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ToggleGroup, ToggleGroupItem } from '@arcediano/ux-library';
+import { ToggleGroup, ToggleGroupItem, Tooltip } from '@arcediano/ux-library';
 import { CHART_COLORS, TrendChart } from '@/components/charts';
 import { cn } from '@/lib/utils';
 import { formatEuros, monthlyCollected, type MoneySplit } from './finance-metrics';
@@ -44,7 +44,14 @@ export function EarningsTrend({
     <section className={CARD} data-testid="earnings-trend" aria-labelledby="earnings-trend-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="earnings-trend-title" className="text-base font-bold text-origen-bosque sm:text-lg">Evolución de tus cobros</h2>
+          <h2 id="earnings-trend-title" className="flex items-center gap-1.5 text-base font-bold text-origen-bosque sm:text-lg">
+            Evolución de tus cobros
+            <Tooltip
+              content="Cobros recibidos mes a mes"
+              detailed="Suma, por mes, el dinero que ya te hemos transferido (tu parte tras la comisión). Los cobros pendientes no aparecen hasta que se transfieren."
+              size="sm"
+            />
+          </h2>
           <p className="text-xs text-text-subtle sm:text-sm">Dinero transferido a tu cuenta cada mes</p>
         </div>
         <ToggleGroup
@@ -92,7 +99,14 @@ export function MoneyBreakdown({ split, status }: { split: MoneySplit; status: '
   const total = split.collected + split.scheduled + split.held;
   return (
     <section className={cn(CARD, 'flex flex-col')} data-testid="money-breakdown" aria-labelledby="money-breakdown-title">
-      <h2 id="money-breakdown-title" className="text-base font-bold text-origen-bosque sm:text-lg">Dónde está tu dinero</h2>
+      <h2 id="money-breakdown-title" className="flex items-center gap-1.5 text-base font-bold text-origen-bosque sm:text-lg">
+        Dónde está tu dinero
+        <Tooltip
+          content="Tu parte de las ventas, por estado"
+          detailed="Cobrado: ya en tu cuenta. Programado: se transferirá en su fecha. Retenido: detenido por una incidencia abierta hasta que se resuelva."
+          size="sm"
+        />
+      </h2>
       <p className="text-xs text-text-subtle sm:text-sm">Lo que te corresponde de tus ventas, por estado</p>
 
       {status !== 'ready' || total <= 0 ? (
