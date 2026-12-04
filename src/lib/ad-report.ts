@@ -1,6 +1,6 @@
 /**
  * @file ad-report.ts
- * @description Cifras del informe de publicidad: formato de porcentajes/números y alturas de la serie diaria. Sin React ni red.
+ * @description Cifras del informe de publicidad: formato de porcentajes/números y etiquetas de día. Sin React ni red.
  */
 
 export const REPORT_PERIODS = [7, 30, 90] as const;
@@ -15,13 +15,6 @@ export function formatCtr(ctr: number, impressions: number): string {
 
 export function formatCount(n: number): string {
   return new Intl.NumberFormat('es-ES').format(n);
-}
-
-/** Alturas (0–100) de las barras de la serie; un día sin datos queda en 0 y el máximo en 100. */
-export function barHeights(values: number[]): number[] {
-  const max = Math.max(0, ...values);
-  if (max === 0) return values.map(() => 0);
-  return values.map((v) => (v <= 0 ? 0 : Math.max(4, Math.round((v / max) * 100))));
 }
 
 /** «3 dic» para la etiqueta de un día `AAAA-MM-DD`. */

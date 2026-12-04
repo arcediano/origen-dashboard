@@ -15,6 +15,7 @@ import { Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
+import { RadialProgress } from '@/components/charts';
 
 export interface AiCreditsPanelProps {
   quota: { used: number; total: number; free?: number; purchased?: number };
@@ -26,24 +27,13 @@ export interface AiCreditsPanelProps {
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-/** Fichas de crédito que se dibujan como máximo; el resto se resume en "+N". */
-const MAX_VISIBLE_TOKENS = 8;
-
-function CreditTokens({ remaining }: { remaining: number }) {
-  const visible = Math.min(remaining, MAX_VISIBLE_TOKENS);
-  const extra = remaining - visible;
+function CreditsRing({ remaining, total }: { remaining: number; total: number }) {
+  const pct = total > 0 ? (remaining / total) * 100 : 0;
   return (
-    <div className="flex flex-wrap items-center gap-1.5" aria-hidden="true" data-testid="ai-credits-tokens">
-      {Array.from({ length: visible }, (_, i) => (
-        <span
-          key={i}
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-origen-pradera text-white shadow-subtle sm:h-8 sm:w-8"
-        >
-          <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-        </span>
-      ))}
-      {extra > 0 && <span className="text-sm font-semibold text-origen-bosque">+{extra}</span>}
-    </div>
+    <RadialProgress value={pct} size={72} stroke={8} label={`${remaining} de ${total} créditos disponibles`} className="" >
+      <span className="text-xl font-bold tabular-nums leading-none text-origen-bosque" data-testid="ai-credits-tokens">{remaining}</span>
+      <span className="text-[10px] font-medium text-text-subtle">de {total}</span>
+    </RadialProgress>
   );
 }
 
@@ -134,7 +124,7 @@ export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCre
             </h2>
 
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <CreditTokens remaining={remaining} />
+              <CreditsRing remaining={remaining} total={Math.max(quota.total, remaining)} />
               <p
                 className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-origen-bosque shadow-subtle sm:text-xs"
                 data-testid="ai-credits-equivalence"

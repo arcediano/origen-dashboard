@@ -192,8 +192,8 @@ export default function OrdersPage() {
           pantalla (decisión del humano, 2026-09-09: se elimina el ítem de
           menú principal, ver sidebar.ts). */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 sm:px-6 lg:px-8">
-        <Link href="/dashboard/facturas" className="inline-flex items-center gap-1.5 text-sm font-medium text-hoja-tinta hover:underline transition-colors">
-          <FileText className="h-4 w-4" /> Ver facturas de venta
+        <Link href="/dashboard/finanzas/facturacion?tab=ventas" className="inline-flex items-center gap-1.5 text-sm font-medium text-hoja-tinta hover:underline transition-colors">
+          <FileText className="h-4 w-4" /> Ver mis facturas de venta
         </Link>
         {/* En móvil no hay menú lateral: la bandeja de disputas se alcanza desde aquí y desde la pestaña Cuenta. */}
         <Link href="/dashboard/disputas" className="inline-flex items-center gap-1.5 text-sm font-medium text-hoja-tinta hover:underline transition-colors">

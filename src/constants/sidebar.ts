@@ -7,7 +7,6 @@ import {
   BarChart3,
   CalendarPlus,
   CreditCard,
-  FileText,
   LayoutDashboard,
   Receipt,
   Wallet,
@@ -17,6 +16,7 @@ import {
   ShoppingBag,
   Scale,
   Star,
+  Store,
   Tag,
   Truck,
   User,
@@ -75,7 +75,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/perfil': 'Perfil',
   '/dashboard': 'Inicio',
   '/dashboard/orders': 'Pedidos',
-  '/dashboard/facturas': 'Facturas de venta',
+  '/dashboard/facturas': 'Facturación',
   '/dashboard/products': 'Productos',
   '/dashboard/products/create': 'Nuevo producto',
   '/dashboard/disputas': 'Disputas',
@@ -89,8 +89,9 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/account': 'Cuenta',
   '/dashboard/account/security': 'Seguridad',
   '/dashboard/account/cobro': 'Cuenta de cobro',
-  '/dashboard/finanzas': 'Cobros y pagos',
-  '/dashboard/finanzas/facturas-origen': 'Facturas de Origen',
+  '/dashboard/finanzas': 'Resumen financiero',
+  '/dashboard/finanzas/facturacion': 'Facturación',
+  '/dashboard/finanzas/facturas-origen': 'Facturación',
   '/dashboard/notifications': 'Notificaciones',
   '/dashboard/configuracion': 'Configuraciones',
   '/dashboard/configuracion/notificaciones': 'Notificaciones',
@@ -107,7 +108,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   'ofertas-por-cantidad': 'Ofertas por cantidad',
   dashboard: 'Inicio',
   orders: 'Pedidos',
-  facturas: 'Facturas de venta',
+  facturas: 'Facturación',
   products: 'Productos',
   create: 'Nuevo producto',
   disputas: 'Disputas',
@@ -126,7 +127,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   envios: 'Envíos',
   pagos: 'Cuenta de cobro',
   finanzas: 'Finanzas',
-  'facturas-origen': 'Facturas de Origen',
+  'facturas-origen': 'Facturación',
+  facturacion: 'Facturación',
   cobro: 'Cuenta de cobro',
 };
 
@@ -140,7 +142,31 @@ const GENERAL_ITEMS: MenuItem[] = [
   },
 ];
 
-const OPERATIONS_ITEMS: MenuItem[] = [
+const STORE_ITEMS: MenuItem[] = [
+  {
+    id: 'productos',
+    label: 'Productos',
+    icon: Package,
+    href: '/dashboard/products',
+    matchPaths: ['/dashboard/products*'],
+  },
+  {
+    id: 'perfil-productor',
+    label: 'Perfil del productor',
+    icon: Store,
+    href: '/dashboard/profile',
+    matchPaths: [
+      '/dashboard/profile',
+      '/dashboard/profile/personal*',
+      '/dashboard/profile/business*',
+      '/dashboard/profile/certifications*',
+      '/dashboard/profile/verification*',
+      '/dashboard/business*',
+    ],
+  },
+];
+
+const SALES_ITEMS: MenuItem[] = [
   {
     id: 'pedidos',
     label: 'Pedidos',
@@ -154,13 +180,6 @@ const OPERATIONS_ITEMS: MenuItem[] = [
     icon: Scale,
     href: '/dashboard/disputas',
     matchPaths: ['/dashboard/disputas*'],
-  },
-  {
-    id: 'productos',
-    label: 'Productos',
-    icon: Package,
-    href: '/dashboard/products',
-    matchPaths: ['/dashboard/products*'],
   },
   {
     id: 'resenas',
@@ -222,24 +241,18 @@ const ANALYTICS_ITEMS: MenuItem[] = [
 const FINANCE_ITEMS: MenuItem[] = [
   {
     id: 'cobros-y-pagos',
-    label: 'Cobros y pagos',
+    label: 'Resumen financiero',
     icon: Wallet,
     href: '/dashboard/finanzas',
     matchPaths: ['/dashboard/finanzas'],
   },
   {
-    id: 'facturas-venta',
-    label: 'Facturas de venta',
-    icon: FileText,
-    href: '/dashboard/facturas',
-    matchPaths: ['/dashboard/facturas*'],
-  },
-  {
-    id: 'facturas-origen',
-    label: 'Facturas de Origen',
+    // Único acceso a las facturas: «Mis ventas» y «Comisiones y servicios» son pestañas dentro (petición del humano, 2026-12-04).
+    id: 'facturacion',
+    label: 'Facturación',
     icon: Receipt,
-    href: '/dashboard/finanzas/facturas-origen',
-    matchPaths: ['/dashboard/finanzas/facturas-origen*'],
+    href: '/dashboard/finanzas/facturacion',
+    matchPaths: ['/dashboard/finanzas/facturacion*', '/dashboard/facturas*', '/dashboard/finanzas/facturas-origen*'],
   },
 ];
 
@@ -269,11 +282,14 @@ const FINANCE_ITEMS: MenuItem[] = [
 //   },
 // ];
 
+// Orden por actividad del productor: Inicio, Mi tienda, Ventas, Marketing y Finanzas. Créditos de IA y Rewards no tienen
+// página propia (se gestionan en el asistente al crear productos), por lo que no hay sección de navegación para ellos.
 export const DASHBOARD_NAV_SECTIONS: NavigationSection[] = [
-  { id: 'general', label: 'General', items: GENERAL_ITEMS },
-  { id: 'operacion', label: 'Operación', items: OPERATIONS_ITEMS },
-  { id: 'finanzas', label: 'Finanzas', items: FINANCE_ITEMS },
+  { id: 'general', label: 'Inicio', items: GENERAL_ITEMS },
+  { id: 'tienda', label: 'Mi tienda', items: STORE_ITEMS },
+  { id: 'ventas', label: 'Ventas', items: SALES_ITEMS },
   { id: 'rendimiento', label: 'Marketing', items: ANALYTICS_ITEMS },
+  { id: 'finanzas', label: 'Finanzas', items: FINANCE_ITEMS },
 ];
 
 export const MENU_ITEMS: MenuItem[] = DASHBOARD_NAV_SECTIONS.flatMap((section) => section.items);

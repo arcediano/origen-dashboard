@@ -15,7 +15,7 @@ const POINTS: Record<CreditsLegalVariant, { title: string; items: string[] }> = 
     items: [
       'Créditos para usar los servicios de Origen: el asistente de IA (productos, fotos y perfil) y la publicidad dentro de Origen.',
       'El precio de cada pack ya incluye el IVA (21 %). Te mostramos el desglose antes de pagar.',
-      'Tu factura es la de esta compra de créditos. La encontrarás en Finanzas → Facturas de Origen. Usar los créditos después no genera otra factura.',
+      'Tu factura es la de esta compra de créditos. La encontrarás en Finanzas → Facturación → Comisiones y servicios. Usar los créditos después no genera otra factura.',
       'Los créditos no caducan y no son dinero. Una vez comprados no se reembolsan, ni se canjean por euros ni se transfieren a otra cuenta.',
       'Solo se descuentan cuando el servicio te entrega el resultado: si la IA falla y no te da nada, no pierdes créditos.',
       'Si te das de baja de Origen, pierdes el saldo que te quede, sin reembolso.',

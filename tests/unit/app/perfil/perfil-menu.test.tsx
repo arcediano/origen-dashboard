@@ -33,10 +33,10 @@ describe('Cuenta (pestaña móvil)', () => {
     expect(missing).toEqual([]);
   });
 
-  it('agrupa el menú por las mismas secciones que el menú lateral: Cuenta, Operación, Finanzas y Marketing', () => {
+  it('agrupa el menú por las mismas secciones que el menú lateral: Cuenta, Mi tienda, Ventas, Marketing y Finanzas', () => {
     render(<PerfilPage />);
     const titles = Array.from(document.querySelectorAll('section[data-testid^="perfil-section-"] > h2')).map((h) => h.textContent);
-    expect(titles).toEqual(['Cuenta', 'Operación', 'Finanzas', 'Marketing']);
+    expect(titles).toEqual(['Cuenta', 'Mi tienda', 'Ventas', 'Marketing', 'Finanzas']);
   });
 
   it('Finanzas y Marketing llevan sus subsecciones, con los nombres y el orden del menú lateral', () => {
@@ -44,9 +44,8 @@ describe('Cuenta (pestaña móvil)', () => {
     const links = (section: string) =>
       Array.from(document.querySelectorAll(`[data-testid="perfil-section-${section}"] a`)).map((a) => [a.querySelector('p')?.textContent, a.getAttribute('href')]);
     expect(links('finanzas')).toEqual([
-      ['Cobros y pagos', '/dashboard/finanzas'],
-      ['Facturas de venta', '/dashboard/facturas'],
-      ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
+      ['Resumen financiero', '/dashboard/finanzas'],
+      ['Facturación', '/dashboard/finanzas/facturacion'],
     ]);
     expect(links('rendimiento')).toEqual([
       ['Oferta flash', '/dashboard/ofertas-flash'],
@@ -59,9 +58,10 @@ describe('Cuenta (pestaña móvil)', () => {
     expect(sub).toEqual(['Descuentos', 'Publicidad']);
   });
 
-  it('Disputas sigue en Operación y las páginas de la barra inferior no se repiten', () => {
+  it('Disputas sigue en Ventas, el perfil en Mi tienda y las páginas de la barra inferior no se repiten', () => {
     render(<PerfilPage />);
-    const operacion = Array.from(document.querySelectorAll('[data-testid="perfil-section-operacion"] a')).map((a) => a.getAttribute('href'));
-    expect(operacion).toEqual(['/dashboard/disputas']);
+    const hrefs = (section: string) => Array.from(document.querySelectorAll(`[data-testid="perfil-section-${section}"] a`)).map((a) => a.getAttribute('href'));
+    expect(hrefs('ventas')).toEqual(['/dashboard/disputas']);
+    expect(hrefs('tienda')).toEqual(['/dashboard/profile']);
   });
 });

@@ -45,8 +45,8 @@ describe('Finanzas › Cobros y pagos', () => {
     expect(screen.queryByText('Próximo cobro')).toBeNull(); // ya no hay una tercera cifra repetida
     expect(screen.getByTestId('payout-schedule-notice').textContent).toMatch(/Cobras 14 días naturales/);
     expect(screen.getByTestId('upcoming-payouts')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Facturas de Origen/ })).toHaveAttribute('href', '/dashboard/finanzas/facturas-origen');
-    expect(screen.getByRole('link', { name: /Facturas de venta/ })).toHaveAttribute('href', '/dashboard/facturas');
+    expect(screen.getByRole('link', { name: /Facturación/ })).toHaveAttribute('href', '/dashboard/finanzas/facturacion');
+    expect(screen.queryByRole('link', { name: /Facturas de venta/ })).toBeNull();
     expect(screen.queryByTestId('payments-links')).toBeNull();
     expect(screen.queryByTestId('history-view')).toBeNull();
   });

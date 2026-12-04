@@ -11,6 +11,8 @@ import OldStripe from '@/app/dashboard/account/payments/stripe/page';
 import OldHistory from '@/app/dashboard/account/payments/history/page';
 import FinanzasHistorial from '@/app/dashboard/finanzas/historial/page';
 import OldFacturacion from '@/app/dashboard/account/facturacion/page';
+import OldFacturas from '@/app/dashboard/facturas/page';
+import OldFacturasOrigen from '@/app/dashboard/finanzas/facturas-origen/page';
 import { DASHBOARD_NAV_SECTIONS, getDashboardPageTitle } from '@/constants/sidebar';
 
 describe('Reestructura Cuenta / Finanzas', () => {
@@ -28,19 +30,18 @@ describe('Reestructura Cuenta / Finanzas', () => {
     expect(screen.getByTestId('account-finance-pointer')).toHaveAttribute('href', '/dashboard/finanzas');
   });
 
-  it('el menú lateral tiene una sección Finanzas con cobros y pagos, facturas de venta y facturas de Origen', () => {
+  it('el menú lateral tiene una sección Finanzas con el resumen financiero y un único acceso a Facturación', () => {
     const finanzas = DASHBOARD_NAV_SECTIONS.find((s) => s.id === 'finanzas');
     expect(finanzas?.label).toBe('Finanzas');
     expect(finanzas?.items.map((i) => [i.label, i.href])).toEqual([
-      ['Cobros y pagos', '/dashboard/finanzas'],
-      ['Facturas de venta', '/dashboard/facturas'],
-      ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
+      ['Resumen financiero', '/dashboard/finanzas'],
+      ['Facturación', '/dashboard/finanzas/facturacion'],
     ]);
   });
 
   it('títulos de las rutas nuevas', () => {
-    expect(getDashboardPageTitle('/dashboard/finanzas')).toBe('Cobros y pagos');
-    expect(getDashboardPageTitle('/dashboard/finanzas/facturas-origen')).toBe('Facturas de Origen');
+    expect(getDashboardPageTitle('/dashboard/finanzas')).toBe('Resumen financiero');
+    expect(getDashboardPageTitle('/dashboard/finanzas/facturacion')).toBe('Facturación');
     expect(getDashboardPageTitle('/dashboard/account/cobro')).toBe('Cuenta de cobro');
   });
 
@@ -50,7 +51,9 @@ describe('Reestructura Cuenta / Finanzas', () => {
       [OldStripe, '/dashboard/account/cobro'],
       [OldHistory, '/dashboard/finanzas?vista=historial'],
       [FinanzasHistorial, '/dashboard/finanzas?vista=historial'],
-      [OldFacturacion, '/dashboard/finanzas/facturas-origen'],
+      [OldFacturacion, '/dashboard/finanzas/facturacion?tab=comisiones'],
+      [OldFacturas, '/dashboard/finanzas/facturacion?tab=ventas'],
+      [OldFacturasOrigen, '/dashboard/finanzas/facturacion?tab=comisiones'],
     ] as const) {
       redirectMock.mockClear();
       (Page as () => unknown)();
