@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, Eye, MousePointerClick, Percent } from 'lucide-react';
-import { Alert, AlertDescription, Card, CardIconHeader } from '@arcediano/ux-library';
+import { Alert, AlertDescription, Card, CardIconHeader, ToggleGroup, ToggleGroupItem } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
 import { fetchCampaignReport, type CampaignReport } from '@/lib/api/campaigns';
 import { REPORT_PERIODS, formatCount, formatCtr, shortDay, type ReportPeriod } from '@/lib/ad-report';
@@ -59,22 +59,16 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
           <h2 id="performance-heading" className="text-lg font-semibold text-origen-bosque">Rendimiento</h2>
           <p className="text-sm text-text-subtle">Cuántas veces se ha visto y pulsado tu publicidad, medido en la web y la app.</p>
         </div>
-        <div className="inline-flex w-full rounded-xl border border-border-subtle bg-surface-alt p-1 shadow-subtle sm:w-auto" role="group" aria-label="Periodo del informe">
+        <ToggleGroup
+          type="single"
+          value={String(days)}
+          onValueChange={(v) => v && setDays(Number(v) as ReportPeriod)}
+          aria-label="Periodo del informe"
+        >
           {REPORT_PERIODS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={days === p}
-              onClick={() => setDays(p)}
-              className={cn(
-                'min-h-10 flex-1 rounded-lg px-4 text-sm font-medium transition-colors sm:flex-none',
-                days === p ? 'bg-origen-bosque text-white shadow-subtle' : 'text-origen-bosque hover:bg-origen-pastel/60',
-              )}
-            >
-              {p} días
-            </button>
+            <ToggleGroupItem key={p} value={String(p)} aria-label={`${p} días`}>{p}D</ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </div>
 
       {summary && (
