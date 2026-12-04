@@ -78,10 +78,8 @@ export default function CreditosPage() {
               {rewards && (
                 <section aria-labelledby="rewards-path-title" className="rounded-3xl border border-border bg-surface-alt p-5 sm:p-6">
                   <h2 id="rewards-path-title" className="text-base font-bold text-origen-bosque">Tu camino de premios</h2>
-                  <div className="mt-4 lg:grid lg:grid-cols-2 lg:items-center lg:gap-8">
-                    <RewardsDonut progress={rewards} centered />
-                    <div className="mt-6 lg:mx-auto lg:mt-0 lg:w-full lg:max-w-xs"><RewardsPath progress={rewards} side /></div>
-                  </div>
+                  <div className="mt-4"><RewardsDonut progress={rewards} /></div>
+                  <div className="mt-6"><RewardsPath progress={rewards} /></div>
                 </section>
               )}
             </div>
