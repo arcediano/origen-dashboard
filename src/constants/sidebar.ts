@@ -6,6 +6,7 @@
 import {
   BarChart3,
   CalendarPlus,
+  Coins,
   CreditCard,
   LayoutDashboard,
   Receipt,
@@ -89,9 +90,15 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/account': 'Cuenta',
   '/dashboard/account/security': 'Seguridad',
   '/dashboard/account/cobro': 'Cuenta de cobro',
+<<<<<<< HEAD
   '/dashboard/finanzas': 'Resumen financiero',
   '/dashboard/finanzas/facturacion': 'Facturación',
   '/dashboard/finanzas/facturas-origen': 'Facturación',
+=======
+  '/dashboard/finanzas': 'Cobros y pagos',
+  '/dashboard/finanzas/facturas-origen': 'Facturas de Origen',
+  '/dashboard/finanzas/creditos': 'Créditos y Rewards',
+>>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
   '/dashboard/notifications': 'Notificaciones',
   '/dashboard/configuracion': 'Configuraciones',
   '/dashboard/configuracion/notificaciones': 'Notificaciones',
@@ -127,8 +134,13 @@ const SEGMENT_LABELS: Record<string, string> = {
   envios: 'Envíos',
   pagos: 'Cuenta de cobro',
   finanzas: 'Finanzas',
+<<<<<<< HEAD
   'facturas-origen': 'Facturación',
   facturacion: 'Facturación',
+=======
+  'facturas-origen': 'Facturas de Origen',
+  creditos: 'Créditos y Rewards',
+>>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
   cobro: 'Cuenta de cobro',
 };
 
@@ -247,9 +259,28 @@ const FINANCE_ITEMS: MenuItem[] = [
     matchPaths: ['/dashboard/finanzas'],
   },
   {
+<<<<<<< HEAD
     // Único acceso a las facturas: «Mis ventas» y «Comisiones y servicios» son pestañas dentro (petición del humano, 2026-12-04).
     id: 'facturacion',
     label: 'Facturación',
+=======
+    id: 'facturas-venta',
+    label: 'Facturas de venta',
+    icon: FileText,
+    href: '/dashboard/facturas',
+    matchPaths: ['/dashboard/facturas*'],
+  },
+  {
+    id: 'creditos-rewards',
+    label: 'Créditos y Rewards',
+    icon: Coins,
+    href: '/dashboard/finanzas/creditos',
+    matchPaths: ['/dashboard/finanzas/creditos*'],
+  },
+  {
+    id: 'facturas-origen',
+    label: 'Facturas de Origen',
+>>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
     icon: Receipt,
     href: '/dashboard/finanzas/facturacion',
     matchPaths: ['/dashboard/finanzas/facturacion*', '/dashboard/facturas*', '/dashboard/finanzas/facturas-origen*'],

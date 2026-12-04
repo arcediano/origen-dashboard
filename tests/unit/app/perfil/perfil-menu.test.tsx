@@ -44,8 +44,15 @@ describe('Cuenta (pestaña móvil)', () => {
     const links = (section: string) =>
       Array.from(document.querySelectorAll(`[data-testid="perfil-section-${section}"] a`)).map((a) => [a.querySelector('p')?.textContent, a.getAttribute('href')]);
     expect(links('finanzas')).toEqual([
+<<<<<<< HEAD
       ['Resumen financiero', '/dashboard/finanzas'],
       ['Facturación', '/dashboard/finanzas/facturacion'],
+=======
+      ['Cobros y pagos', '/dashboard/finanzas'],
+      ['Facturas de venta', '/dashboard/facturas'],
+      ['Créditos y Rewards', '/dashboard/finanzas/creditos'],
+      ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
+>>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
     ]);
     expect(links('rendimiento')).toEqual([
       ['Oferta flash', '/dashboard/ofertas-flash'],

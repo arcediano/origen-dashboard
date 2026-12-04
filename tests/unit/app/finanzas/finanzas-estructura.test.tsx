@@ -34,14 +34,27 @@ describe('Reestructura Cuenta / Finanzas', () => {
     const finanzas = DASHBOARD_NAV_SECTIONS.find((s) => s.id === 'finanzas');
     expect(finanzas?.label).toBe('Finanzas');
     expect(finanzas?.items.map((i) => [i.label, i.href])).toEqual([
+<<<<<<< HEAD
       ['Resumen financiero', '/dashboard/finanzas'],
       ['Facturación', '/dashboard/finanzas/facturacion'],
+=======
+      ['Cobros y pagos', '/dashboard/finanzas'],
+      ['Facturas de venta', '/dashboard/facturas'],
+      ['Créditos y Rewards', '/dashboard/finanzas/creditos'],
+      ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
+>>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
     ]);
   });
 
   it('títulos de las rutas nuevas', () => {
+<<<<<<< HEAD
     expect(getDashboardPageTitle('/dashboard/finanzas')).toBe('Resumen financiero');
     expect(getDashboardPageTitle('/dashboard/finanzas/facturacion')).toBe('Facturación');
+=======
+    expect(getDashboardPageTitle('/dashboard/finanzas')).toBe('Cobros y pagos');
+    expect(getDashboardPageTitle('/dashboard/finanzas/creditos')).toBe('Créditos y Rewards');
+    expect(getDashboardPageTitle('/dashboard/finanzas/facturas-origen')).toBe('Facturas de Origen');
+>>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
     expect(getDashboardPageTitle('/dashboard/account/cobro')).toBe('Cuenta de cobro');
   });
 
