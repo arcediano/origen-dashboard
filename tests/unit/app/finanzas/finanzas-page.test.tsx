@@ -24,6 +24,17 @@ vi.mock('@/lib/api/orders', async (orig) => ({
     },
   }),
   fetchSellerDebts: async () => [],
+  fetchSellerOrderStats: async () => ({ data: { totalRevenue: 1250, delivered: 12 }, status: 200 }),
+  fetchSellerPayoutHistory: async () => ({
+    data: {
+      items: [
+        { orderId: 'o0', orderNumber: 'ORG-2026-00090', createdAt: '2026-11-01T09:00:00Z', netAmount: 100, status: 'executed', transferScheduledAt: null, transferExecutedAt: '2026-11-20T09:00:00Z', transferReversedAt: null, refundedAt: null, refundedAmount: null },
+        { orderId: 'o1', orderNumber: 'ORG-2026-00101', createdAt: '2026-11-25T09:00:00Z', netAmount: 1.71, status: 'scheduled', transferScheduledAt: '2026-12-11T09:00:00Z', transferExecutedAt: null, transferReversedAt: null, refundedAt: null, refundedAmount: null },
+      ],
+      total: 2, page: 1, limit: 50,
+    },
+    status: 200,
+  }),
 }));
 vi.mock('@/app/dashboard/finanzas/PayoutHistorySection', () => ({ PayoutHistorySection: () => <div data-testid="history-view">historial</div> }));
 
@@ -49,6 +60,33 @@ describe('Finanzas › Cobros y pagos', () => {
     expect(screen.queryByRole('link', { name: /Facturas de venta/ })).toBeNull();
     expect(screen.queryByTestId('payments-links')).toBeNull();
     expect(screen.queryByTestId('history-view')).toBeNull();
+  });
+
+  it('primer nivel: ventas totales, ya cobrado y pendiente de cobrar, con los datos reales', async () => {
+    render(<PaymentsPage />);
+    await screen.findByText('Pendiente de cobrar');
+    await waitFor(() => expect(screen.getByTestId('kpi-sales').textContent).toMatch(/1\.250,00/));
+    expect(screen.getByTestId('kpi-sales').textContent).toMatch(/12 pedidos entregados/);
+    expect(screen.getByTestId('kpi-collected').textContent).toMatch(/100,00/);
+    expect(screen.getByTestId('kpi-pending').textContent).toMatch(/1,71/);
+  });
+
+  it('segundo y tercer nivel: evolución de cobros y reparto del dinero por estado', async () => {
+    render(<PaymentsPage />);
+    await screen.findByText('Pendiente de cobrar');
+    expect(screen.getByTestId('earnings-trend')).toBeInTheDocument();
+    const breakdown = await screen.findByTestId('money-breakdown');
+    await waitFor(() => expect(breakdown.textContent).toMatch(/Cobrado.*100,00/));
+    expect(breakdown.textContent).toMatch(/Programado.*1,71/);
+  });
+
+  it('si falla el historial, las cifras de ventas y los próximos cobros siguen visibles', async () => {
+    const orders = await import('@/lib/api/orders');
+    vi.spyOn(orders, 'fetchSellerPayoutHistory').mockResolvedValueOnce({ error: 'fallo', status: 500 });
+    render(<PaymentsPage />);
+    await screen.findByText('Pendiente de cobrar');
+    expect(screen.getByTestId('upcoming-payouts')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('kpi-collected').textContent).toMatch(/—/));
   });
 
   it('el historial es una pestaña visible arriba, no un enlace escondido al final', async () => {
