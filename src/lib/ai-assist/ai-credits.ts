@@ -20,6 +20,10 @@ export interface AiCreditPriceQuote {
 export interface AiCreditsPricingInfo {
   purchasedCredits: number;
   presets: AiCreditPriceQuote[];
+  /** IVA incluido en los precios (%), de la configuración vigente. */
+  vatRatePct: number;
+  /** Créditos que cuesta cada acción del asistente de IA, de la configuración vigente. */
+  costs: { product: number; image: number; profileAndHeader: number; adBanner: number };
 }
 
 /** Respuesta de `POST /ai-assist/credits/checkout`. */

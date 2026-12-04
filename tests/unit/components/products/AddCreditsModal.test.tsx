@@ -51,7 +51,7 @@ const presets = [
 describe('AddCreditsModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    pricingMock.mockResolvedValue({ purchasedCredits: 0, presets });
+    pricingMock.mockResolvedValue({ purchasedCredits: 0, presets, vatRatePct: 21, costs: { product: 3, image: 1, profileAndHeader: 2, adBanner: 1 } });
     cardsMock.mockResolvedValue({ defaultId: null, methods: [] });
     setDefaultMock.mockResolvedValue(undefined);
     deleteCardMock.mockResolvedValue(undefined);
@@ -83,7 +83,7 @@ describe('AddCreditsModal', () => {
   });
 
   it('muestra cuántos créditos ya tiene comprados el productor', async () => {
-    pricingMock.mockResolvedValue({ purchasedCredits: 2, presets });
+    pricingMock.mockResolvedValue({ purchasedCredits: 2, presets, vatRatePct: 21, costs: { product: 3, image: 1, profileAndHeader: 2, adBanner: 1 } });
     render(<AddCreditsModal open onOpenChange={vi.fn()} onCreditsPurchased={vi.fn()} />);
     expect(await screen.findByText(/Ya tienes 2 créditos comprados disponibles/)).toBeTruthy();
   });
