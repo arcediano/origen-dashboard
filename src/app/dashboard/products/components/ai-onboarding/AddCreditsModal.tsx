@@ -1,14 +1,8 @@
 /**
  * @component AddCreditsModal
- * @description Compra de créditos del asistente de IA (petición del humano,
- * 2026-10-04): cuando el productor agota el cupo gratis, puede comprar más
- * con cobro REAL de tarjeta vía Stripe (Payment Element), igual que el modal
- * "Añadir créditos" de referencia — tarjetas de cantidad con descuento,
- * resumen del pedido y botón de pago. 1 crédito = 0,50 €; 10% de descuento
- * desde 10 créditos, 20% desde 20 (el backend es la autoridad de precio;
- * aquí solo se muestran los importes que él calcula, ver
- * ai-credits.pricing.ts). Cantidades fijas (1/5/10): sin cantidad libre
- * (petición del humano, 2026-10-04).
+ * @description Compra de créditos (sirven para el asistente de IA y la publicidad) con cobro REAL de tarjeta vía Stripe
+ * (Payment Element) o tarjeta guardada en un clic. Se venden solo los packs de la configuración vigente (por defecto 1, 10 y 20
+ * créditos); el backend es la autoridad de precio y aquí solo se muestran los importes que calcula (ai-credits.pricing.ts).
  */
 
 'use client';
@@ -34,7 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@arcediano/ux-library';
-import { CREDITS_VAT_RATE_PCT, splitVatIncluded, whatCreditsCover } from '@/lib/ai-assist/credit-costs';
+import { creditsLabel, splitVatIncluded, whatCreditsCover } from '@/lib/ai-assist/credit-costs';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { notifyAiCreditsChanged } from '@/hooks/useAiCredits';
@@ -604,10 +598,9 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
           <DialogDescription>
             {succeeded
               ? 'Créditos añadidos a tu cuenta.'
-              // Genérico (petición del humano, 2026-11-08): "1 crédito" ya no es
-              // solo "1 producto más" -- este mismo modal se reutiliza también
-              // para revisar el perfil comercial con IA.
-              : 'Una foto cuesta 1 crédito, revisar tu perfil 2 y crear un producto 3. Los créditos no caducan.'}
+              : pricing
+                ? `Úsalos en el asistente de IA (una foto cuesta ${creditsLabel(pricing.costs.image)}, tu perfil ${pricing.costs.profileAndHeader} y un producto ${pricing.costs.product}) y en publicidad. No caducan.`
+                : 'Úsalos en el asistente de IA y en publicidad. No caducan.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -660,10 +653,10 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
                 {selectedQuote ? (
                   <>
                     Pagas <strong className="text-origen-bosque">{formatEurCents(selectedQuote.totalCents)}</strong> con IVA
-                    incluido: {formatEurCents(splitVatIncluded(selectedQuote.totalCents).baseCents)} + {formatEurCents(splitVatIncluded(selectedQuote.totalCents).vatCents)} de IVA ({CREDITS_VAT_RATE_PCT} %).
+                    incluido: {formatEurCents(splitVatIncluded(selectedQuote.totalCents, pricing.vatRatePct).baseCents)} + {formatEurCents(splitVatIncluded(selectedQuote.totalCents, pricing.vatRatePct).vatCents)} de IVA ({pricing.vatRatePct} %).
                   </>
                 ) : (
-                  <>Precios con IVA incluido ({CREDITS_VAT_RATE_PCT} %).</>
+                  <>Precios con IVA incluido ({pricing.vatRatePct} %).</>
                 )}
               </p>
 
