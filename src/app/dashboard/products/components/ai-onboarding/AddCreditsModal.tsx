@@ -69,7 +69,7 @@ const STATUS_POLL_DELAY_MS = 1500;
 /** Ancho del panel en escritorio — el resto (recorte, alto máximo, scroll interno con cabecera/pie fijos) ya lo resuelve `DialogContent` desde `@arcediano/ux-library@0.29.1`. */
 const DIALOG_CONTENT_CLASSNAME = 'sm:max-w-xl';
 /** Espaciado/padding del contenido de cada paso — el scroll en sí (`overflow-y-auto`) ya lo aplica `DialogContent` al conjunto de sus hijos. */
-const CONTENT_AREA_CLASSNAME = 'space-y-5 px-6 py-5';
+const CONTENT_AREA_CLASSNAME = 'space-y-4 px-6 py-4';
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -599,7 +599,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
             {succeeded
               ? 'Créditos añadidos a tu cuenta.'
               : pricing
-                ? `Úsalos en el asistente de IA (una foto cuesta ${creditsLabel(pricing.costs.image)}, tu perfil ${pricing.costs.profileAndHeader} y un producto ${pricing.costs.product}) y en publicidad. No caducan.`
+                ? `Para el asistente de IA (foto: ${creditsLabel(pricing.costs.image)}, perfil: ${pricing.costs.profileAndHeader}, producto: ${pricing.costs.product}) y para publicidad. No caducan.`
                 : 'Úsalos en el asistente de IA y en publicidad. No caducan.'}
           </DialogDescription>
         </DialogHeader>
@@ -660,9 +660,9 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
                 )}
               </p>
 
-              <RewardsProgressCard />
+              <RewardsProgressCard compact />
 
-              <CreditsLegalNote variant="purchase" />
+              <CreditsLegalNote variant="purchase" collapsible />
 
               {pricing.purchasedCredits > 0 && (
                 <p className="text-sm text-text-subtle">

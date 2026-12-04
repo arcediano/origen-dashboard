@@ -234,7 +234,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="max-h-[58vh] space-y-6 overflow-y-auto px-6 pb-2">
+              <div className="space-y-6 px-6 pb-2">
                 <section className="space-y-4" aria-labelledby="pkg-step-1">
                   <h3 id="pkg-step-1" className="text-base font-semibold text-origen-bosque">
                     1 · Cuéntanos tu negocio
@@ -333,7 +333,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="relative max-h-[58vh] space-y-5 overflow-y-auto px-6 pb-2">
+              <div className="relative space-y-5 px-6 pb-2">
                 <section aria-labelledby="pkg-review-photo" className="space-y-2">
                   <h3 id="pkg-review-photo" className="flex flex-wrap items-center gap-2 text-base font-semibold text-origen-bosque">
                     Foto de cabecera

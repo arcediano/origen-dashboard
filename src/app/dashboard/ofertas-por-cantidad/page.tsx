@@ -410,7 +410,7 @@ export default function OfertasPorCantidadPage() {
 
           {/* Modal crear/editar oferta */}
           <Dialog open={isModalOpen} onOpenChange={(open) => { if (!open) handleCloseModal(); }}>
-            <DialogContent className={showProductSelector ? 'max-w-md' : 'max-w-lg'}>
+            <DialogContent className="max-w-lg">
               <DialogHeader>
                 <DialogTitle>{editingOffer ? 'Editar oferta por cantidad' : 'Crear nueva oferta por cantidad'}</DialogTitle>
                 {showProductSelector && (

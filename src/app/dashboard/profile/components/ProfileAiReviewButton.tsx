@@ -407,7 +407,7 @@ export function ProfileAiReviewButton({
       <ProfilePackageWizard open={wizardOpen} onOpenChange={setWizardOpen} onSave={onSavePackage} />
 
       <Dialog open={open} onOpenChange={(next) => !next && close()}>
-        <DialogContent className="sm:max-w-xl">
+        <DialogContent className={step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
           {step === 'confirm' && (
             <>
               <DialogHeader>
@@ -485,7 +485,7 @@ export function ProfileAiReviewButton({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="max-h-[60vh] space-y-4 overflow-y-auto px-3 pb-1">
+              <div className="space-y-4 px-3 pb-1">
                 {suggestions.length > 0 && (
                   <div className="space-y-3">
                     <button

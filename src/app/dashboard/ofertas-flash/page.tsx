@@ -487,7 +487,7 @@ export default function OfertasFlashPage() {
 
           {/* Modal crear/editar oferta */}
           <Dialog open={isModalOpen} onOpenChange={(open) => { if (!open) handleCloseModal(); }}>
-            <DialogContent className={showProductSelector ? 'max-w-md' : 'max-w-lg'}>
+            <DialogContent className="max-w-lg">
               <DialogHeader>
                 <DialogTitle>{editingDeal ? 'Editar oferta flash' : 'Crear nueva oferta flash'}</DialogTitle>
                 {showProductSelector && (

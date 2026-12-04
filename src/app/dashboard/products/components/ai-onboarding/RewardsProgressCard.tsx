@@ -12,7 +12,7 @@ import { RadialProgress } from '@/components/charts';
 
 const eur = (cents: number) => (cents / 100).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
-export function RewardsProgressCard() {
+export function RewardsProgressCard({ compact = false }: { compact?: boolean }) {
   const [data, setData] = useState<RewardsProgress | null>(null);
 
   useEffect(() => {
@@ -33,9 +33,9 @@ export function RewardsProgressCard() {
         <Gift className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
         <h3 id="rewards-title" className="text-sm font-medium text-origen-oscuro">Origen Rewards</h3>
       </div>
-      <div className="mt-3 flex items-center gap-4">
-        <RadialProgress value={pct} size={84} stroke={9} label="Progreso hasta el próximo premio">
-          <span className="text-lg font-bold tabular-nums leading-none text-origen-bosque">{pct}%</span>
+      <div className={compact ? 'mt-2 flex items-center gap-3' : 'mt-3 flex items-center gap-4'}>
+        <RadialProgress value={pct} size={compact ? 56 : 84} stroke={compact ? 7 : 9} label="Progreso hasta el próximo premio">
+          <span className={compact ? 'text-sm font-bold tabular-nums leading-none text-origen-bosque' : 'text-lg font-bold tabular-nums leading-none text-origen-bosque'}>{pct}%</span>
         </RadialProgress>
         <p className="min-w-0 flex-1 text-sm text-text-subtle">
           Llevas <strong className="text-origen-bosque">{eur(netSalesCents)}</strong> en ventas. Te faltan{' '}
