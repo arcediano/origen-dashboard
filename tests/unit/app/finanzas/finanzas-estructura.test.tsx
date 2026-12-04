@@ -34,12 +34,14 @@ describe('Reestructura Cuenta / Finanzas', () => {
     expect(finanzas?.items.map((i) => [i.label, i.href])).toEqual([
       ['Cobros y pagos', '/dashboard/finanzas'],
       ['Facturas de venta', '/dashboard/facturas'],
+      ['Créditos y Rewards', '/dashboard/finanzas/creditos'],
       ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
     ]);
   });
 
   it('títulos de las rutas nuevas', () => {
     expect(getDashboardPageTitle('/dashboard/finanzas')).toBe('Cobros y pagos');
+    expect(getDashboardPageTitle('/dashboard/finanzas/creditos')).toBe('Créditos y Rewards');
     expect(getDashboardPageTitle('/dashboard/finanzas/facturas-origen')).toBe('Facturas de Origen');
     expect(getDashboardPageTitle('/dashboard/account/cobro')).toBe('Cuenta de cobro');
   });

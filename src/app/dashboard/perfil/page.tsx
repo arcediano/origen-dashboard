@@ -48,6 +48,7 @@ const DESCRIPTIONS: Record<string, string> = {
   disputas: 'Conversación con compradores y el equipo de Origen',
   'cobros-y-pagos': 'Próximos cobros, pagos pendientes e historial',
   'facturas-venta': 'Las facturas que tú emites a tus clientes',
+  'creditos-rewards': 'Tu saldo, los premios por vender y tus movimientos',
   'facturas-origen': 'Comisión mensual, publicidad y créditos de IA que Origen te factura',
   'oferta-flash': 'Descuentos por tiempo limitado en tus productos',
   'ofertas-cantidad': 'Descuentos al comprar varias unidades',
