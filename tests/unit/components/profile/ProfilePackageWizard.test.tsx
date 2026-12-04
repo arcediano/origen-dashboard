@@ -70,7 +70,8 @@ describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + tex
     dims.mockResolvedValue({ width: 900, height: 1400 });
     setup();
     await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
-    expect(await screen.findByText(/No es horizontal \(900×1400 px\): el asistente la ajustará/)).toBeInTheDocument();
+    expect(await screen.findByText(/no tiene las proporciones de una cabecera \(900×1400 px\)/)).toBeInTheDocument();
+    expect(screen.getByText(/el asistente la ajustará al crear tu perfil/)).toBeInTheDocument();
   });
 
   it('una foto demasiado pequeña da error claro y no deja crear el perfil', async () => {

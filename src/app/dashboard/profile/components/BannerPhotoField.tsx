@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, ImagePlus, Loader2, RefreshCw, Wand2 } from 'lucide-react';
 import { assessBannerPhoto, type BannerPhotoVerdict } from '@/lib/profile/banner-photo';
+import { describeBannerRequirement } from '@/lib/profile/banner-spec';
+import { BannerHeroPreview } from './BannerHeroPreview';
 
 interface Props {
   file: File | null;
@@ -53,8 +55,7 @@ export function BannerPhotoField({ file, verdict, onChange, disabled }: Props) {
       <div className="rounded-xl bg-origen-pastel/40 p-3 text-sm text-origen-oscuro">
         <p className="font-semibold text-origen-bosque">La foto tiene que ser horizontal</p>
         <p className="mt-0.5">
-          Tu foto de cabecera se muestra en horizontal en tu perfil y en la publicidad. Mide al menos{' '}
-          <strong>1600×600 px</strong> (proporción entre 2:1 y 4:1). Si tu foto no es horizontal, el asistente la ajusta por
+          Tu foto de cabecera se muestra en horizontal en tu perfil y en la publicidad. {describeBannerRequirement()}. Si tu foto no es horizontal, el asistente la ajusta por
           ti sin deformarla, sin coste extra.
         </p>
       </div>
@@ -83,7 +84,16 @@ export function BannerPhotoField({ file, verdict, onChange, disabled }: Props) {
         </div>
       )}
 
-      {!checking && hasPhoto && previewUrl && (
+      {!checking && hasPhoto && previewUrl && verdict?.kind === 'ok' && (
+        <div className="space-y-2">
+          <BannerHeroPreview src={previewUrl} width={verdict.width} height={verdict.height} />
+          <p className="flex items-center gap-2 text-sm font-medium text-feedback-success-text">
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> Foto válida ({verdict.width}×{verdict.height} px).
+          </p>
+        </div>
+      )}
+
+      {!checking && hasPhoto && previewUrl && verdict?.kind === 'adjust' && (
         <div className="space-y-2">
           <div className="relative aspect-[3/1] w-full overflow-hidden rounded-xl border border-border-subtle bg-surface">
             {!previewLoaded && (
@@ -100,16 +110,12 @@ export function BannerPhotoField({ file, verdict, onChange, disabled }: Props) {
               className={`h-full w-full object-cover transition-opacity ${previewLoaded ? 'opacity-100' : 'opacity-0'}`}
             />
           </div>
-          {verdict?.kind === 'ok' ? (
-            <p className="flex items-center gap-2 text-sm font-medium text-feedback-success-text">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> Foto válida ({verdict.width}×{verdict.height} px).
-            </p>
-          ) : (
+          {verdict?.kind === 'adjust' && (
             <p className="flex items-start gap-2 text-sm font-medium text-feedback-warning-text">
               <Wand2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                No es horizontal ({verdict?.width}×{verdict?.height} px): el asistente la ajustará al crear tu perfil, sin
-                deformarla, y verás el resultado antes de guardar.
+                Esta foto no tiene las proporciones de una cabecera ({verdict.width}×{verdict.height} px): si la usáramos tal cual, podría verse
+                recortada o perder calidad. El asistente la ajustará al crear tu perfil, sin deformarla, y verás el resultado antes de guardar.
               </span>
             </p>
           )}
