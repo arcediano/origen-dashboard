@@ -114,27 +114,29 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
                   Todavía no hay datos en este periodo. Aparecerán en cuanto tu publicidad se publique y empiece a verse.
                 </p>
               ) : (
-                <TrendChart
-                  data={series}
-                  xKey="date"
-                  series={[METRICS[metric]]}
-                  formatX={shortDay}
-                  height={220}
-                  ariaLabel={`${metric === 'impressions' ? 'Impresiones' : 'Clics'} diarios de los últimos ${report?.days} días: ${formatCount(metric === 'impressions' ? t?.impressions ?? 0 : t?.clicks ?? 0)} en total`}
-                />
-                <div className="mt-3 inline-flex rounded-xl border border-border-subtle bg-surface-alt p-1" role="group" aria-label="Métrica de la gráfica">
-                  {(['impressions', 'clicks'] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      aria-pressed={metric === m}
-                      onClick={() => setMetric(m)}
-                      className={cn('min-h-10 rounded-lg px-4 text-sm font-medium transition-colors', metric === m ? 'bg-origen-bosque text-white' : 'text-origen-bosque hover:bg-origen-pastel/60')}
-                    >
-                      {METRICS[m].label}
-                    </button>
-                  ))}
-                </div>
+                <>
+                  <TrendChart
+                    data={series}
+                    xKey="date"
+                    series={[METRICS[metric]]}
+                    formatX={shortDay}
+                    height={220}
+                    ariaLabel={`${metric === 'impressions' ? 'Impresiones' : 'Clics'} diarios de los últimos ${report?.days} días: ${formatCount(metric === 'impressions' ? t?.impressions ?? 0 : t?.clicks ?? 0)} en total`}
+                  />
+                  <div className="mt-3 inline-flex rounded-xl border border-border-subtle bg-surface-alt p-1" role="group" aria-label="Métrica de la gráfica">
+                    {(['impressions', 'clicks'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={metric === m}
+                        onClick={() => setMetric(m)}
+                        className={cn('min-h-10 rounded-lg px-4 text-sm font-medium transition-colors', metric === m ? 'bg-origen-bosque text-white' : 'text-origen-bosque hover:bg-origen-pastel/60')}
+                      >
+                        {METRICS[m].label}
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
             </Card>
 

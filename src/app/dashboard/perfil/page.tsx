@@ -48,13 +48,8 @@ const DESCRIPTIONS: Record<string, string> = {
   disputas: 'Conversación con compradores y el equipo de Origen',
   'perfil-productor': 'Tus datos, tu negocio, certificaciones y documentación',
   'cobros-y-pagos': 'Próximos cobros, pagos pendientes e historial',
-<<<<<<< HEAD
   facturacion: 'Tus facturas de venta y las que Origen te emite por comisión, publicidad y créditos de IA',
-=======
-  'facturas-venta': 'Las facturas que tú emites a tus clientes',
   'creditos-rewards': 'Tu saldo, los premios por vender y tus movimientos',
-  'facturas-origen': 'Comisión mensual, publicidad y créditos de IA que Origen te factura',
->>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
   'oferta-flash': 'Descuentos por tiempo limitado en tus productos',
   'ofertas-cantidad': 'Descuentos al comprar varias unidades',
   'publicidad-campanas': 'Tus campañas, su rendimiento y las facturas de publicidad',
@@ -101,7 +96,7 @@ const PERFIL_SECTIONS: PerfilSection[] = [
     ],
   },
   // Secciones del menú lateral que la barra inferior no cubre: Mi tienda (Perfil), Ventas (Disputas), Marketing y Finanzas.
-  ...(['tienda', 'ventas', 'rendimiento', 'finanzas'] as const)
+  ...(['tienda', 'ventas', 'rendimiento', 'finanzas', 'creditos'] as const)
     .map((id) => ({
       id,
       label: DASHBOARD_NAV_SECTIONS.find((s) => s.id === id)?.label ?? id,

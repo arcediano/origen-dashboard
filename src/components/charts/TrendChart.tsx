@@ -70,7 +70,7 @@ export function TrendChart<T extends Record<string, string | number>>({ data, xK
                   ))}
                 </defs>
                 <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} strokeDasharray="3 3" />
-                <XAxis dataKey={xKey} ticks={ticks} tickFormatter={fmtX} tick={{ fill: CHART_COLORS.axis, fontSize: 12 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                <XAxis dataKey={xKey as string} ticks={ticks} tickFormatter={fmtX} tick={{ fill: CHART_COLORS.axis, fontSize: 12 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                 <YAxis allowDecimals={false} tick={{ fill: CHART_COLORS.axis, fontSize: 12 }} axisLine={false} tickLine={false} width={40} />
                 <Tooltip content={<ChartTooltip series={series} formatLabel={fmtX} />} cursor={{ stroke: CHART_COLORS.hoja, strokeOpacity: 0.3 }} />
                 {visible.map((s) => (

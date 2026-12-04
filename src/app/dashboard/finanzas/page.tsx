@@ -13,11 +13,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-<<<<<<< HEAD
-import { AlertCircle, CalendarClock, ChevronRight, CreditCard, Receipt, Settings, Snowflake } from 'lucide-react';
-=======
-import { AlertCircle, CalendarClock, ChevronRight, Coins, CreditCard, FileText, Receipt, Settings, Snowflake } from 'lucide-react';
->>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
+import { AlertCircle, CalendarClock, ChevronRight, Coins, CreditCard, Receipt, Settings, Snowflake } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -54,23 +50,14 @@ type AccountStage = 'connected' | 'pending' | 'empty';
 
 /** Atajos de Finanzas: todo el dinero y los documentos a un toque. Icono pastel sobre card blanca (guía 1.3). */
 const SHORTCUTS = [
-<<<<<<< HEAD
-  { href: '/dashboard/finanzas/facturacion', icon: Receipt, title: 'Facturación', hint: 'Tus ventas, comisiones y servicios' },
-=======
   { href: '/dashboard/finanzas/creditos', icon: Coins, title: 'Créditos y Rewards', hint: 'Saldo, premios por vender y movimientos' },
-  { href: '/dashboard/finanzas/facturas-origen', icon: Receipt, title: 'Facturas de Origen', hint: 'Comisión, publicidad y créditos de IA' },
-  { href: '/dashboard/facturas', icon: FileText, title: 'Facturas de venta', hint: 'Las de tus pedidos' },
->>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
+  { href: '/dashboard/finanzas/facturacion', icon: Receipt, title: 'Facturación', hint: 'Tus ventas, comisiones y servicios' },
   { href: '/dashboard/account/cobro', icon: Settings, title: 'Cuenta de cobro', hint: 'Tu cuenta de Stripe' },
 ] as const;
 
 function Shortcuts() {
   return (
-<<<<<<< HEAD
-    <nav aria-label="Accesos de Finanzas" className="grid gap-3 sm:grid-cols-2" data-testid="finance-shortcuts">
-=======
-    <nav aria-label="Accesos de Finanzas" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="finance-shortcuts">
->>>>>>> b8483e954937465ed7f6f227d2004c62bee7a1d4
+    <nav aria-label="Accesos de Finanzas" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="finance-shortcuts">
       {SHORTCUTS.map(({ href, icon: Icon, title, hint }) => (
         <Link
           key={href}
