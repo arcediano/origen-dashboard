@@ -11,12 +11,11 @@ import type { RewardsProgress } from '@/lib/ai-assist/ai-credits';
 const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** `centered`: desde lg el texto va bajo el dónut y centrado (columna estrecha junto al camino de premios). */
-export function RewardsDonut({ progress, centered = false }: { progress: RewardsProgress; centered?: boolean }) {
+export function RewardsDonut({ progress }: { progress: RewardsProgress }) {
   const pct = percentToNext(progress);
   const { next, netSalesCents } = progress;
   return (
-    <div className={`flex flex-wrap items-center gap-5 ${centered ? 'lg:flex-col lg:justify-center lg:text-center' : ''}`} data-testid="rewards-donut">
+    <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4" data-testid="rewards-donut">
       <div className="relative h-32 w-32 shrink-0 sm:h-36 sm:w-36">
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" role="img" aria-label={`${pct} % del camino hacia el próximo premio`}>
           <circle cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="12" className="stroke-origen-pastel" />
@@ -36,7 +35,7 @@ export function RewardsDonut({ progress, centered = false }: { progress: Rewards
           <span className="mt-1 text-[11px] text-text-subtle">del siguiente</span>
         </div>
       </div>
-      <div className={`min-w-0 flex-1 basis-40 ${centered ? 'lg:flex-none lg:basis-auto' : ''}`}>
+      <div className="min-w-0">
         <p className="text-sm text-text-subtle">
           Llevas <strong className="text-origen-bosque">{formatEuros(netSalesCents)}</strong> en ventas
         </p>
