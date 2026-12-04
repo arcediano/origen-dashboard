@@ -257,7 +257,10 @@ export function UserMenu({
                   </div>
                   <div className="flex-1">
                     <p className="text-sm font-medium text-origen-bosque">Mi cuenta</p>
-                    <p className="text-xs text-muted-foreground">Seguridad, cuenta de cobro y perfil comercial</p>
+                    <p className="text-xs text-muted-foreground">
+                      <span className="lg:hidden">Seguridad, cuenta de cobro y perfil comercial</span>
+                      <span className="hidden lg:inline">Seguridad y cuenta de cobro</span>
+                    </p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-border group-hover:text-origen-pradera" />
                 </div>

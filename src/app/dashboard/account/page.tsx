@@ -27,6 +27,8 @@ export default function AccountPage() {
       href: '/dashboard/profile',
       icon: Store,
       meta: 'Perfil comercial',
+      // En escritorio (lg+) el perfil ya está en el menú lateral («Mi tienda»)
+      mobileOnly: true,
     },
   ];
 
@@ -62,7 +64,7 @@ export default function AccountPage() {
               <Link
                 key={section.title}
                 href={section.href}
-                className={`flex items-center gap-4 p-4 hover:bg-surface-alt transition-colors ${index > 0 ? 'border-t border-border-subtle' : ''}`}
+                className={`flex items-center gap-4 p-4 hover:bg-surface-alt transition-colors ${index > 0 ? 'border-t border-border-subtle' : ''} ${section.mobileOnly ? 'lg:hidden' : ''}`}
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-origen-pradera/10 shrink-0">
                   <Icon className="h-5 w-5 text-hoja-tinta" />
