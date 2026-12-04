@@ -405,6 +405,9 @@ function SectionStatusBadge({ isComplete, percent }: SectionStatusBadgeProps) {
 
 export default function BusinessInfoPage() {
   const router = useRouter();
+  type BusinessTab = 'datos' | 'direcciones' | 'tienda';
+  const [activeTab, setActiveTab] = useState<BusinessTab>('datos');
+  const tabCls = (tab: BusinessTab) => (activeTab === tab ? undefined : 'hidden');
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -1083,7 +1086,24 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <ToggleGroup
+                type="single"
+                variant="pill"
+                size="sm"
+                value={activeTab}
+                onValueChange={(next) => {
+                  const value = Array.isArray(next) ? next[0] : next;
+                  if (value) setActiveTab(value as BusinessTab);
+                }}
+                aria-label="Secciones de Mi negocio"
+                className="flex-wrap gap-2"
+              >
+                <ToggleGroupItem value="datos">Datos y contacto</ToggleGroupItem>
+                <ToggleGroupItem value="direcciones">Direcciones</ToggleGroupItem>
+                <ToggleGroupItem value="tienda">Tienda y galería</ToggleGroupItem>
+              </ToggleGroup>
+
+              <Card className={tabCls('datos')}>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
@@ -1158,7 +1178,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className={tabCls('datos')}>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
@@ -1207,7 +1227,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className={tabCls('direcciones')}>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
@@ -1279,7 +1299,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className={tabCls('direcciones')}>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
@@ -1342,7 +1362,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card id="historia" className="scroll-mt-24">
+              <Card id="historia" className={cn('scroll-mt-24', tabCls('tienda'))}>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
@@ -1410,7 +1430,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card id="galeria" className="scroll-mt-24">
+              <Card id="galeria" className={cn('scroll-mt-24', tabCls('tienda'))}>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
@@ -1483,7 +1503,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className={tabCls('tienda')}>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <CardTitle className="flex items-center gap-2 text-lg">

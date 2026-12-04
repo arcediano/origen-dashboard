@@ -27,6 +27,7 @@ import {
   Textarea,
 } from '@arcediano/ux-library';
 import { AiAssistError, draftProfilePackage, getAiAssistQuota, refineProfileText } from '@/lib/api/ai-assist';
+import { checkProfileInput } from '@/lib/ai-assist/profile-input-check';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
 import {
@@ -148,6 +149,11 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
   async function submit() {
     if (!canSubmit || !photo) return;
     setError(null);
+    const inputCheck = checkProfileInput([...Object.values(filledAnswers), notes]);
+    if (!inputCheck.ok) {
+      setError(inputCheck.message);
+      return;
+    }
     if (quota && !quota.enabled) {
       setError('El asistente de IA no está disponible en este momento.');
       return;

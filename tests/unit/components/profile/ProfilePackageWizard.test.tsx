@@ -37,8 +37,10 @@ function setup(onSave = vi.fn().mockResolvedValue(undefined)) {
   return onSave;
 }
 
+const VALID_TEXT = 'Elaboramos miel de azahar en nuestras colmenas de Sevilla';
+
 async function fillForm() {
-  await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel de azahar');
+  await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), VALID_TEXT);
   await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
 }
 
@@ -64,6 +66,15 @@ describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + tex
     await waitFor(() => expect(create).toBeEnabled());
     expect(await screen.findByText(/Foto válida \(2400×900 px\)/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('package-credits')).toHaveTextContent('Te quedan 4 créditos'));
+  });
+
+  it('una descripción inapropiada o insuficiente se corta en el navegador: no llama al backend ni gasta créditos', async () => {
+    setup();
+    await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel');
+    await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
+    await userEvent.click(await screen.findByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
+    expect(await screen.findByText(/Necesitamos algo más de información/)).toBeInTheDocument();
+    expect(packageMock).not.toHaveBeenCalled();
   });
 
   it('una foto vertical grande se acepta y avisa de que el asistente la ajustará sin coste extra', async () => {
