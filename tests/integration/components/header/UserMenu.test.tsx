@@ -148,6 +148,7 @@ describe('UserMenu', () => {
     expect(links).toEqual([
       ['Cobros y pagos', '/dashboard/finanzas'],
       ['Facturas de venta', '/dashboard/facturas'],
+      ['Créditos y Rewards', '/dashboard/finanzas/creditos'],
       ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
     ]);
     // «Mi cuenta» ya no promete «cobros»: la cuenta de cobro es solo la configuración de Stripe

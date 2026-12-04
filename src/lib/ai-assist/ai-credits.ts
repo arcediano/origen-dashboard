@@ -110,4 +110,20 @@ export interface RewardsProgress {
   netSalesCents: number;
   granted: { code: string; credits: number; grantedAt: string }[];
   next: { code: string; thresholdCents: number; credits: number; remainingCents: number };
+  /** Primera venta: premio propio. */
+  firstSale?: { credits: number; reached: boolean };
+  /** Hitos por ventas netas acumuladas, de menor a mayor. */
+  milestones?: { code: string; thresholdCents: number; credits: number; reached: boolean }[];
+  /** Tras el último hito: cada `everyCents` más de ventas, `credits` créditos. */
+  recurring?: { afterCents: number; everyCents: number; credits: number };
+  /** Días que se esperan desde la entrega antes de contar una venta. */
+  settleDays?: number;
+}
+
+/** Un movimiento del saldo de créditos (últimos 30 en `GET /ai-assist/credits/wallet`). */
+export interface CreditEntry {
+  id: string;
+  type: string;
+  amount: number;
+  createdAt: string;
 }

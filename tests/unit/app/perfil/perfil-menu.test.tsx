@@ -46,6 +46,7 @@ describe('Cuenta (pestaña móvil)', () => {
     expect(links('finanzas')).toEqual([
       ['Cobros y pagos', '/dashboard/finanzas'],
       ['Facturas de venta', '/dashboard/facturas'],
+      ['Créditos y Rewards', '/dashboard/finanzas/creditos'],
       ['Facturas de Origen', '/dashboard/finanzas/facturas-origen'],
     ]);
     expect(links('rendimiento')).toEqual([

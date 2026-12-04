@@ -6,6 +6,7 @@
 import {
   BarChart3,
   CalendarPlus,
+  Coins,
   CreditCard,
   FileText,
   LayoutDashboard,
@@ -91,6 +92,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/account/cobro': 'Cuenta de cobro',
   '/dashboard/finanzas': 'Cobros y pagos',
   '/dashboard/finanzas/facturas-origen': 'Facturas de Origen',
+  '/dashboard/finanzas/creditos': 'Créditos y Rewards',
   '/dashboard/notifications': 'Notificaciones',
   '/dashboard/configuracion': 'Configuraciones',
   '/dashboard/configuracion/notificaciones': 'Notificaciones',
@@ -127,6 +129,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   pagos: 'Cuenta de cobro',
   finanzas: 'Finanzas',
   'facturas-origen': 'Facturas de Origen',
+  creditos: 'Créditos y Rewards',
   cobro: 'Cuenta de cobro',
 };
 
@@ -233,6 +236,13 @@ const FINANCE_ITEMS: MenuItem[] = [
     icon: FileText,
     href: '/dashboard/facturas',
     matchPaths: ['/dashboard/facturas*'],
+  },
+  {
+    id: 'creditos-rewards',
+    label: 'Créditos y Rewards',
+    icon: Coins,
+    href: '/dashboard/finanzas/creditos',
+    matchPaths: ['/dashboard/finanzas/creditos*'],
   },
   {
     id: 'facturas-origen',

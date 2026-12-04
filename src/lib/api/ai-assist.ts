@@ -8,7 +8,7 @@
 import { gatewayClient, GatewayError } from './client';
 import { notifyAiCreditsChanged } from '@/lib/ai-assist/credits-events';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
-import type { RewardsProgress } from '@/lib/ai-assist/ai-credits';
+import type { CreditEntry, RewardsProgress } from '@/lib/ai-assist/ai-credits';
 import type {
   AiCreditPurchaseStatusResult,
   AiCreditsCheckoutResult,
@@ -339,9 +339,9 @@ export async function getRewardsProgress(): Promise<RewardsProgress | null> {
 }
 
 /** Saldo del productor y últimos movimientos (ledger; antes de abrirse el wallet, el cálculo anterior). */
-export async function getCreditsWallet(): Promise<{ balance: number; source: 'ledger' | 'legacy' } | null> {
+export async function getCreditsWallet(): Promise<{ balance: number; source: 'ledger' | 'legacy'; entries?: CreditEntry[] } | null> {
   try {
-    return await gatewayClient.get<{ balance: number; source: 'ledger' | 'legacy' }>('/ai-assist/credits/wallet');
+    return await gatewayClient.get<{ balance: number; source: 'ledger' | 'legacy'; entries?: CreditEntry[] }>('/ai-assist/credits/wallet');
   } catch {
     return null;
   }
