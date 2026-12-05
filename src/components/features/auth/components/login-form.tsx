@@ -82,12 +82,28 @@ function SessionBanner() {
       )}
     >
       <span className="shrink-0 mt-0.5">{isInactivity ? '⏰' : '🔒'}</span>
-      <span>{decodeURIComponent(message)}</span>
+      <span className="min-w-0 break-words">{normalizeNotice(message)}</span>
     </div>
   );
 }
 
 // ─── Componente principal ─────────────────────────────────────────────────────
+
+/**
+ * Deja el aviso legible venga como venga en la URL: el navegador ya decodifica una vez, pero algunos enlaces llevan el
+ * texto codificado dos veces (`%20`) o con `+` por espacio, y se veía «Tu+sesión+ha+expirado…» en una sola línea sin cortes.
+ */
+export function normalizeNotice(raw: string): string {
+  let text = raw;
+  for (let i = 0; i < 2 && /%[0-9A-Fa-f]{2}/.test(text); i += 1) {
+    try {
+      text = decodeURIComponent(text);
+    } catch {
+      break;
+    }
+  }
+  return text.replace(/\+/g, ' ');
+}
 
 export function SimpleLogin() {
   const router = useRouter();

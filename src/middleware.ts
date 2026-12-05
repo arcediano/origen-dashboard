@@ -193,10 +193,8 @@ export async function middleware(request: NextRequest) {
       // Token expirado o manipulado → redirigir al login con mensaje
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('reason', 'expired');
-      loginUrl.searchParams.set(
-        'message',
-        encodeURIComponent('Tu sesión ha expirado. Por favor, inicia sesión de nuevo.')
-      );
+      // `searchParams.set` ya codifica: no se pre-codifica el texto (salía doblemente codificado).
+      loginUrl.searchParams.set('message', 'Tu sesión ha expirado. Por favor, inicia sesión de nuevo.');
       const response = NextResponse.redirect(loginUrl);
       // Eliminar la cookie inválida para no volver a evaluarla
       response.cookies.delete('accessToken');
