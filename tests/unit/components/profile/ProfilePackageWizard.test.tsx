@@ -144,6 +144,53 @@ describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + tex
     expect(await screen.findByText('¡Perfil guardado!')).toBeInTheDocument();
   });
 
+  describe('no perder un perfil ya pagado sin guardar', () => {
+    async function toReview(onOpenChange = vi.fn()) {
+      packageMock.mockResolvedValue(RESULT);
+      render(<ProfilePackageWizard open onOpenChange={onOpenChange} onSave={vi.fn().mockResolvedValue(undefined)} />);
+      await fillForm();
+      await userEvent.click(await screen.findByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
+      await screen.findByText('Tu perfil está listo para revisar');
+      return onOpenChange;
+    }
+
+    it('«Descartar» no tira el paquete a la primera: avisa de que se pierde y de que no se devuelven los créditos', async () => {
+      const onOpenChange = await toReview();
+      await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+      const confirm = screen.getByTestId('package-discard-confirm');
+      expect(confirm).toHaveTextContent(/ya está creado y pagado/);
+      expect(confirm).toHaveTextContent(/no se devuelven los créditos/);
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('«Seguir revisando» conserva todo; «Salir sin guardar» cierra', async () => {
+      const onOpenChange = await toReview();
+      await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Seguir revisando' }));
+      expect(screen.queryByTestId('package-discard-confirm')).toBeNull();
+      expect(screen.getByAltText('Tu foto de cabecera')).toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Salir sin guardar' }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('en la revisión, recargar la página pide confirmación al navegador', async () => {
+      const add = vi.spyOn(window, 'addEventListener');
+      await toReview();
+      expect(add.mock.calls.some(([type]) => type === 'beforeunload')).toBe(true);
+      add.mockRestore();
+    });
+
+    it('antes de crearlo (formulario) se cierra sin preguntar: aún no se ha gastado nada', async () => {
+      const onOpenChange = vi.fn();
+      render(<ProfilePackageWizard open onOpenChange={onOpenChange} onSave={vi.fn()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
   it('mientras guarda y mientras prepara se ven spinners (nunca una pantalla muda)', async () => {
     let resolveSave: () => void = () => undefined;
     const onSave = vi.fn(() => new Promise<void>((r) => { resolveSave = r; }));

@@ -90,6 +90,8 @@ export function ProfileAiReviewButton({
 }: ProfileAiReviewButtonProps) {
   const [step, setStep] = useState<Step>('idle');
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [headerDirty, setHeaderDirty] = useState(false);
+  const [headerLeaveSignal, setHeaderLeaveSignal] = useState(0);
   const [headerOpen, setHeaderOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<ProfileReviewSuggestion[]>([]);
   const [photoSuggestions, setPhotoSuggestions] = useState<ProfilePhotoSuggestion[]>([]);
@@ -402,7 +404,15 @@ export function ProfileAiReviewButton({
 
       <ProfilePackageWizard open={wizardOpen} onOpenChange={setWizardOpen} onSave={onSavePackage} />
 
-      <Dialog open={headerOpen} onOpenChange={setHeaderOpen}>
+      <Dialog
+        open={headerOpen}
+        onOpenChange={(next) => {
+          if (next) setHeaderOpen(true);
+          // Con una imagen ya pagada sin usar no se cierra a la primera: el generador pide confirmación.
+          else if (headerDirty) setHeaderLeaveSignal((n) => n + 1);
+          else setHeaderOpen(false);
+        }}
+      >
         <DialogContent className="sm:max-w-2xl" data-testid="profile-ai-header-dialog">
           <DialogHeader>
             <DialogTitle>Crear la cabecera con IA</DialogTitle>
@@ -414,6 +424,8 @@ export function ProfileAiReviewButton({
                 initialOpen
                 businessName={businessName}
                 onClose={() => setHeaderOpen(false)}
+                onDirtyChange={setHeaderDirty}
+                leaveSignal={headerLeaveSignal}
                 onAccept={(file) => onSavePackage({ fields: {}, banner: file })}
               />
             )}

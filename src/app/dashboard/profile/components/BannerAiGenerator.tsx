@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { Alert, AlertDescription, Button, Label, Textarea } from '@arcediano/ux-library';
 import { AiAssistError, generateProfileBanner } from '@/lib/api/ai-assist';
@@ -10,6 +10,7 @@ import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { cn } from '@/lib/utils';
 import { BannerHeroPreview } from './BannerHeroPreview';
 import { dataUrlToFile } from '@/lib/profile/data-url';
+import { clearPendingBanner, loadPendingBanner, savePendingBanner } from '@/lib/profile/pending-banner';
 
 interface Props {
   /** Descripción inicial (lo que el productor ya ha contado en el asistente). */
@@ -20,6 +21,10 @@ interface Props {
   initialOpen?: boolean;
   /** Se llama al cerrar el panel o tras usar la imagen. */
   onClose?: () => void;
+  /** Avisa de si hay imágenes ya pagadas sin usar (para que el diálogo que lo contiene no se cierre sin avisar). */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Cada vez que cambia, el contenedor pide salir (p. ej. clic fuera o Esc): con imágenes sin usar se pide confirmación. */
+  leaveSignal?: number;
   /** Usa la imagen aceptada. Si lanza, se muestra el error y se puede reintentar sin generar (ni pagar) otra vez. */
   onAccept: (file: File, size: { width: number; height: number }) => void | Promise<void>;
 }
@@ -32,17 +37,59 @@ const COST = AI_CREDIT_COST.PHOTO;
  * Alternativa cuando la foto no sirve o no hay: se crea una cabecera con IA a partir de lo que el productor cuenta.
  * Deja claro el coste y cuándo se cobra, enseña la imagen real (marcada como creada con IA) y solo se usa si la acepta.
  */
-export function BannerAiGenerator({ initialDescription = '', businessName, disabled, initialOpen = false, onClose, onAccept }: Props) {
-  const [open, setOpen] = useState(initialOpen);
-  const [description, setDescription] = useState(initialDescription);
+export function BannerAiGenerator({ initialDescription = '', businessName, disabled, initialOpen = false, onClose, onDirtyChange, leaveSignal = 0, onAccept }: Props) {
+  // Lo ya creado (y pagado) y no usado se recupera si el diálogo se cerró o se volvió a montar.
+  const restored = useRef(loadPendingBanner()).current;
+  const [open, setOpen] = useState(initialOpen || !!restored);
+  const [description, setDescription] = useState(restored?.description || initialDescription);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [question, setQuestion] = useState<string | null>(null);
   /** Las imágenes creadas con este crédito (máx. 2: la segunda es gratis) y la elegida; se usa la elegida. */
-  const [results, setResults] = useState<Generated[]>([]);
-  const [selected, setSelected] = useState(0);
+  const [results, setResults] = useState<Generated[]>(restored?.images ?? []);
+  const [selected, setSelected] = useState(restored ? Math.min(restored.selected, restored.images.length - 1) : 0);
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const result: Generated | null = results[selected] ?? null;
   const latest: Generated | null = results[results.length - 1] ?? null;
+
+  const dirty = results.length > 0;
+
+  // Se guarda lo pendiente y se avisa al contenedor.
+  useEffect(() => {
+    savePendingBanner({ images: results, selected, description });
+    onDirtyChange?.(dirty);
+  }, [results, selected, description, dirty, onDirtyChange]);
+
+  // Con una imagen ya pagada sin usar, recargar o cerrar la pestaña pide confirmación del navegador.
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  function leave() {
+    setConfirmLeave(false);
+    setOpen(false);
+    onClose?.();
+  }
+
+  function requestLeave() {
+    if (dirty) setConfirmLeave(true);
+    else leave();
+  }
+
+  // El contenedor pide salir (clic fuera, Esc…): mismo trato que el botón de cerrar.
+  const lastSignal = useRef(leaveSignal);
+  useEffect(() => {
+    if (leaveSignal === lastSignal.current) return;
+    lastSignal.current = leaveSignal;
+    requestLeave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaveSignal]);
 
   async function generate() {
     setError(null);
@@ -83,12 +130,15 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
     setLoading(true);
     try {
       await onAccept(dataUrlToFile(result.dataUrl, 'cabecera-ia.jpg'), { width: result.width, height: result.height });
+      clearPendingBanner();
       setResults([]);
       setSelected(0);
+      setConfirmLeave(false);
       setOpen(false);
       onClose?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido guardar la cabecera. Inténtalo de nuevo: no se te cobrará otra vez.');
+      const detail = e instanceof Error && e.message ? ` (${e.message})` : '';
+      setError(`No se ha podido guardar la cabecera${detail}. Tu imagen sigue aquí: vuelve a pulsar «Usar» para reintentarlo, no se te cobrará otra vez.`);
     } finally {
       setLoading(false);
     }
@@ -118,7 +168,7 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
             cuando recibes la imagen. Puedes generar una segunda opción sin coste extra.
           </p>
         </div>
-        <button type="button" aria-label="Cerrar" onClick={() => { setOpen(false); onClose?.(); }} className="rounded-full p-2 text-text-subtle hover:bg-surface-alt">
+        <button type="button" aria-label="Cerrar" onClick={requestLeave} className="rounded-full p-2 text-text-subtle hover:bg-surface-alt">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
@@ -150,6 +200,21 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
       {error && (
         <Alert variant="error">
           <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {confirmLeave && (
+        <Alert variant="warning" data-testid="banner-leave-confirm">
+          <AlertDescription>
+            <p className="font-semibold">Ya has pagado esta imagen y todavía no la has usado.</p>
+            <p className="mt-1">
+              Si sales, la guardamos mientras no recargues la página; si la recargas o cierras, se perderá y no se devuelve el crédito.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <Button type="button" variant="primary" onClick={() => setConfirmLeave(false)}>Seguir aquí</Button>
+              <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={leave}>Salir sin usarla</Button>
+            </div>
+          </AlertDescription>
         </Alert>
       )}
 

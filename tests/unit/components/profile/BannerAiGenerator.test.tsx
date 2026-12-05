@@ -10,6 +10,7 @@ vi.mock('@/lib/api/ai-assist', async (importOriginal) => {
 });
 
 import { BannerAiGenerator } from '@/app/dashboard/profile/components/BannerAiGenerator';
+import { clearPendingBanner, loadPendingBanner } from '@/lib/profile/pending-banner';
 
 const OK = {
   status: 'OK' as const,
@@ -31,6 +32,7 @@ async function openPanel() {
 describe('BannerAiGenerator · cabecera con IA', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearPendingBanner();
     // «Usar esta imagen» no debe usar fetch (la política de seguridad bloquea data:): si lo hiciera, este mock lo delataría.
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Load failed'); }));
   });
@@ -99,5 +101,94 @@ describe('BannerAiGenerator · cabecera con IA', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Probar otra/ }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Usar esta imagen' })).toBeInTheDocument();
+  });
+
+  describe('no perder una imagen ya pagada', () => {
+    async function generateOne(props: Partial<React.ComponentProps<typeof BannerAiGenerator>> = {}) {
+      genMock.mockResolvedValueOnce(OK);
+      const utils = render(<BannerAiGenerator initialDescription={GOOD} onAccept={vi.fn()} {...props} />);
+      await openPanel();
+      await userEvent.click(screen.getByRole('button', { name: /Crear imagen/ }));
+      await screen.findByRole('button', { name: 'Usar esta imagen' });
+      return utils;
+    }
+
+    it('al cerrar con una imagen sin usar pide confirmación; «Seguir aquí» no cierra y «Salir» sí', async () => {
+      const onClose = vi.fn();
+      await generateOne({ onClose });
+      await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      expect(screen.getByTestId('banner-leave-confirm')).toHaveTextContent(/ya has pagado esta imagen/i);
+      expect(onClose).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Seguir aquí' }));
+      expect(screen.queryByTestId('banner-leave-confirm')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Usar esta imagen' })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Salir sin usarla' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('sin imágenes se cierra directamente, sin preguntar', async () => {
+      const onClose = vi.fn();
+      render(<BannerAiGenerator initialDescription={GOOD} initialOpen onClose={onClose} onAccept={vi.fn()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('banner-leave-confirm')).toBeNull();
+    });
+
+    it('si el contenedor pide salir (clic fuera, Esc) con una imagen sin usar, también pide confirmación', async () => {
+      const onClose = vi.fn();
+      const { rerender } = await generateOne({ onClose, leaveSignal: 0 });
+      rerender(<BannerAiGenerator initialDescription={GOOD} onClose={onClose} leaveSignal={1} onAccept={vi.fn()} />);
+      expect(await screen.findByTestId('banner-leave-confirm')).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('avisa al contenedor de que hay una imagen sin usar', async () => {
+      const onDirtyChange = vi.fn();
+      await generateOne({ onDirtyChange });
+      expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    });
+
+    it('al salir y volver a abrir (desmontar y montar) la imagen sigue ahí, y la segunda sigue siendo gratis', async () => {
+      const first = await generateOne();
+      first.unmount();
+      expect(loadPendingBanner()?.images).toHaveLength(1);
+
+      genMock.mockResolvedValueOnce({ ...OK, imageBase64: 'REVG', attemptsLeft: 0, attemptToken: 'tok2' });
+      render(<BannerAiGenerator initialOpen onAccept={vi.fn()} />);
+      expect(screen.getByRole('button', { name: 'Usar esta imagen' })).toBeInTheDocument();
+      expect((screen.getByLabelText('¿Qué produces y dónde?') as HTMLTextAreaElement).value).toBe(GOOD);
+      await userEvent.click(screen.getByRole('button', { name: /Probar otra/ }));
+      await waitFor(() => expect(genMock).toHaveBeenLastCalledWith(GOOD, 'tok'));
+    });
+
+    it('al usar la imagen se borra lo pendiente y ya no avisa', async () => {
+      await generateOne();
+      await userEvent.click(screen.getByRole('button', { name: 'Usar esta imagen' }));
+      await waitFor(() => expect(loadPendingBanner()).toBeNull());
+    });
+
+    it('si guardar falla, enseña el motivo y la imagen sigue disponible para reintentar sin pagar otra vez', async () => {
+      const onAccept = vi.fn().mockRejectedValueOnce(new Error('Error al subir el archivo (500)'));
+      await generateOne({ onAccept });
+      await userEvent.click(screen.getByRole('button', { name: 'Usar esta imagen' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Error al subir el archivo (500)');
+      expect(alert).toHaveTextContent('no se te cobrará otra vez');
+      expect(loadPendingBanner()).not.toBeNull();
+      onAccept.mockResolvedValueOnce(undefined);
+      await userEvent.click(screen.getByRole('button', { name: 'Usar esta imagen' }));
+      await waitFor(() => expect(onAccept).toHaveBeenCalledTimes(2));
+      expect(genMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('con una imagen sin usar, recargar la página pide confirmación al navegador', async () => {
+      const add = vi.spyOn(window, 'addEventListener');
+      await generateOne();
+      expect(add.mock.calls.some(([type]) => type === 'beforeunload')).toBe(true);
+      add.mockRestore();
+    });
   });
 });
