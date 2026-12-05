@@ -56,9 +56,6 @@ export default function ProfilePage() {
   const businessName = business?.fiscal?.businessName || business?.story?.businessName || '';
   const logoUrl = business?.visual?.logoUrl && /^https?:\/\//i.test(business.visual.logoUrl) ? business.visual.logoUrl : undefined;
 
-  const bannerUrl =
-    business?.visual?.bannerUrl && /^https?:\/\//i.test(business.visual.bannerUrl) ? business.visual.bannerUrl : null;
-
   if (isLoading || isReadinessLoading) return <PageLoader message="Cargando perfil..." />;
 
   // "Información personal" edita nombre/apellidos y teléfono del usuario
@@ -117,7 +114,6 @@ export default function ProfilePage() {
         businessName={businessName}
         tagline={business?.story?.tagline}
         logoUrl={logoUrl}
-        bannerUrl={bannerUrl}
         completion={completion}
         pendingItems={pendingItems}
       />
