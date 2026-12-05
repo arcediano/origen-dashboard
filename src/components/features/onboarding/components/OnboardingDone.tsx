@@ -23,20 +23,6 @@ export function foodRegistryItem(verification: SellerVerificationView | null | u
   };
 }
 
-/** Registro sanitario: es obligatorio para vender y el productor no lo rellena en el onboarding, así que se pide aquí de forma explícita. */
-export function foodRegistryItem(verification: SellerVerificationView | null | undefined): ChecklistItem | null {
-  const status = verification?.foodRegistry.status;
-  if (status !== 'NOT_PROVIDED' && status !== 'REJECTED') return null;
-  return {
-    code: 'FOOD_REGISTRY_MISSING',
-    text: status === 'REJECTED'
-      ? 'Tu registro sanitario no se pudo validar: corrígelo y vuelve a enviarlo (obligatorio para vender)'
-      : 'Indica tu registro sanitario alimentario (obligatorio para vender)',
-    href: '/dashboard/profile/verification#food-registry',
-    cta: 'Indicar registro sanitario',
-  };
-}
-
 interface OnboardingDoneProps {
   /** `undefined` = cargando; `null` = no disponible. */
   readiness: ProducerReadinessReport | null | undefined;
