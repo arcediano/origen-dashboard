@@ -652,7 +652,11 @@ export default function BusinessInfoPage() {
     setForm((prev) => ({ ...prev, ...changes }));
     setInitialForm((prev) => ({ ...prev, ...changes }));
     setBannerIssue(null);
-    setSaveSuccess('Perfil guardado: tu foto de cabecera y tus textos ya están publicados.');
+    setSaveSuccess(
+      Object.keys(fields).length > 0
+        ? 'Perfil guardado: tu foto de cabecera y tus textos ya están publicados.'
+        : 'Cabecera guardada: ya está publicada en tu tienda.',
+    );
   };
 
   const handleCancel = () => {

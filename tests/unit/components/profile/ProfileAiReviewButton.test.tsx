@@ -37,14 +37,23 @@ describe('ProfileAiReviewButton', () => {
     expect(screen.getByRole('button', { name: 'Crear perfil con IA' })).not.toBeDisabled();
   });
 
-  it('banner: sin contenido explica los 3 pasos y ofrece crear el perfil; con contenido ofrece mejorar y crear uno nuevo', () => {
+  it('banner: separa las acciones en tarjetas; sin contenido explica los pasos y desactiva mejorar; con contenido ofrece mejorar y crear', () => {
     const { rerender } = render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} />);
     expect(screen.getByTestId('profile-ai-draft-steps')).toHaveTextContent('Sube una foto horizontal');
     expect(screen.getByRole('button', { name: 'Crear mi perfil con IA' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mejorar con IA' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Crear cabecera con IA' })).not.toBeDisabled();
     rerender(<ProfileAiReviewButton variant="banner" fields={{ tagline: 'Queso de Cantabria' }} onApply={vi.fn()} onSavePackage={vi.fn()} />);
     expect(screen.queryByTestId('profile-ai-draft-steps')).toBeNull();
     expect(screen.getByRole('button', { name: 'Mejorar con IA' })).not.toBeDisabled();
     expect(screen.getByTestId('profile-ai-draft-secondary')).toBeInTheDocument();
+  });
+
+  it('banner: «Crear cabecera con IA» abre el generador de cabecera en un diálogo', async () => {
+    render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Crear cabecera con IA' }));
+    const dialog = await screen.findByTestId('profile-ai-header-dialog');
+    expect(within(dialog).getByTestId('banner-ai-generator')).toBeInTheDocument();
   });
 
   describe('crear el perfil con el asistente (paquete foto + textos)', () => {

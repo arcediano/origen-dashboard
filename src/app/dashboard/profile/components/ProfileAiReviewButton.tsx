@@ -40,6 +40,7 @@ import {
 } from '@arcediano/ux-library';
 import { AiAssistError, getAiAssistQuota, refineProfileText, reviewProfile } from '@/lib/api/ai-assist';
 import { ProfileBuyerPreview } from './ProfileBuyerPreview';
+import { BannerAiGenerator } from './BannerAiGenerator';
 import { PACKAGE_COST, ProfilePackageWizard, type ProfilePackageToSave } from './ProfilePackageWizard';
 import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/components/ai-onboarding/AiProgressSteps';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
@@ -95,6 +96,7 @@ export function ProfileAiReviewButton({
 }: ProfileAiReviewButtonProps) {
   const [step, setStep] = useState<Step>('idle');
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [headerOpen, setHeaderOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<ProfileReviewSuggestion[]>([]);
   const [photoSuggestions, setPhotoSuggestions] = useState<ProfilePhotoSuggestion[]>([]);
   const [decided, setDecided] = useState<Record<string, 'accepted' | 'discarded'>>({});
@@ -270,120 +272,120 @@ export function ProfileAiReviewButton({
       <section
         data-testid="profile-ai-review-banner"
         aria-labelledby="profile-ai-review-banner-title"
-        className="relative overflow-hidden rounded-[28px] border border-origen-pradera/30 bg-surface-alt p-4 shadow-sm sm:p-6"
+        className="rounded-[28px] border border-origen-pradera/30 bg-surface-alt p-4 shadow-sm sm:p-6"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-origen-pradera/10 blur-2xl"
-        />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-origen-pradera/15">
-              <Sparkles className="h-6 w-6 text-hoja-tinta" aria-hidden="true" />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-origen-pradera/15">
+              <Sparkles className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <Badge variant="leaf" size="xs">
-                Asistente de IA
-              </Badge>
-              <h2
-                id="profile-ai-review-banner-title"
-                className="mt-1.5 text-lg font-semibold text-origen-bosque sm:text-xl"
-              >
-                {canReview ? 'Mejora tu perfil con el asistente' : 'Crea tu perfil con el asistente'}
+              <h2 id="profile-ai-review-banner-title" className="text-lg font-semibold text-origen-bosque sm:text-xl">
+                Asistente de IA para tu perfil
               </h2>
-              <p className="mt-1 text-sm text-text-subtle">
-                Un perfil cuidado transmite confianza y ayuda a que más clientes compren tus productos.{' '}
-                {canReview
-                  ? 'El asistente mejora lo que ya tienes escrito y la luz de tus fotos, o crea un perfil nuevo desde cero. Tú decides qué aceptar.'
-                  : 'Respondes a unas preguntas, subes una foto horizontal y el asistente te propone la foto de cabecera y los textos, todo en un solo paquete.'}
-              </p>
+              <p className="text-sm text-text-subtle">Elige qué quieres que haga. Tú decides qué aceptar y nada se publica sin tu confirmación.</p>
             </div>
           </div>
+          <p className="shrink-0 text-sm text-text-subtle sm:text-right" data-testid="profile-ai-review-banner-credits">
+            {remaining !== null ? (
+              <>
+                Te {remaining === 1 ? 'queda' : 'quedan'}{' '}
+                <strong className="text-origen-bosque">{creditsLabel(remaining)}</strong>
+              </>
+            ) : null}
+          </p>
+        </div>
 
-          <div className="flex shrink-0 flex-col items-stretch gap-2 lg:items-end">
+        <div className="mt-5 grid gap-3 lg:grid-cols-3">
+          <article className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-origen-bosque">
+                <Sparkles className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
+                Crear el perfil completo
+              </h3>
+              <Badge variant="leaf" size="xs">{creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)}</Badge>
+            </div>
+            <p className="text-sm text-text-subtle">Foto de cabecera, eslogan, historia y producción a partir de lo que tú cuentas.</p>
+            {!canReview && (
+              <ol className="space-y-1.5 text-sm text-text-subtle" data-testid="profile-ai-draft-steps">
+                <li>1 · Cuéntale tu negocio.</li>
+                <li>2 · Sube una foto horizontal (obligatoria; si no lo es, la ajusta él).</li>
+                <li>3 · Revisa y guarda, sin pulsar «Editar».</li>
+              </ol>
+            )}
             <Button
               type="button"
               variant="primary"
-              size="lg"
+              className="mt-auto"
               disabled={disabled}
               leftIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
-              onClick={() => (canReview ? void handleOpen() : handleCreate())}
-              data-testid={canReview ? 'profile-ai-review-primary' : 'profile-ai-create-primary'}
+              onClick={handleCreate}
+              data-testid={canReview ? 'profile-ai-draft-secondary' : 'profile-ai-create-primary'}
             >
-              {canReview ? 'Mejorar con IA' : 'Crear mi perfil con IA'}
+              Crear mi perfil con IA
             </Button>
-            {canReview && (
-              <Button
-                type="button"
-                variant="ghost"
-                className={TINTED_BUTTON}
-                disabled={disabled}
-                onClick={handleCreate}
-                data-testid="profile-ai-draft-secondary"
-              >
-                Crear un perfil nuevo (foto + textos)
-              </Button>
-            )}
-            <p className="text-sm text-text-subtle lg:text-right" data-testid="profile-ai-review-banner-credits">
-              {remaining !== null ? (
-                <>
-                  Te {remaining === 1 ? 'queda' : 'quedan'}{' '}
-                  <strong className="text-origen-bosque">{creditsLabel(remaining)}</strong> ·{' '}
-                </>
-              ) : null}
-              Crear o revisar tu perfil: {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)}
+          </article>
+
+          <article className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-origen-bosque">
+                <FileText className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
+                Mejorar lo que ya tienes
+              </h3>
+              <Badge variant="leaf" size="xs">{creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)}</Badge>
+            </div>
+            <p className="text-sm text-text-subtle">
+              Pule la redacción de tus textos y la luz de hasta 3 fotos de tus galerías, sin cambiar su significado.
             </p>
-          </div>
+            <p className="text-sm font-medium text-origen-bosque">
+              {canReview
+                ? `${textCount} ${textCount === 1 ? 'texto' : 'textos'} · ${photos.length} ${photos.length === 1 ? 'foto' : 'fotos'} listos para revisar`
+                : 'Escribe algún texto o sube fotos a tus galerías para poder mejorarlos.'}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              className={cn(TINTED_BUTTON, 'mt-auto')}
+              disabled={disabled || !canReview}
+              leftIcon={<ImageIcon className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => void handleOpen()}
+              data-testid="profile-ai-review-primary"
+            >
+              Mejorar con IA
+            </Button>
+          </article>
+
+          <article className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-origen-bosque">
+                <ImageIcon className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
+                Generar solo la cabecera
+              </h3>
+              <Badge variant="leaf" size="xs">{creditsLabel(AI_CREDIT_COST.PHOTO)}</Badge>
+            </div>
+            <p className="text-sm text-text-subtle">
+              Una foto panorámica creada con IA a partir de lo que haces. Se marca como «creada con IA» y no lleva texto ni logos.
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              className={cn(TINTED_BUTTON, 'mt-auto')}
+              disabled={disabled}
+              leftIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => setHeaderOpen(true)}
+              data-testid="profile-ai-header-open"
+            >
+              Crear cabecera con IA
+            </Button>
+          </article>
         </div>
 
-        {canReview ? (
-        <ul className="relative mt-5 grid gap-3 sm:grid-cols-3">
-            <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
-              <FileText className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-              <span className="text-sm text-text-subtle">
-                <strong className="block text-base font-semibold text-origen-bosque">Textos más claros</strong>
-                Pule la redacción de tu eslogan, historia, filosofía y bienestar animal sin cambiar su
-                significado.
-                {textCount > 0 && <span className="mt-1 block font-medium text-origen-bosque">{textCount} {textCount === 1 ? 'texto' : 'textos'} listos para revisar</span>}
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
-              <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-              <span className="text-sm text-text-subtle">
-                <strong className="block text-base font-semibold text-origen-bosque">Fotos con mejor calidad</strong>
-                Mejora la luz y la nitidez de hasta 3 fotos de tus galerías (equipo, entorno y proceso).
-                {photos.length > 0 ? (
-                  <span className="mt-1 block font-medium text-origen-bosque">{photos.length} {photos.length === 1 ? 'foto' : 'fotos'} listas para revisar</span>
-                ) : (
-                  <span className="mt-1 block">Sube fotos a tus galerías para poder mejorarlas.</span>
-                )}
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-              <span className="text-sm text-text-subtle">
-                <strong className="block text-base font-semibold text-origen-bosque">Tú tienes el control</strong>
-                Nunca inventa datos ni crea fotos nuevas. Aceptas o descartas cada sugerencia y solo se
-                guarda al pulsar Guardar.
-              </span>
-            </li>
-          </ul>
-        ) : (
-          <ol className="relative mt-5 grid gap-3 sm:grid-cols-3" data-testid="profile-ai-draft-steps">
-            {[
-              ['1 · Cuéntale tu negocio', 'Responde a unas preguntas. Con una o dos respuestas basta.'],
-              ['2 · Sube una foto horizontal', 'Es obligatoria: así se ve en tu perfil y en la publicidad. Si no es horizontal, la ajusta él.'],
-              ['3 · Revisa y guarda', 'Editas lo que quieras y se guarda al momento, sin pulsar «Editar».'],
-            ].map(([title, text]) => (
-              <li key={title} className="rounded-2xl border border-border-subtle bg-surface p-3">
-                <strong className="block text-base font-semibold text-origen-bosque">{title}</strong>
-                <span className="text-sm text-text-subtle">{text}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-        <p className="relative mt-3 text-xs text-text-subtle">
-          Solo se gastan los créditos si el asistente te entrega algo.
+        <p className="mt-4 flex items-start gap-2 text-xs text-text-subtle">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+          <span>
+            ¿Prefieres hacerlo tú? Usa «Editar información del negocio» más abajo. La IA nunca inventa datos y solo se
+            gastan créditos si te entrega algo.
+          </span>
         </p>
       </section>
     ) : (
@@ -405,6 +407,25 @@ export function ProfileAiReviewButton({
       {trigger}
 
       <ProfilePackageWizard open={wizardOpen} onOpenChange={setWizardOpen} onSave={onSavePackage} />
+
+      <Dialog open={headerOpen} onOpenChange={setHeaderOpen}>
+        <DialogContent className="sm:max-w-2xl" data-testid="profile-ai-header-dialog">
+          <DialogHeader>
+            <DialogTitle>Crear la cabecera con IA</DialogTitle>
+            <DialogDescription>Se guarda como cabecera de tu tienda solo cuando la aceptas.</DialogDescription>
+          </DialogHeader>
+          <div className="px-6 pb-6">
+            {headerOpen && (
+              <BannerAiGenerator
+                initialOpen
+                businessName={businessName}
+                onClose={() => setHeaderOpen(false)}
+                onAccept={(file) => onSavePackage({ fields: {}, banner: file })}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={open} onOpenChange={(next) => !next && close()}>
         <DialogContent className={step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>

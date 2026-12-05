@@ -15,7 +15,12 @@ interface Props {
   initialDescription?: string;
   businessName?: string;
   disabled?: boolean;
-  onAccept: (file: File, size: { width: number; height: number }) => void;
+  /** Abre ya el panel (p. ej. dentro de un diálogo) en vez de mostrar el botón. */
+  initialOpen?: boolean;
+  /** Se llama al cerrar el panel o tras usar la imagen. */
+  onClose?: () => void;
+  /** Usa la imagen aceptada. Si lanza, se muestra el error y se puede reintentar sin generar (ni pagar) otra vez. */
+  onAccept: (file: File, size: { width: number; height: number }) => void | Promise<void>;
 }
 
 type Generated = { dataUrl: string; width: number; height: number; token: string; attemptsLeft: number };
@@ -26,8 +31,8 @@ const COST = AI_CREDIT_COST.PHOTO;
  * Alternativa cuando la foto no sirve o no hay: se crea una cabecera con IA a partir de lo que el productor cuenta.
  * Deja claro el coste y cuándo se cobra, enseña la imagen real (marcada como creada con IA) y solo se usa si la acepta.
  */
-export function BannerAiGenerator({ initialDescription = '', businessName, disabled, onAccept }: Props) {
-  const [open, setOpen] = useState(false);
+export function BannerAiGenerator({ initialDescription = '', businessName, disabled, initialOpen = false, onClose, onAccept }: Props) {
+  const [open, setOpen] = useState(initialOpen);
   const [description, setDescription] = useState(initialDescription);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,10 +70,19 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
 
   async function accept() {
     if (!result) return;
-    const blob = await (await fetch(result.dataUrl)).blob();
-    onAccept(new File([blob], 'cabecera-ia.jpg', { type: 'image/jpeg' }), { width: result.width, height: result.height });
-    setResult(null);
-    setOpen(false);
+    setError(null);
+    setLoading(true);
+    try {
+      const blob = await (await fetch(result.dataUrl)).blob();
+      await onAccept(new File([blob], 'cabecera-ia.jpg', { type: 'image/jpeg' }), { width: result.width, height: result.height });
+      setResult(null);
+      setOpen(false);
+      onClose?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido guardar la cabecera. Inténtalo de nuevo: no se te cobrará otra vez.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (!open) {
@@ -95,7 +109,7 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
             cuando recibes la imagen. Puedes generar una segunda opción sin coste extra.
           </p>
         </div>
-        <button type="button" aria-label="Cerrar" onClick={() => setOpen(false)} className="rounded-full p-2 text-text-subtle hover:bg-surface-alt">
+        <button type="button" aria-label="Cerrar" onClick={() => { setOpen(false); onClose?.(); }} className="rounded-full p-2 text-text-subtle hover:bg-surface-alt">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
