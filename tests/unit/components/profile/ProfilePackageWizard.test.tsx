@@ -117,6 +117,8 @@ describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + tex
     expect(await screen.findByText('Tu perfil está listo para revisar')).toBeInTheDocument();
     expect(screen.getByText('Ajustada por el asistente')).toBeInTheDocument();
     expect(screen.getByAltText('Tu foto de cabecera')).toBeInTheDocument();
+    expect(screen.getByTestId('review-summary')).toHaveTextContent('la foto de cabecera y 2 textos');
+    expect(screen.getByTestId('review-tagline-preview')).toHaveTextContent('Miel de mi pueblo');
 
     // editar un texto y quitar el otro
     const tagline = screen.getByLabelText('Eslogan', { selector: 'textarea' });

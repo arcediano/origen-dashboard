@@ -44,6 +44,7 @@ import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboardi
 import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/components/ai-onboarding/AiProgressSteps';
 import { BannerPhotoField } from './BannerPhotoField';
 import { BannerAiGenerator } from './BannerAiGenerator';
+import { BannerHeroPreview } from './BannerHeroPreview';
 
 export const PACKAGE_COST = AI_CREDIT_COST.PROFILE_REVIEW;
 
@@ -104,6 +105,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const [bannerAdjusted, setBannerAdjusted] = useState(false);
   const [bannerLoaded, setBannerLoaded] = useState(false);
+  const [bannerSize, setBannerSize] = useState<{ width: number; height: number } | null>(null);
   const [refining, setRefining] = useState<ProfileReviewFieldKey | null>(null);
   const stage = useStageProgress(LOADING_STAGES.length, 6000, step === 'loading');
 
@@ -118,6 +120,9 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
   const photoReady = !!photo && !!verdict && verdict.kind !== 'error';
   const canSubmit = hasText && photoReady;
   const remaining = quota ? Math.max(0, quota.total - quota.used) : null;
+  const includedCount = drafts.filter((d) => d.include && d.text.trim()).length;
+  const previewTagline = drafts.find((d) => d.field === 'tagline' && d.include)?.text.trim() ?? '';
+  const bannerFromAi = bannerAdjusted && !!photo && photo.name === 'cabecera-ia.jpg';
 
   // Al abrir: créditos disponibles (y si el asistente está activo).
   useEffect(() => {
@@ -144,6 +149,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
     setBannerPreview(null);
     setBannerAdjusted(false);
     setBannerLoaded(false);
+    setBannerSize(null);
     setRefining(null);
   }
 
@@ -198,6 +204,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
       setBannerPreview(dataUrl);
       setBannerAdjusted(result.banner.adjusted);
       setBannerLoaded(false);
+      setBannerSize(null);
       setDrafts(result.suggestions.map((s) => ({ field: s.field, text: s.suggested, reason: s.reason, include: true })));
       setStep('review');
       getAiAssistQuota().then(setQuota).catch(() => undefined);
@@ -399,23 +406,35 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                     Foto de cabecera
                     {bannerAdjusted && <Badge variant="neutral" size="xs">Ajustada por el asistente</Badge>}
                   </h3>
-                  <div className="relative aspect-[3/1] w-full overflow-hidden rounded-xl border border-border-subtle bg-surface">
+                  <div className="relative">
                     {!bannerLoaded && (
-                      <div className="absolute inset-0 flex items-center justify-center" role="status">
+                      <div className="flex h-24 items-center justify-center rounded-xl border border-border-subtle bg-surface" role="status">
                         <Loader2 className="h-6 w-6 animate-spin text-hoja-tinta" aria-hidden="true" />
                         <span className="sr-only">Cargando la foto…</span>
                       </div>
                     )}
                     {bannerPreview && (
+                      // La imagen solo mide el archivo real; la vista previa fiel la dibuja BannerHeroPreview.
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={bannerPreview}
                         alt="Tu foto de cabecera"
-                        onLoad={() => setBannerLoaded(true)}
-                        className={`h-full w-full object-cover transition-opacity ${bannerLoaded ? 'opacity-100' : 'opacity-0'}`}
+                        className="hidden"
+                        onLoad={(e) => {
+                          setBannerSize({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight });
+                          setBannerLoaded(true);
+                        }}
                       />
                     )}
+                    {bannerLoaded && bannerPreview && bannerSize && (
+                      <BannerHeroPreview src={bannerPreview} width={bannerSize.width} height={bannerSize.height} aiGenerated={bannerFromAi} />
+                    )}
                   </div>
+                  {previewTagline && (
+                    <p className="text-center text-sm font-medium text-origen-bosque" data-testid="review-tagline-preview">
+                      «{previewTagline}»
+                    </p>
+                  )}
                 </section>
 
                 {drafts.map((d) => (
@@ -462,6 +481,11 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                     )}
                   </section>
                 ))}
+
+                <p className="text-sm text-text-subtle" data-testid="review-summary">
+                  Se guardará: {includedCount === 0 ? 'solo la foto de cabecera' : `la foto de cabecera y ${includedCount} ${includedCount === 1 ? 'texto' : 'textos'}`}.
+                  Nada se publica hasta que pulses «Guardar mi perfil».
+                </p>
 
                 {error && (
                   <Alert variant="error">
