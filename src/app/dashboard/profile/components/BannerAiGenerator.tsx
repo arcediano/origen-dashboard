@@ -1,0 +1,153 @@
+'use client';
+
+import { useState } from 'react';
+import { Check, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
+import { Alert, AlertDescription, Button, Label, Textarea } from '@arcediano/ux-library';
+import { AiAssistError, generateProfileBanner } from '@/lib/api/ai-assist';
+import { checkProfileInput } from '@/lib/ai-assist/profile-input-check';
+import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { cn } from '@/lib/utils';
+import { BannerHeroPreview } from './BannerHeroPreview';
+
+interface Props {
+  /** Descripción inicial (lo que el productor ya ha contado en el asistente). */
+  initialDescription?: string;
+  businessName?: string;
+  disabled?: boolean;
+  onAccept: (file: File, size: { width: number; height: number }) => void;
+}
+
+type Generated = { dataUrl: string; width: number; height: number; token: string; attemptsLeft: number };
+
+const COST = AI_CREDIT_COST.PHOTO;
+
+/**
+ * Alternativa cuando la foto no sirve o no hay: se crea una cabecera con IA a partir de lo que el productor cuenta.
+ * Deja claro el coste y cuándo se cobra, enseña la imagen real (marcada como creada con IA) y solo se usa si la acepta.
+ */
+export function BannerAiGenerator({ initialDescription = '', businessName, disabled, onAccept }: Props) {
+  const [open, setOpen] = useState(false);
+  const [description, setDescription] = useState(initialDescription);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [question, setQuestion] = useState<string | null>(null);
+  const [result, setResult] = useState<Generated | null>(null);
+
+  async function generate() {
+    setError(null);
+    setQuestion(null);
+    const check = checkProfileInput([description]);
+    if (!check.ok) {
+      setError(check.message);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await generateProfileBanner(description, result?.token);
+      if (res.status === 'NEEDS_INFO') {
+        setQuestion(res.question);
+        return;
+      }
+      setResult({
+        dataUrl: `data:${res.mediaType};base64,${res.imageBase64}`,
+        width: res.width,
+        height: res.height,
+        token: res.attemptToken,
+        attemptsLeft: res.attemptsLeft,
+      });
+    } catch (e) {
+      setError(e instanceof AiAssistError ? e.message : 'No hemos podido crear la imagen. No se ha gastado ningún crédito.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function accept() {
+    if (!result) return;
+    const blob = await (await fetch(result.dataUrl)).blob();
+    onAccept(new File([blob], 'cabecera-ia.jpg', { type: 'image/jpeg' }), { width: result.width, height: result.height });
+    setResult(null);
+    setOpen(false);
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+        className={cn(TINTED_BUTTON, 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60 sm:w-auto')}
+      >
+        <Sparkles className="h-4 w-4" aria-hidden="true" />
+        ¿No tienes una foto adecuada? Crear una con IA
+      </button>
+    );
+  }
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-4" data-testid="banner-ai-generator">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-origen-bosque">Crear la cabecera con IA</p>
+          <p className="text-sm text-text-subtle">
+            Cuéntanos a qué te dedicas y la IA creará una foto panorámica adaptada a tu tienda. Cuesta {creditsLabel(COST)} y se descuenta solo
+            cuando recibes la imagen. Puedes generar una segunda opción sin coste extra.
+          </p>
+        </div>
+        <button type="button" aria-label="Cerrar" onClick={() => setOpen(false)} className="rounded-full p-2 text-text-subtle hover:bg-surface-alt">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="banner-ai-description">¿Qué produces y dónde?</Label>
+        <Textarea
+          id="banner-ai-description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          maxLength={1500}
+          placeholder="Somos una pequeña explotación familiar dedicada a la producción de huevos camperos en la Sierra Norte de Madrid."
+          className="resize-y bg-white text-base"
+        />
+        <p className="text-xs text-text-subtle">La imagen no incluirá texto, logotipos ni certificaciones, y se marcará como creada con IA.</p>
+      </div>
+
+      {question && (
+        <Alert variant="warning">
+          <AlertDescription>
+            Para crear una buena imagen necesitamos un dato más: <strong>{question}</strong> Añádelo a la descripción. No se ha gastado ningún crédito.
+          </AlertDescription>
+        </Alert>
+      )}
+      {error && (
+        <Alert variant="error">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {result && (
+        <div className="space-y-2">
+          <BannerHeroPreview src={result.dataUrl} width={result.width} height={result.height} businessName={businessName} aiGenerated />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" variant="primary" onClick={() => void accept()} disabled={loading} leftIcon={<Check className="h-4 w-4" aria-hidden="true" />}>
+              Usar esta imagen
+            </Button>
+            {result.attemptsLeft > 0 && (
+              <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={() => void generate()} disabled={loading} leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}>
+                Probar otra (sin coste extra)
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!result && (
+        <Button type="button" variant="primary" onClick={() => void generate()} disabled={loading || description.trim().length < 10} leftIcon={loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}>
+          {loading ? 'Creando la imagen…' : `Crear imagen (${creditsLabel(COST)})`}
+        </Button>
+      )}
+    </div>
+  );
+}

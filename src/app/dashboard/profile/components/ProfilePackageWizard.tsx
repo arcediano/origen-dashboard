@@ -43,6 +43,7 @@ import { VoiceInputButton, appendDictation } from '@/components/shared/VoiceInpu
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/components/ai-onboarding/AiProgressSteps';
 import { BannerPhotoField } from './BannerPhotoField';
+import { BannerAiGenerator } from './BannerAiGenerator';
 
 export const PACKAGE_COST = AI_CREDIT_COST.PROFILE_REVIEW;
 
@@ -287,6 +288,14 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                     onChange={(f, v) => {
                       setPhoto(f);
                       setVerdict(v);
+                    }}
+                  />
+                  <BannerAiGenerator
+                    key={photo?.name ?? 'sin-foto'}
+                    initialDescription={filledAnswers.whatYouDo ?? ''}
+                    onAccept={(file, size) => {
+                      setPhoto(file);
+                      setVerdict({ kind: 'ok', ...size });
                     }}
                   />
                 </section>
