@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@arcediano/ux-library';
 import { AiAssistError, adaptPhotoWithAi, getAiAssistQuota } from '@/lib/api/ai-assist';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
+import { BannerAiGenerator } from './BannerAiGenerator';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/components/ai-onboarding/AiProgressSteps';
 
@@ -19,6 +20,9 @@ interface Props {
   onDismiss: () => void;
   /** false cuando adaptarla quedaría mal: no se ofrece gastar crédito. */
   canAdapt?: boolean;
+  /** Lo que el productor ya ha contado de su negocio: precarga la descripción de la cabecera creada con IA. */
+  businessDescription?: string;
+  businessName?: string;
 }
 
 const STAGES = ['Preparando tu foto', 'Dejándola panorámica (3:1)'];
@@ -27,11 +31,12 @@ const STAGES = ['Preparando tu foto', 'Dejándola panorámica (3:1)'];
  * Error de la imagen de cabecera + ayuda del asistente: la cabecera tiene que ser panorámica; si la foto no lo es, el
  * asistente la deja en formato (sin deformarla) por 1 crédito, que solo se cobra si se entrega.
  */
-export function BannerFormatAssist({ file, message, onAdapted, onDismiss, canAdapt = true }: Props) {
+export function BannerFormatAssist({ file, message, onAdapted, onDismiss, canAdapt = true, businessDescription, businessName }: Props) {
   const [quota, setQuota] = useState<AiAssistQuota | null>(null);
   const [adapting, setAdapting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showCredits, setShowCredits] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const stage = useStageProgress(STAGES.length, 6000, adapting);
 
   const refreshQuota = useCallback(() => {
@@ -97,9 +102,28 @@ export function BannerFormatAssist({ file, message, onAdapted, onDismiss, canAda
           ) : (
             <p className="mt-2 text-sm text-text-subtle">No se ha gastado ningún crédito.</p>
           )}
+          {!canAdapt && !adapting && !generating && (
+            <button
+              type="button"
+              onClick={() => setGenerating(true)}
+              className="mt-3 inline-flex min-h-11 items-center gap-2 text-left text-sm font-semibold text-hoja-tinta underline underline-offset-2 hover:text-origen-bosque"
+            >
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
+              ¿No tienes otra foto? Crea una con IA · {creditsLabel(AI_CREDIT_COST.PHOTO)}
+            </button>
+          )}
           {error && <p role="alert" className="mt-2 text-sm font-medium text-feedback-danger-text">{error}</p>}
         </AlertDescription>
       </Alert>
+      {!canAdapt && generating && (
+        <BannerAiGenerator
+          initialOpen
+          initialDescription={businessDescription}
+          businessName={businessName}
+          onClose={() => setGenerating(false)}
+          onAccept={(generated) => onAdapted(generated)}
+        />
+      )}
       <AddCreditsModal
         open={showCredits}
         onOpenChange={setShowCredits}
