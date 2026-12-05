@@ -51,6 +51,10 @@ const MAX_ANSWER = 1500;
 const MAX_NOTES = 4000;
 /** Preguntas que se enseñan de entrada; el resto, plegadas. «Con una o dos respuestas basta». */
 const PRIMARY_QUESTIONS = 2;
+const ANSWER_EXAMPLES = [
+  '«Somos una explotación familiar de huevos camperos en la Sierra Norte de Madrid; las gallinas salen al campo cada día.»',
+  '«Elaboro queso de cabra artesano en Asturias con leche de mi propio rebaño, curado al menos 60 días.»',
+];
 const LOADING_STAGES = [
   'Leyendo lo que nos has contado',
   'Preparando tu foto de cabecera',
@@ -87,6 +91,7 @@ async function dataUrlToFile(dataUrl: string, filename: string): Promise<File> {
 
 export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
   const [step, setStep] = useState<Step>('form');
+  const [part, setPart] = useState<1 | 2>(1);
   const [answers, setAnswers] = useState<ProfileDraftAnswers>({});
   const [notes, setNotes] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
@@ -128,6 +133,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
 
   function reset() {
     setStep('form');
+    setPart(1);
     setAnswers({});
     setNotes('');
     setPhoto(null);
@@ -147,11 +153,23 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
     if (!next) reset();
   }
 
+  // Se comprueba el texto antes de pasar a la foto: si falta información o no es válido se explica aquí, sin coste.
+  function goToPhoto() {
+    const inputCheck = checkProfileInput([...Object.values(filledAnswers), notes]);
+    if (!inputCheck.ok) {
+      setError(inputCheck.message);
+      return;
+    }
+    setError(null);
+    setPart(2);
+  }
+
   async function submit() {
     if (!canSubmit || !photo) return;
     setError(null);
     const inputCheck = checkProfileInput([...Object.values(filledAnswers), notes]);
     if (!inputCheck.ok) {
+      setPart(1);
       setError(inputCheck.message);
       return;
     }
@@ -242,13 +260,28 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
               </DialogHeader>
 
               <div className="space-y-6 px-6 pb-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle" aria-live="polite">
+                  Paso {part} de 2
+                </p>
+
+                {part === 1 && (
                 <section className="space-y-4" aria-labelledby="pkg-step-1">
                   <h3 id="pkg-step-1" className="text-base font-semibold text-origen-bosque">
                     1 · Cuéntanos tu negocio
                   </h3>
                   <p className="text-sm text-text-subtle">
-                    Con tus palabras. <strong className="text-origen-bosque">Con una o dos respuestas basta</strong>.
+                    Cuéntanos qué produces, dónde trabajas y qué hace especial a tu negocio.{' '}
+                    <strong className="text-origen-bosque">Con una o dos respuestas basta</strong>.
                   </p>
+                  <div className="rounded-2xl bg-surface-alt p-4 text-sm text-text-subtle" data-testid="answer-examples">
+                    <p className="font-semibold text-origen-bosque">Ejemplos de cómo contarlo</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5">
+                      {ANSWER_EXAMPLES.map((ex) => (
+                        <li key={ex}>{ex}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-2">Cuanto más concreto seas, mejor texto te propondremos. No inventamos datos: solo usamos lo que escribas.</p>
+                  </div>
                   {questions.slice(0, PRIMARY_QUESTIONS).map((q) => (
                     <QuestionField key={q.key} q={q} value={answers[q.key] ?? ''} onChange={(v) => setAnswers((p) => ({ ...p, [q.key]: v }))} />
                   ))}
@@ -276,7 +309,9 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                     </div>
                   </details>
                 </section>
+                )}
 
+                {part === 2 && (
                 <section className="space-y-3" aria-labelledby="pkg-step-2">
                   <h3 id="pkg-step-2" className="flex flex-wrap items-center gap-2 text-base font-semibold text-origen-bosque">
                     2 · Tu foto de cabecera
@@ -299,6 +334,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                     }}
                   />
                 </section>
+                )}
 
                 {error && (
                   <Alert variant="error">
@@ -313,13 +349,22 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                   Paquete: {creditsLabel(PACKAGE_COST)}
                 </p>
                 <div className="flex gap-2">
-                  <Button type="button" variant="ghost" onClick={() => close(false)}>Cancelar</Button>
-                  <Button type="button" variant="primary" disabled={!canSubmit} onClick={() => void submit()} className="whitespace-nowrap">
-                    Crear mi perfil ({creditsLabel(PACKAGE_COST)})
-                  </Button>
+                  {part === 1 ? (
+                    <>
+                      <Button type="button" variant="ghost" onClick={() => close(false)}>Cancelar</Button>
+                      <Button type="button" variant="primary" disabled={!hasText} onClick={goToPhoto}>Siguiente</Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button type="button" variant="ghost" onClick={() => setPart(1)}>Atrás</Button>
+                      <Button type="button" variant="primary" disabled={!canSubmit} onClick={() => void submit()} className="whitespace-nowrap">
+                        Crear mi perfil ({creditsLabel(PACKAGE_COST)})
+                      </Button>
+                    </>
+                  )}
                 </div>
               </DialogFooter>
-              {!canSubmit && (
+              {part === 2 && !canSubmit && (
                 <p className="px-6 pb-4 text-xs text-text-subtle" role="status">
                   {!hasText ? 'Responde al menos a una pregunta. ' : ''}
                   {!photoReady ? 'Elige una foto de cabecera válida.' : ''}
