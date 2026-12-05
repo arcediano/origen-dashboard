@@ -11,6 +11,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { CheckCircle2, Loader2, Plus, Sparkles } from 'lucide-react';
 import {
   Alert,
@@ -102,6 +103,8 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
   const [bannerLoaded, setBannerLoaded] = useState(false);
   const [bannerSize, setBannerSize] = useState<{ width: number; height: number } | null>(null);
   const [refining, setRefining] = useState<ProfileReviewFieldKey | null>(null);
+  /** Pide confirmar antes de cerrar con el paquete ya creado (y pagado) sin guardar. */
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const stage = useStageProgress(LOADING_STAGES.length, 6000, step === 'loading');
 
   const filledAnswers = useMemo(
@@ -148,8 +151,32 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
     setRefining(null);
   }
 
+  // Con el perfil ya creado (y pagado) sin guardar, recargar o cerrar la pestaña pide confirmación del navegador.
+  const hasUnsavedPackage = step === 'review' || step === 'saving';
+  useEffect(() => {
+    if (!hasUnsavedPackage) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasUnsavedPackage]);
+
+  function discard() {
+    setConfirmDiscard(false);
+    onOpenChange(false);
+    reset();
+  }
+
   function close(next: boolean) {
     if (!next && (step === 'loading' || step === 'saving')) return; // no se cierra a mitad de un proceso
+    // Ya pagado y sin guardar: no se tira a la primera (clic fuera, Esc, «Descartar»…), se pide confirmación.
+    if (!next && step === 'review') {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
     onOpenChange(next);
     if (!next) reset();
   }
@@ -485,6 +512,19 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                 {error && (
                   <Alert variant="error">
                     <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+
+                {confirmDiscard && (
+                  <Alert variant="warning" data-testid="package-discard-confirm">
+                    <AlertDescription>
+                      <p className="font-semibold">Tu perfil con IA ya está creado y pagado ({creditsLabel(PACKAGE_COST)}), pero aún no lo has guardado.</p>
+                      <p className="mt-1">Si sales ahora se perderá la foto y los textos, y no se devuelven los créditos.</p>
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <Button type="button" variant="primary" onClick={() => setConfirmDiscard(false)}>Seguir revisando</Button>
+                        <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={discard}>Salir sin guardar</Button>
+                      </div>
+                    </AlertDescription>
                   </Alert>
                 )}
 
