@@ -115,7 +115,7 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
                     series={[METRICS[metric]]}
                     formatX={shortDay}
                     height={220}
-                    ariaLabel={`${metric === 'impressions' ? 'Impresiones' : 'Clics'} diarios de los últimos ${report?.days} días: ${formatCount(metric === 'impressions' ? t?.impressions ?? 0 : t?.clicks ?? 0)} en total`}
+                    ariaLabel={`${metric === 'impressions' ? 'Impresiones diarias' : 'Clics diarios'} de los últimos ${report?.days} días: ${formatCount(metric === 'impressions' ? t?.impressions ?? 0 : t?.clicks ?? 0)} en total`}
                   />
                   <div className="mt-3 inline-flex rounded-xl border border-border-subtle bg-surface-alt p-1" role="group" aria-label="Métrica de la gráfica">
                     {(['impressions', 'clicks'] as const).map((m) => (

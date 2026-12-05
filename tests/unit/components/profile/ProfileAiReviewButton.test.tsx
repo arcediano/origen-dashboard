@@ -62,7 +62,9 @@ describe('ProfileAiReviewButton', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Crear mi perfil con IA' }));
       const wizard = await screen.findByTestId('profile-package-wizard');
       expect(within(wizard).getByText('Crea tu perfil con el asistente')).toBeInTheDocument();
-      expect(within(wizard).getByRole('button', { name: 'Crear mi perfil (2 créditos)' })).toBeDisabled();
+      // Primer paso: sin texto no se puede avanzar; el coste del paquete ya está visible y no se pidieron créditos aún.
+      expect(within(wizard).getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+      expect(within(wizard).getByText(/Paquete: 2 créditos/)).toBeInTheDocument();
     });
 
     it('con perfil ya escrito ofrece mejorar y, aparte, crear un perfil nuevo', async () => {

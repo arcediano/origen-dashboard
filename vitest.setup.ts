@@ -44,7 +44,11 @@ vi.mock('@arcediano/ux-library', () => {
 	const CardDescription = passthrough('p');
 	const CardFooter = passthrough('div');
 	const Separator = passthrough('hr');
-	const Alert = passthrough('div');
+	// Igual que la librería real: la variante de error es role="alert" (asertiva) y el resto role="status".
+	const Alert = React.forwardRef<any, any>(({ children, variant, dismissible: _d, onDismiss: _o, trailing: _t, ...props }, ref) =>
+		React.createElement('div', { ref, role: variant === 'error' ? 'alert' : 'status', ...props }, children)
+	);
+	Alert.displayName = 'MockAlert';
 	const AlertTitle = passthrough('h4');
 	const AlertDescription = passthrough('p');
 	const Dialog = passthrough('div');
@@ -230,8 +234,52 @@ vi.mock('@arcediano/ux-library', () => {
 	const StatGrid = passthrough('div');
 	const StatHighlightCard = passthrough('div');
 	const SwipeableRow = passthrough('div');
-	const ToggleGroup = passthrough('div');
-	const ToggleGroupItem = passthrough('button');
+	// Mismo contrato que el real: un valor (type="single", pulsar el activo lo desmarca) o varios, con aria-pressed.
+	const ToggleGroupContext = React.createContext<{
+		type: string;
+		value: string[];
+		toggle: (v: string) => void;
+	} | null>(null);
+	const ToggleGroup = React.forwardRef<any, any>(
+		({ children, type = 'single', value, defaultValue, onValueChange, variant: _variant, size: _size, ...props }, ref) => {
+			const [inner, setInner] = React.useState<string | string[]>(defaultValue ?? (type === 'single' ? '' : []));
+			const current = value !== undefined ? value : inner;
+			const list = Array.isArray(current) ? current : [current].filter(Boolean);
+			const toggle = (v: string) => {
+				const next =
+					type === 'single' ? (list[0] === v ? '' : v) : list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+				if (value === undefined) setInner(next);
+				onValueChange?.(next);
+			};
+			return React.createElement(
+				ToggleGroupContext.Provider,
+				{ value: { type, value: list, toggle } },
+				React.createElement('div', { ref, role: 'group', ...props }, children)
+			);
+		}
+	);
+	ToggleGroup.displayName = 'MockToggleGroup';
+	const ToggleGroupItem = React.forwardRef<any, any>(
+		({ children, value, variant: _variant, size: _size, onClick, ...props }, ref) => {
+			const ctx = React.useContext(ToggleGroupContext);
+			const pressed = ctx ? ctx.value.includes(value) : false;
+			return React.createElement(
+				'button',
+				{
+					ref,
+					type: 'button',
+					'aria-pressed': pressed,
+					...props,
+					onClick: (event: any) => {
+						onClick?.(event);
+						if (!event?.defaultPrevented && !props.disabled) ctx?.toggle(value);
+					},
+				},
+				children
+			);
+		}
+	);
+	ToggleGroupItem.displayName = 'MockToggleGroupItem';
 
 	// Mismo patrón que Checkbox (arriba): no traduce onCheckedChange -> onChange,
 	// solo evita que el render explote.

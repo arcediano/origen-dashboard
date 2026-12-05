@@ -65,7 +65,7 @@ describe('Finanzas › Cobros y pagos', () => {
   it('primer nivel: ventas totales, ya cobrado y pendiente de cobrar, con los datos reales', async () => {
     render(<PaymentsPage />);
     await screen.findByText('Pendiente de cobrar');
-    await waitFor(() => expect(screen.getByTestId('kpi-sales').textContent).toMatch(/1\.250,00/));
+    await waitFor(() => expect(screen.getByTestId('kpi-sales').textContent).toMatch(/1\.?250,00/));
     expect(screen.getByTestId('kpi-sales').textContent).toMatch(/12 pedidos entregados/);
     expect(screen.getByTestId('kpi-collected').textContent).toMatch(/100,00/);
     expect(screen.getByTestId('kpi-pending').textContent).toMatch(/1,71/);

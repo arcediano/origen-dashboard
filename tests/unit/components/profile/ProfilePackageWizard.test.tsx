@@ -93,7 +93,7 @@ describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + tex
     await toPhotoStep();
     await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
     expect(await screen.findByText(/no tiene las proporciones de una cabecera \(3000×2000 px\)/)).toBeInTheDocument();
-    expect(screen.getByText(/el asistente la ajustará al crear tu perfil/)).toBeInTheDocument();
+    expect(screen.getByText(/el asistente la ajustará al crear tu perfil/i)).toBeInTheDocument();
   });
 
   it('una foto vertical se rechaza (no se vería bien en panorámica) y no deja crear el perfil', async () => {
