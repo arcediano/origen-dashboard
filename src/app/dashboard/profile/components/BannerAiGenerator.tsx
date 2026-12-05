@@ -111,7 +111,10 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
           placeholder="Somos una pequeña explotación familiar dedicada a la producción de huevos camperos en la Sierra Norte de Madrid."
           className="resize-y bg-white text-base"
         />
-        <p className="text-xs text-text-subtle">La imagen no incluirá texto, logotipos ni certificaciones, y se marcará como creada con IA.</p>
+        <p className="text-xs text-text-subtle">
+          La imagen no incluirá texto, logotipos ni certificaciones, y se marcará como creada con IA. Después, crear el perfil con la IA cuesta{' '}
+          {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} aparte.
+        </p>
       </div>
 
       {question && (
