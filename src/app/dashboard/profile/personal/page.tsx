@@ -12,6 +12,8 @@ import { Button, Input, Label, Badge, DateInput } from '@arcediano/ux-library';
 import { Alert, AlertDescription } from '@arcediano/ux-library';
 import { appShellPaddingClass, appShellBottomOffsetClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 import { getCurrentUser, updateCurrentUser, type AuthUser } from '@/lib/api/auth';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { loadOnboardingData, saveStep1, type OnboardingData } from '@/lib/api/onboarding';
 import type { EntityType, LocationData } from '@/lib/onboarding/types';
 import { getProducerProfile, updateProducerProfile } from '@/lib/api/producers';
@@ -456,7 +458,7 @@ export default function PersonalInfoPage() {
 
                         {!isEditing && (
                           <div className="flex gap-2 shrink-0">
-                            <Button onClick={() => setIsEditing(true)} size="sm" variant="secondary" disabled={isLoading}>
+                            <Button onClick={() => setIsEditing(true)} size="sm" variant="secondary" className={TINTED_BUTTON} disabled={isLoading}>
                               <span className="flex items-center gap-1">
                                 <Edit className="w-3.5 h-3.5" />
                                 Editar
@@ -563,7 +565,7 @@ export default function PersonalInfoPage() {
           <div className={`fixed left-0 right-0 ${appShellBottomOffsetClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} lg:bottom-6 z-30 px-4 sm:px-6`}>
           <div className="mx-auto max-w-[680px] rounded-2xl border border-border-subtle bg-surface-alt/95 backdrop-blur-md p-3 shadow-lg">
             <div className="flex gap-2">
-              <Button variant="ghost" className="flex-1" onClick={handleCancel}>Cancelar</Button>
+              <Button variant="ghost" className={cn(TINTED_BUTTON, 'flex-1')} onClick={handleCancel}>Cancelar</Button>
               <Button className="flex-1" onClick={handleSave} disabled={isSaving}>
                 {isSaving ? 'Guardando...' : 'Guardar cambios'}
               </Button>

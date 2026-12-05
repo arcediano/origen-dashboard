@@ -11,6 +11,8 @@ import { Download, FileText } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge, Button } from '@arcediano/ux-library';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { INVOICE_STATUS_CONFIG } from '@/lib/invoices/status-config';
 import type { InvoiceListItem } from '@/lib/api/orders';
 
@@ -69,7 +71,7 @@ export function InvoiceRow({ invoice, onOpenOrder, onDownload }: InvoiceRowProps
         disabled={!invoice.hasPdf}
         onClick={() => onDownload(invoice.orderId)}
         aria-label={`Descargar factura ${invoice.invoiceNumber}`}
-        className="min-h-11 min-w-11 shrink-0 bg-origen-pastel/60 hover:bg-origen-pastel disabled:opacity-40"
+        className={cn(TINTED_BUTTON, 'min-h-11 min-w-11 shrink-0 disabled:opacity-40')}
       >
         <Download className="h-4 w-4" aria-hidden="true" />
       </Button>

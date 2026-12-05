@@ -6,6 +6,22 @@ import { Alert, Button, Card, CardIconHeader } from '@arcediano/ux-library';
 import { buildPublishChecklist, isPendingReview, type ChecklistItem } from '@/lib/onboarding/publish-checklist';
 import { getMyVerification, type ProducerReadinessReport, type SellerVerificationView } from '@/lib/api/onboarding';
 import { ArrowRight, BookOpen, CheckCircle2, PackagePlus, PartyPopper, Rocket } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+
+/** Registro sanitario: es obligatorio para vender y el productor no lo rellena en el onboarding, así que se pide aquí de forma explícita. */
+export function foodRegistryItem(verification: SellerVerificationView | null | undefined): ChecklistItem | null {
+  const status = verification?.foodRegistry.status;
+  if (status !== 'NOT_PROVIDED' && status !== 'REJECTED') return null;
+  return {
+    code: 'FOOD_REGISTRY_MISSING',
+    text: status === 'REJECTED'
+      ? 'Tu registro sanitario no se pudo validar: corrígelo y vuelve a enviarlo (obligatorio para vender)'
+      : 'Indica tu registro sanitario alimentario (obligatorio para vender)',
+    href: '/dashboard/profile/verification#food-registry',
+    cta: 'Indicar registro sanitario',
+  };
+}
 
 /** Registro sanitario: es obligatorio para vender y el productor no lo rellena en el onboarding, así que se pide aquí de forma explícita. */
 export function foodRegistryItem(verification: SellerVerificationView | null | undefined): ChecklistItem | null {
@@ -98,7 +114,7 @@ export function OnboardingDone({ readiness, businessName, stripeConnected }: Onb
             {checklist.map((item) => (
               <li key={item.code} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-sm text-origen-oscuro">{item.text}</span>
-                <Button asChild variant="outline" size="sm" className="shrink-0">
+                <Button asChild variant="outline" size="sm" className={cn(TINTED_BUTTON, 'shrink-0')}>
                   <Link href={item.href}>
                     {item.cta}
                     <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -124,7 +140,7 @@ export function OnboardingDone({ readiness, businessName, stripeConnected }: Onb
               Crear mi primer producto
             </Link>
           </Button>
-          <Button asChild variant="outline" className="w-full">
+          <Button asChild variant="outline" className={cn(TINTED_BUTTON, 'w-full')}>
             <Link href="/dashboard/profile/business#historia">
               <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" />
               Completar mi perfil
@@ -132,7 +148,7 @@ export function OnboardingDone({ readiness, businessName, stripeConnected }: Onb
           </Button>
         </div>
         <div className="mt-3 text-center">
-          <Button asChild variant="ghost" size="sm">
+          <Button asChild variant="ghost" size="sm" className={TINTED_BUTTON}>
             <Link href="/dashboard">Ir a mi panel</Link>
           </Button>
         </div>

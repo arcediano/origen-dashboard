@@ -30,6 +30,7 @@ import {
 } from '@arcediano/ux-library';
 import { creditsLabel, splitVatIncluded, whatCreditsCover } from '@/lib/ai-assist/credit-costs';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { notifyAiCreditsChanged } from '@/hooks/useAiCredits';
 import { RewardsProgressCard } from './RewardsProgressCard';
 import { CreditsLegalNote } from '@/components/shared/CreditsLegalNote';
@@ -68,7 +69,7 @@ const STATUS_POLL_DELAY_MS = 1500;
 /** Ancho del panel en escritorio — el resto (recorte, alto máximo, scroll interno con cabecera/pie fijos) ya lo resuelve `DialogContent` desde `@arcediano/ux-library@0.29.1`. */
 const DIALOG_CONTENT_CLASSNAME = 'sm:max-w-xl';
 /** Espaciado/padding del contenido de cada paso — el scroll en sí (`overflow-y-auto`) ya lo aplica `DialogContent` al conjunto de sus hijos. */
-const CONTENT_AREA_CLASSNAME = 'space-y-5 px-6 py-5';
+const CONTENT_AREA_CLASSNAME = 'space-y-4 px-6 py-4';
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -160,7 +161,7 @@ function SavedCardPicker({
             type="button"
             variant="ghost"
             size="sm"
-            className="!w-auto"
+            className={cn(TINTED_BUTTON, '!w-auto')}
             disabled={disabled}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
@@ -264,7 +265,7 @@ function SavedCardPicker({
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="!w-auto"
+                          className={cn(TINTED_BUTTON, '!w-auto')}
                           disabled={removingId === card.id}
                           onClick={() => setConfirmId(null)}
                         >
@@ -434,7 +435,7 @@ function PaymentStep({
         )}
       </div>
       <DialogFooter className="justify-between sm:justify-between">
-        <Button type="button" variant="ghost" size="sm" onClick={onBack} disabled={isPaying}>
+        <Button type="button" variant="ghost" size="sm" className={TINTED_BUTTON} onClick={onBack} disabled={isPaying}>
           Atrás
         </Button>
         <Button
@@ -598,7 +599,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
             {succeeded
               ? 'Créditos añadidos a tu cuenta.'
               : pricing
-                ? `Úsalos en el asistente de IA (una foto cuesta ${creditsLabel(pricing.costs.image)}, tu perfil ${pricing.costs.profileAndHeader} y un producto ${pricing.costs.product}) y en publicidad. No caducan.`
+                ? `Para el asistente de IA (foto: ${creditsLabel(pricing.costs.image)}, perfil: ${pricing.costs.profileAndHeader}, producto: ${pricing.costs.product}) y para publicidad. No caducan.`
                 : 'Úsalos en el asistente de IA y en publicidad. No caducan.'}
           </DialogDescription>
         </DialogHeader>
@@ -659,9 +660,9 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
                 )}
               </p>
 
-              <RewardsProgressCard />
+              <RewardsProgressCard compact />
 
-              <CreditsLegalNote variant="purchase" />
+              <CreditsLegalNote variant="purchase" collapsible />
 
               {pricing.purchasedCredits > 0 && (
                 <p className="text-sm text-text-subtle">

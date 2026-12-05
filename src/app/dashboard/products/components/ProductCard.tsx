@@ -8,6 +8,7 @@
 import React from 'react';
 import { Edit, Package } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { StatusBadge, Button, ProductImage } from '@arcediano/ux-library';
 import { type Product } from '@/types/product';
 import { formatProductQuantity } from '@/lib/products/quantity-format';
@@ -139,7 +140,7 @@ export function ProductCard({
           <Button
             variant="secondary"
             size="sm"
-            className="flex-1 text-xs"
+            className={cn(TINTED_BUTTON, 'flex-1 text-xs')}
             onClick={e => { e.stopPropagation(); onAdjustStock(product); }}
           >
             Ajustar stock
@@ -147,6 +148,7 @@ export function ProductCard({
           <Button
             variant="ghost"
             size="sm"
+            className={TINTED_BUTTON}
             leftIcon={<Edit className="w-3.5 h-3.5" />}
             onClick={e => { e.stopPropagation(); onEdit(product.id); }}
             aria-label="Editar producto"

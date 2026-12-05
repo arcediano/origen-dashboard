@@ -36,6 +36,7 @@ import {
   type Column,
   type StatGridItem,
 } from '@arcediano/ux-library';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { fetchMyFlashDeals, fetchProducts, cancelFlashDeal, type FlashDealWithProduct } from '@/lib/api/products';
 import { FlashDealForm } from '../products/components/FlashDealForm';
@@ -211,7 +212,7 @@ function DealCard({ deal, onEdit }: DealCardProps) {
       </div>
       {!isFinished && (
         <div className="mt-3 flex justify-end pt-3 border-t border-border-subtle">
-          <Button variant="ghost" size="sm" onClick={() => onEdit(deal)}>
+          <Button variant="ghost" size="sm" onClick={() => onEdit(deal)} className={TINTED_BUTTON}>
             <Edit2 className="w-3.5 h-3.5" /> Editar
           </Button>
         </div>
@@ -486,7 +487,7 @@ export default function OfertasFlashPage() {
 
           {/* Modal crear/editar oferta */}
           <Dialog open={isModalOpen} onOpenChange={(open) => { if (!open) handleCloseModal(); }}>
-            <DialogContent className={showProductSelector ? 'max-w-md' : 'max-w-lg'}>
+            <DialogContent className="max-w-lg">
               <DialogHeader>
                 <DialogTitle>{editingDeal ? 'Editar oferta flash' : 'Crear nueva oferta flash'}</DialogTitle>
                 {showProductSelector && (

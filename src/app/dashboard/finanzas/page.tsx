@@ -1,7 +1,8 @@
 /**
  * @page Finanzas - Cobros y pagos
- * @version 4.0.0
- * @description Qué va a recibir el productor y si debe algo a Origen. Vive en «Finanzas» (menú lateral), no en «Cuenta»:
+ * @version 5.0.0
+ * @description Resumen financiero en tres niveles: cifras clave (vendido, cobrado, pendiente), evolución y reparto del dinero, y
+ * próximos cobros. Qué va a recibir el productor y si debe algo a Origen. Vive en «Finanzas» (menú lateral), no en «Cuenta»:
  * es dinero del negocio, no un ajuste personal. La configuración de la cuenta de Stripe vive en Cuenta → Cuenta de cobro
  * (/dashboard/account/cobro). Dos vistas en la misma pantalla (`?vista=`): «Próximos cobros» (por defecto) e «Historial».
  */
@@ -13,7 +14,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { AlertCircle, CalendarClock, ChevronRight, Coins, CreditCard, FileText, Receipt, Settings, Snowflake } from 'lucide-react';
+import { AlertCircle, CalendarClock, ChevronRight, CreditCard, Snowflake } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -24,6 +25,7 @@ import {
   PageLoader,
   ToggleGroup,
   ToggleGroupItem,
+  Tooltip,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
 } from '@arcediano/ux-library';
@@ -39,90 +41,18 @@ import { useReadiness } from '@/contexts/ReadinessContext';
 import { describeStripeRequirements } from '@/lib/stripe/requirement-labels';
 import { PayoutScheduleNotice } from './PayoutScheduleNotice';
 import { PayoutHistorySection } from './PayoutHistorySection';
+import { FinanceKpis } from './FinanceKpis';
+import { EarningsTrend, MoneyBreakdown } from './FinanceCharts';
+import { formatEuros, monthlyCollected, splitHistory } from './finance-metrics';
+import { useFinanceInsights } from './useFinanceInsights';
 
 const PAYOUTS_LIMIT = 50;
 const VISIBLE_PAYOUTS = 5;
 
-const euros = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const euros = formatEuros;
 const day = (iso: string) => format(new Date(iso), "d 'de' MMM", { locale: es });
 
 type AccountStage = 'connected' | 'pending' | 'empty';
-
-/** Atajos de Finanzas: todo el dinero y los documentos a un toque. Icono pastel sobre card blanca (guía 1.3). */
-const SHORTCUTS = [
-  { href: '/dashboard/finanzas/creditos', icon: Coins, title: 'Créditos y Rewards', hint: 'Saldo, premios por vender y movimientos' },
-  { href: '/dashboard/finanzas/facturas-origen', icon: Receipt, title: 'Facturas de Origen', hint: 'Comisión, publicidad y créditos de IA' },
-  { href: '/dashboard/facturas', icon: FileText, title: 'Facturas de venta', hint: 'Las de tus pedidos' },
-  { href: '/dashboard/account/cobro', icon: Settings, title: 'Cuenta de cobro', hint: 'Tu cuenta de Stripe' },
-] as const;
-
-function Shortcuts() {
-  return (
-    <nav aria-label="Accesos de Finanzas" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="finance-shortcuts">
-      {SHORTCUTS.map(({ href, icon: Icon, title, hint }) => (
-        <Link
-          key={href}
-          href={href}
-          className="group flex min-h-16 items-center gap-3.5 rounded-xl border border-border bg-surface-alt px-4 py-3.5 shadow-origen transition-colors hover:border-origen-pradera focus:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:rounded-2xl"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-origen-pastel shadow-subtle">
-            <Icon className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-origen-bosque">{title}</span>
-            <span className="block truncate text-xs text-text-subtle">{hint}</span>
-          </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-text-subtle transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-/** Resumen: una cifra principal (lo que vas a cobrar) y, debajo, lo secundario en bloques tintados. */
-function SummaryHero({
-  pending,
-  hint,
-  held,
-  debt,
-  hasDebt,
-}: {
-  pending: string;
-  hint: string;
-  held: number;
-  debt: number;
-  hasDebt: boolean;
-}) {
-  return (
-    <section
-      className="rounded-2xl border border-border bg-surface-alt p-5 shadow-subtle sm:rounded-[28px] sm:p-6 lg:p-8"
-      data-testid="finance-summary"
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle">Pendiente de cobrar</p>
-      <p className="mt-1 truncate text-4xl font-extrabold tabular-nums text-origen-bosque sm:text-5xl">{pending}</p>
-      <p className="mt-1.5 text-sm text-text-subtle">{hint}</p>
-
-      <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl bg-origen-pastel/40 px-4 py-3.5">
-          <dt className="flex items-center gap-1.5 text-xs font-semibold text-text-subtle">
-            <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
-            Retenido por incidencias
-          </dt>
-          <dd className="mt-0.5 text-lg font-bold tabular-nums text-origen-bosque">{euros(held)}</dd>
-        </div>
-        <div className={`rounded-2xl px-4 py-3.5 ${hasDebt ? 'bg-feedback-danger-subtle' : 'bg-origen-pastel/40'}`}>
-          <dt className="text-xs font-semibold text-text-subtle">Deuda con Origen</dt>
-          <dd className={`mt-0.5 text-lg font-bold tabular-nums ${hasDebt ? 'text-feedback-danger-text' : 'text-origen-bosque'}`}>
-            {euros(debt)}
-            <span className="ml-2 text-xs font-medium text-text-subtle">
-              {hasDebt ? 'Se cobra de tu cuenta de Stripe' : 'Estás al día'}
-            </span>
-          </dd>
-        </div>
-      </dl>
-    </section>
-  );
-}
 
 function PaymentsContent() {
   const router = useRouter();
@@ -139,6 +69,7 @@ function PaymentsContent() {
   const [payoutPolicy, setPayoutPolicy] = useState<PayoutPolicyDays>(DEFAULT_PAYOUT_POLICY_DAYS);
   // El aviso del calendario solo sale con el plazo real de la política (no con el valor por defecto si falla la carga).
   const [policyLoaded, setPolicyLoaded] = useState(false);
+  const insights = useFinanceInsights(!isLoading && stage === 'connected');
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -182,6 +113,9 @@ function PaymentsContent() {
   const heldTotal = held.reduce((sum, p) => sum + p.netAmount, 0);
   const truncated = payoutsTotal > payouts.length;
   const hasDebt = debtCents > 0;
+  const historyReady = insights.status === 'ready';
+  const split = splitHistory(insights.history);
+  const [lastMonth, thisMonth] = monthlyCollected(insights.history, 2);
   const shown = payouts.slice(0, VISIBLE_PAYOUTS);
   const firstFree = shown.findIndex((p) => !p.payoutFreeze?.frozen);
   const openOrder = (p: SellerPayoutItem) => router.push(`/dashboard/orders/${p.orderId}`);
@@ -202,7 +136,7 @@ function PaymentsContent() {
     <div className="w-full">
       <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
         <PageHeader
-          title="Cobros y pagos"
+          title="Resumen financiero"
           description="Lo que vas a recibir de Origen y lo que tienes pendiente con nosotros"
           badgeIcon={CreditCard}
           badgeText="Finanzas"
@@ -272,9 +206,16 @@ function PaymentsContent() {
                 <PayoutHistorySection />
               ) : (
               <>
-              <SummaryHero
-                pending={`${euros(releasableTotal)}${truncated ? '+' : ''}`}
-                hint={
+              <FinanceKpis
+                deliveredSales={insights.deliveredSales}
+                deliveredOrders={insights.deliveredOrders}
+                collected={historyReady ? split.collected : null}
+                collectedThisMonth={historyReady ? thisMonth.cobrado : null}
+                collectedLastMonth={historyReady ? lastMonth.cobrado : null}
+                truncated={insights.truncated}
+                pending={releasableTotal}
+                pendingTruncated={truncated}
+                pendingHint={
                   next
                     ? `Próximo pago el ${day(next.transferScheduledAt)}`
                     : heldTotal > 0
@@ -286,15 +227,33 @@ function PaymentsContent() {
                 hasDebt={hasDebt}
               />
 
-              <Shortcuts />
-
-              {policyLoaded && <PayoutScheduleNotice days={payoutPolicy.payoutRetentionDays} />}
-
               {hasDebt && <DebtAlert debtAmountCents={debtCents} />}
-              <DebtsSection />
+
+              <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+                <div className="lg:col-span-2">
+                  <EarningsTrend history={insights.history} status={insights.status} onRetry={insights.reload} />
+                </div>
+                <MoneyBreakdown split={split} status={insights.status} />
+              </div>
 
               <section className="space-y-3" data-testid="upcoming-payouts">
-                <h2 className="text-base font-bold text-origen-bosque sm:text-lg">Próximos cobros</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-1.5 text-base font-bold text-origen-bosque sm:text-lg">
+                    Próximos cobros
+                    <Tooltip
+                      content="Pedidos entregados pendientes de pago"
+                      detailed="Cada fila es un pedido y muestra el importe neto que recibirás y el día en que se transfiere. Si tiene una incidencia abierta, aparece como retenido."
+                      size="sm"
+                    />
+                  </h2>
+                  <Link
+                    href="/dashboard/account/cobro"
+                    className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-origen-bosque underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
+                  >
+                    Cuenta de cobro
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
                 {shown.length === 0 ? (
                   <Card variant="section" padding="md">
                     <EmptyState
@@ -331,6 +290,10 @@ function PaymentsContent() {
                   </p>
                 )}
               </section>
+
+              {policyLoaded && <PayoutScheduleNotice days={payoutPolicy.payoutRetentionDays} />}
+
+              <DebtsSection />
 
               {/* Consulta puntual: cómo y cuándo se cobra cada venta (plegada) */}
               <PayoutRulesCard policy={payoutPolicy} />

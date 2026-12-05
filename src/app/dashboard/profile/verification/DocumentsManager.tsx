@@ -26,6 +26,7 @@ import { FileUpload, type UploadedFile } from '@/components/shared';
 import { loadOnboardingData, updateProducerDocument, updateProducerCertification } from '@/lib/api/onboarding';
 import { uploadFile } from '@/lib/api/media';
 import { GatewayError } from '@/lib/api/client';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { 
   type DocStatus,
   countDocumentStates,
@@ -622,7 +623,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
+                                className={TINTED_BUTTON}
                                 aria-label={`Ver documento ${doc.label}`}
                                 disabled={openingDoc === doc.documentRef}
                                 leftIcon={<Eye className="w-4 h-4" />}
@@ -634,7 +635,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="bg-origen-pastel/60 hover:bg-origen-pastel"
+                                  className={TINTED_BUTTON}
                                   aria-label={`Ver reverso del documento ${doc.label}`}
                                   disabled={openingDoc === doc.documentRefBack}
                                   leftIcon={<Eye className="w-4 h-4" />}
@@ -646,7 +647,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
+                                className={TINTED_BUTTON}
                                 disabled={savingFor === doc.type}
                                 leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
                                 onClick={() => requestReplace(doc.type, doc.label, 'doc', doc.status)}
@@ -712,7 +713,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                                           <Button
                                             variant="outline"
                                             size="sm"
-                                            className="bg-origen-pastel/60"
+                                            className={TINTED_BUTTON}
                                             onClick={() => {
                                               setCifSides({});
                                               setUploadingFor(null);
@@ -750,7 +751,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                                     </p>
                                   )}
                                   <div className="flex justify-end">
-                                    <Button variant="outline" size="sm" className="bg-origen-pastel/60" onClick={() => setUploadingFor(null)}>
+                                    <Button variant="outline" size="sm" className={TINTED_BUTTON} onClick={() => setUploadingFor(null)}>
                                       Cancelar
                                     </Button>
                                   </div>
@@ -764,7 +765,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
+                                className={TINTED_BUTTON}
                                 disabled={savingFor === doc.type}
                                 leftIcon={<Upload className="w-3.5 h-3.5" />}
                                 onClick={() => setUploadingFor(doc.type)}
@@ -976,7 +977,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
+                                className={TINTED_BUTTON}
                                 aria-label={`Ver documento ${cert.name}`}
                                 disabled={openingDoc === cert.documentRef}
                                 leftIcon={<Eye className="w-4 h-4" />}
@@ -987,7 +988,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
+                                className={TINTED_BUTTON}
                                 disabled={savingFor === cert.certificationId}
                                 leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
                                 onClick={() => requestReplace(cert.certificationId, cert.name, 'cert', cert.status)}
@@ -1029,7 +1030,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                                     </p>
                                   )}
                                   <div className="flex justify-end">
-                                    <Button variant="outline" size="sm" className="bg-origen-pastel/60" onClick={() => setUploadingFor(null)}>
+                                    <Button variant="outline" size="sm" className={TINTED_BUTTON} onClick={() => setUploadingFor(null)}>
                                       Cancelar
                                     </Button>
                                   </div>
@@ -1043,7 +1044,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="bg-origen-pastel/60 hover:bg-origen-pastel"
+                                className={TINTED_BUTTON}
                                 disabled={savingFor === cert.certificationId}
                                 leftIcon={<Upload className="w-3.5 h-3.5" />}
                                 onClick={() => setUploadingFor(cert.certificationId)}
@@ -1086,7 +1087,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                   href={viewer.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center rounded-xl bg-origen-pastel/60 px-4 py-2 text-sm font-semibold text-hoja-tinta hover:bg-origen-pastel"
+                  className={`inline-flex items-center px-4 py-2 text-sm font-semibold ${TINTED_BUTTON}`}
                 >
                   Abrir en pestaña nueva
                 </a>

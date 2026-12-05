@@ -11,6 +11,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { format, formatDistanceToNow, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, Package, Truck, CheckCircle, Clock, XCircle, MapPin, CreditCard, Phone, Mail, ExternalLink, Info, FileText, ChevronDown, RotateCcw, Wallet, AlertTriangle, Snowflake, Download, CalendarClock } from 'lucide-react';
 
@@ -615,6 +616,7 @@ export default function OrderDetailPage() {
                               leftIcon={<RotateCcw className="w-4 h-4" />}
                               onClick={() => setShowReturnSheet(true)}
                               disabled={updating}
+                              className={TINTED_BUTTON}
                             >
                               Solicitar devolución
                             </Button>
@@ -729,7 +731,7 @@ export default function OrderDetailPage() {
                     <Button
                       variant="outline"
                       size="md"
-                      className="mt-3 w-full"
+                      className={cn(TINTED_BUTTON, 'mt-3 w-full')}
                       leftIcon={<Download className="w-4 h-4" />}
                       onClick={handleDownloadInvoice}
                       loading={downloadingInvoice}
@@ -1176,7 +1178,7 @@ export default function OrderDetailPage() {
                 variant="secondary"
                 size="lg"
                 onClick={() => setShowCancelSheet(false)}
-                className="w-full"
+                className={cn(TINTED_BUTTON, 'w-full')}
               >
                 Mantener pedido
               </Button>
@@ -1292,7 +1294,7 @@ export default function OrderDetailPage() {
                 size="sm"
                 onClick={() => setShowReturnSheet(false)}
                 disabled={updating}
-                className="w-full"
+                className={cn(TINTED_BUTTON, 'w-full')}
               >
                 Cancelar
               </Button>

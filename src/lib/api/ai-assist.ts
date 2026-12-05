@@ -269,6 +269,40 @@ export async function reviewAdBannerText(texts: { headline: string; tagline?: st
   }
 }
 
+/** Resultado de generar la cabecera con IA: o una pregunta para completar la descripción, o la imagen lista. */
+export type ProfileBannerGenerated =
+  | { status: 'NEEDS_INFO'; question: string }
+  | {
+      status: 'OK';
+      imageBase64: string;
+      mediaType: 'image/jpeg';
+      width: number;
+      height: number;
+      aiGenerated: true;
+      charged: boolean;
+      attemptsLeft: number;
+      attemptToken: string;
+    };
+
+/**
+ * Cabecera del perfil con IA desde cero, a partir de la descripción del negocio. El servidor valida el texto (sin
+ * coste si lo rechaza), construye el prompt, genera y deja la imagen en 2400×800. 1 crédito con 2 intentos: el segundo,
+ * con el `attemptToken` del primero, no se cobra.
+ */
+export async function generateProfileBanner(description: string, attemptToken?: string): Promise<ProfileBannerGenerated> {
+  try {
+    const result = await gatewayClient.post<ProfileBannerGenerated>(
+      '/ai-assist/profile-banner',
+      { description: description.trim(), ...(attemptToken ? { attemptToken } : {}) },
+      { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
+    );
+    if (result.status === 'OK') notifyAiCreditsChanged();
+    return result;
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
 /** Entrada del paquete «Crear mi perfil con IA»: lo que cuenta el productor y la foto de cabecera (obligatoria). */
 export interface ProfilePackageInput {
   answers?: ProfileDraftAnswers;

@@ -18,6 +18,7 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Card, Progress } from '@arcediano/ux-library';
 import { resizeLabelImage } from '@/lib/ai-assist/resize-label-image';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { AiAssistError, createAssistedProduct, getAssistedProductStatus } from '@/lib/api/ai-assist';
 import { AiProgressSteps } from './AiProgressSteps';
 import {
@@ -364,13 +365,14 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
               <Button
                 type="button"
                 variant="secondary"
+                className={TINTED_BUTTON}
                 onClick={handleBack}
                 leftIcon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
               >
                 Atrás
               </Button>
             )}
-            <Button type="button" variant="ghost" onClick={onManual}>
+            <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={onManual}>
               Prefiero hacerlo a mano
             </Button>
           </div>

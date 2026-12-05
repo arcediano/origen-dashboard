@@ -8,13 +8,20 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, Eye, MousePointerClick, Percent } from 'lucide-react';
-import { Alert, AlertDescription, Card, CardIconHeader } from '@arcediano/ux-library';
+import { Alert, AlertDescription, Card, CardIconHeader, ToggleGroup, ToggleGroupItem } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
 import { fetchCampaignReport, type CampaignReport } from '@/lib/api/campaigns';
-import { REPORT_PERIODS, barHeights, formatCount, formatCtr, shortDay, type ReportPeriod } from '@/lib/ad-report';
+import { REPORT_PERIODS, formatCount, formatCtr, shortDay, type ReportPeriod } from '@/lib/ad-report';
+import { CHART_COLORS, TrendChart } from '@/components/charts';
+
+const METRICS = {
+  impressions: { key: 'impressions', label: 'Impresiones', color: CHART_COLORS.hoja, format: formatCount },
+  clicks: { key: 'clicks', label: 'Clics', color: CHART_COLORS.sol, format: formatCount },
+};
 
 export function CampaignPerformance({ placementLabels, summary }: { placementLabels: Record<string, string>; summary?: string }) {
   const [days, setDays] = useState<ReportPeriod>(30);
+  const [metric, setMetric] = useState<'impressions' | 'clicks'>('impressions');
   const [report, setReport] = useState<CampaignReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -40,8 +47,6 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
   ];
 
   const series = report?.series ?? [];
-  const heights = barHeights(series.map((d) => d.impressions));
-  const peak = Math.max(0, ...series.map((d) => d.impressions));
   const rows = (report?.campaigns ?? []).filter((c) => c.impressions > 0 || c.clicks > 0).slice(0, 8);
   const maxRowImpressions = Math.max(1, ...rows.map((c) => c.impressions));
   const anyEstimated = rows.some((c) => c.impressionsEstimated);
@@ -54,22 +59,16 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
           <h2 id="performance-heading" className="text-lg font-semibold text-origen-bosque">Rendimiento</h2>
           <p className="text-sm text-text-subtle">Cuántas veces se ha visto y pulsado tu publicidad, medido en la web y la app.</p>
         </div>
-        <div className="inline-flex w-full rounded-xl border border-border-subtle bg-surface-alt p-1 shadow-subtle sm:w-auto" role="group" aria-label="Periodo del informe">
+        <ToggleGroup
+          type="single"
+          value={String(days)}
+          onValueChange={(v) => v && setDays(Number(v) as ReportPeriod)}
+          aria-label="Periodo del informe"
+        >
           {REPORT_PERIODS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={days === p}
-              onClick={() => setDays(p)}
-              className={cn(
-                'min-h-10 flex-1 rounded-lg px-4 text-sm font-medium transition-colors sm:flex-none',
-                days === p ? 'bg-origen-bosque text-white shadow-subtle' : 'text-origen-bosque hover:bg-origen-pastel/60',
-              )}
-            >
-              {p} días
-            </button>
+            <ToggleGroupItem key={p} value={String(p)} aria-label={`${p} días`}>{p}D</ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </div>
 
       {summary && (
@@ -103,38 +102,35 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
 
           <div className="grid gap-4 lg:grid-cols-5">
             <Card padding="md" className={cn('!rounded-2xl', rows.length > 0 ? 'lg:col-span-3' : 'lg:col-span-5')}>
-              <CardIconHeader icon={<BarChart3 className="h-5 w-5 text-hoja-tinta" />} title="Impresiones por día" description={`Últimos ${days} días`} />
+              <CardIconHeader icon={<BarChart3 className="h-5 w-5 text-hoja-tinta" />} title="Evolución diaria" description={`Últimos ${days} días`} />
               {noData || series.length === 0 ? (
                 <p className="rounded-xl bg-origen-pastel/40 px-4 py-6 text-center text-sm text-text-subtle">
                   Todavía no hay datos en este periodo. Aparecerán en cuanto tu publicidad se publique y empiece a verse.
                 </p>
               ) : (
-                <div>
-                  <div className="flex gap-2">
-                    <div className="flex h-36 flex-col justify-between text-[11px] tabular-nums text-text-subtle" aria-hidden="true">
-                      <span>{formatCount(peak)}</span>
-                      <span>0</span>
-                    </div>
-                    <div
-                      className="flex h-36 flex-1 items-end gap-px border-b border-l border-border-subtle pl-1"
-                      role="img"
-                      aria-label={`Impresiones diarias de los últimos ${report?.days} días: ${formatCount(t?.impressions ?? 0)} en total`}
-                    >
-                      {series.map((d, i) => (
-                        <div
-                          key={d.date}
-                          title={`${shortDay(d.date)}: ${formatCount(d.impressions)} impresiones, ${formatCount(d.clicks)} clics`}
-                          className="flex-1 rounded-t bg-origen-pradera/70 hover:bg-origen-pradera"
-                          style={{ height: `${heights[i]}%`, minHeight: heights[i] === 0 ? 2 : undefined, opacity: heights[i] === 0 ? 0.25 : 1 }}
-                        />
-                      ))}
-                    </div>
+                <>
+                  <TrendChart
+                    data={series}
+                    xKey="date"
+                    series={[METRICS[metric]]}
+                    formatX={shortDay}
+                    height={220}
+                    ariaLabel={`${metric === 'impressions' ? 'Impresiones diarias' : 'Clics diarios'} de los últimos ${report?.days} días: ${formatCount(metric === 'impressions' ? t?.impressions ?? 0 : t?.clicks ?? 0)} en total`}
+                  />
+                  <div className="mt-3 inline-flex rounded-xl border border-border-subtle bg-surface-alt p-1" role="group" aria-label="Métrica de la gráfica">
+                    {(['impressions', 'clicks'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={metric === m}
+                        onClick={() => setMetric(m)}
+                        className={cn('min-h-10 rounded-lg px-4 text-sm font-medium transition-colors', metric === m ? 'bg-origen-bosque text-white' : 'text-origen-bosque hover:bg-origen-pastel/60')}
+                      >
+                        {METRICS[m].label}
+                      </button>
+                    ))}
                   </div>
-                  <div className="mt-1 flex justify-between pl-8 text-[11px] text-text-subtle">
-                    <span>{shortDay(series[0].date)}</span>
-                    <span>{shortDay(series[series.length - 1].date)}</span>
-                  </div>
-                </div>
+                </>
               )}
             </Card>
 

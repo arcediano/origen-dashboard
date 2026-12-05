@@ -33,6 +33,8 @@ import {
   NAV_HEIGHT_MOBILE_DASHBOARD,
 } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { PROVINCIAS_ESPANA } from '@/constants/provinces';
 import { getShippingCoverage, loadOnboardingData, saveStep3, respondPickupAssignmentChoice } from '@/lib/api/onboarding';
 import { formatEstimatedDelivery, DELIVERY_TIME_UNIT_OPTIONS, type DeliveryTimeUnit } from '@/lib/format-estimated-delivery';
@@ -481,7 +483,7 @@ export default function EnviosPage() {
                       onClick={() => handlePickupChoice('own')}
                       disabled={respondingPickupChoice}
                       variant="outline"
-                      className="flex-1"
+                      className={cn(TINTED_BUTTON, 'flex-1')}
                     >
                       Gestionar mi propio envío
                     </Button>
@@ -551,7 +553,7 @@ export default function EnviosPage() {
               description="Precios y tiempos que ofreces a tus clientes"
               className="mb-0 flex-1"
             />
-            <Button variant="secondary" size="sm" onClick={handleAddDeliveryOption} className="w-full justify-center sm:w-auto">
+            <Button variant="secondary" size="sm" onClick={handleAddDeliveryOption} className={cn(TINTED_BUTTON, 'w-full justify-center sm:w-auto')}>
               <span className="inline-flex items-center gap-2">
                 <Plus className="w-4 h-4" />
                 <span>Añadir método</span>
@@ -708,7 +710,7 @@ export default function EnviosPage() {
                 <p className="text-xs text-muted-foreground mb-3">
                   Define cómo vas a entregar tus pedidos: precio, tiempo estimado y descripción.
                 </p>
-                <Button variant="secondary" size="sm" onClick={handleAddDeliveryOption}>
+                <Button variant="secondary"                 size="sm" onClick={handleAddDeliveryOption} className={TINTED_BUTTON}>
                   <span className="inline-flex items-center gap-2">
                     <Plus className="w-4 h-4" />
                     <span>Añadir método</span>

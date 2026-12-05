@@ -13,6 +13,7 @@ import { z } from 'zod';
 import type { FlashDeal, FlashDealFormValue } from '@/types/product';
 import { createFlashDeal, updateFlashDeal } from '@/lib/api/products';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 interface FlashDealFormProps {
   productId?: string;
@@ -420,6 +421,7 @@ export function FlashDealForm({
               onClick={onCancel}
               variant="secondary"
               size="sm"
+              className={TINTED_BUTTON}
               disabled={isLoading}
             >
               Cancelar

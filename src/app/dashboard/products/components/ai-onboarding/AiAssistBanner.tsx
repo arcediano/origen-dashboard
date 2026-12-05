@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { Camera, FileText, Sparkles } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { AiCreditsPanel } from './AiCreditsPanel';
 import { AiCreditsBalance } from './AiCreditsBalance';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
@@ -147,7 +148,7 @@ export function AiAssistBanner({ quota, onStart, onRecharge, className }: AiAssi
           >
             Empezar con el asistente
           </Button>
-          <Button type="button" variant="ghost" onClick={() => setCollapsedPersisted(true)}>
+          <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={() => setCollapsedPersisted(true)}>
             Prefiero rellenarlo a mano
           </Button>
         </div>

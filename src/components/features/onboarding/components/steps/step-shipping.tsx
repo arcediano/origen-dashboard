@@ -12,6 +12,8 @@
 'use client';
 
 import { SmallBasketNotice } from '@/components/shared/SmallBasketNotice';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import * as React from 'react';
 import {
   Alert,
@@ -381,7 +383,7 @@ export function EnhancedStep3Shipping({
             variant="secondary"
             onClick={addOption}
             disabled={editingOption !== null}
-            className="mt-3 w-full justify-center sm:w-auto"
+            className={cn(TINTED_BUTTON, 'mt-3 w-full justify-center sm:w-auto')}
           >
             <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Añadir método de envío
           </Button>

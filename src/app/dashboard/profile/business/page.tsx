@@ -8,7 +8,6 @@ import {
   Save,
   MapPin,
   Phone,
-  CheckCircle,
   Loader2,
   X,
   Edit,
@@ -33,7 +32,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
   CheckboxWithLabel,
   Input,
@@ -62,7 +60,8 @@ import {
   type UpdateProducerProfilePayload,
 } from '@/lib/api/producers';
 import { uploadFile } from '@/lib/api/media';
-import { isValidVideoUrl } from '@/lib/onboarding/video';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { IMAGE_QUALITY_PRESETS } from '@/lib/validations/image-quality';
 import { checkBannerFile } from '@/lib/validations/banner-check';
 import { ImageWithSpinner } from '@/components/shared/ImageWithSpinner';
@@ -73,7 +72,6 @@ import {
   activeItems,
   hasImageChanges,
   isPending,
-  itemsFromApi,
   releasePendingUrls,
   replaceWithFile,
   toKeys,
@@ -86,224 +84,32 @@ import {
   type ProducerReadinessReport,
 } from '@/lib/api/onboarding';
 import { mapBlockerToText } from '@/lib/readiness-blockers';
+import { SectionHeader } from '@/app/dashboard/profile/components/BusinessSectionCard';
+import {
+  CORE_VALUES,
+  EMPTY_FORM,
+  ENTITY_TYPE_OPTIONS,
+  IMAGE_COLLECTIONS,
+  TEAM_SIZE_OPTIONS,
+  buildProfilePayload,
+  calculateSectionCompleteness,
+  isFormDirty,
+  mapProfileToForm,
+  summarizeCompleteness,
+  validateBusinessForm,
+  type BusinessFormState,
+} from '@/lib/profile/business-form';
 
-type BusinessFormState = {
-  businessName: string;
-  legalName: string;
-  taxId: string;
-  entityType: string;
-  legalRepresentativeName: string;
-  foundedYear: string;
-  teamSize: string;
-  description: string;
-  tagline: string;
-  animalWelfare: string;
-  productionPhilosophy: string;
-  values: string[];
-  categories: string[];
-  phone: string;
-  website: string;
-  introVideoUrl: string;
-  instagram: string;
-  street: string;
-  streetNumber: string;
-  streetComplement: string;
-  city: string;
-  province: string;
-  postalCode: string;
-  billingAddressSameAsProduction: boolean;
-  billingStreet: string;
-  billingStreetNumber: string;
-  billingStreetComplement: string;
-  billingCity: string;
-  billingProvince: string;
-  billingPostalCode: string;
-  logo: string | null;
-  banner: string | null;
-  logoKey: string | null;
-  bannerKey: string | null;
-  /** Galerías de imágenes (equipo, entorno/obrador, elaboración), en el orden que ve el visitante. */
-  teamPhotos: ProfileImageItem[];
-  locationImages: ProfileImageItem[];
-  galleryImages: ProfileImageItem[];
-};
-
-const EMPTY_FORM: BusinessFormState = {
-  businessName: '',
-  legalName: '',
-  taxId: '',
-  entityType: '',
-  legalRepresentativeName: '',
-  foundedYear: '',
-  teamSize: '',
-  description: '',
-  tagline: '',
-  animalWelfare: '',
-  productionPhilosophy: '',
-  values: [],
-  categories: [],
-  phone: '',
-  website: '',
-  introVideoUrl: '',
-  instagram: '',
-  street: '',
-  streetNumber: '',
-  streetComplement: '',
-  city: '',
-  province: '',
-  postalCode: '',
-  billingAddressSameAsProduction: true,
-  billingStreet: '',
-  billingStreetNumber: '',
-  billingStreetComplement: '',
-  billingCity: '',
-  billingProvince: '',
-  billingPostalCode: '',
-  logo: null,
-  banner: null,
-  logoKey: null,
-  bannerKey: null,
-  teamPhotos: [],
-  locationImages: [],
-  galleryImages: [],
-};
-
-const IMAGE_COLLECTIONS = Object.keys(PROFILE_IMAGE_COLLECTIONS) as ProfileImageCollection[];
-
-/** ¿Hay cambios sin guardar? Compara los campos y las galerías (que llevan ficheros, no serializables). */
-function isFormDirty(form: BusinessFormState, initial: BusinessFormState): boolean {
-  const scalars = (state: BusinessFormState) => {
-    const copy: Record<string, unknown> = { ...state };
-    IMAGE_COLLECTIONS.forEach((field) => delete copy[field]);
-    return JSON.stringify(copy);
-  };
-  return (
-    scalars(form) !== scalars(initial) ||
-    IMAGE_COLLECTIONS.some((field) => hasImageChanges(form[field], initial[field]))
-  );
-}
-
-/**
- * Valor a enviar de un campo opcional: el texto si lo hay; si el productor lo ha vaciado
- * y antes tenía contenido, `''` (el backend lo borra); si nunca tuvo nada, `undefined`.
- * Sin esto un campo vaciado "volvía" tras guardar porque omitirlo significa "no tocar".
- */
-function clearableText(value: string, initial: string): string | undefined {
-  return value.trim() || (initial.trim() ? '' : undefined);
-}
-
-const TEAM_SIZE_OPTIONS = [
-  { value: 'ONE_TWO', label: '1-2 personas' },
-  { value: 'THREE_FIVE', label: '3-5 personas' },
-  { value: 'SIX_TEN', label: '6-10 personas' },
-  { value: 'ELEVEN_PLUS', label: '11 o mas personas' },
-] as const;
-
-const ENTITY_TYPE_OPTIONS = [
-  { value: 'autonomo', label: 'Autonomo' },
-  { value: 'sl', label: 'SL' },
-  { value: 'sa', label: 'SA' },
-  { value: 'cooperativa', label: 'Cooperativa' },
-  { value: 'comunidad_bienes', label: 'Comunidad de bienes' },
-  { value: 'asociacion', label: 'Asociacion' },
-  { value: 'otro', label: 'Otro' },
-] as const;
-
-const CORE_VALUES = [
-  { id: 'sostenibilidad', label: 'Sostenibilidad' },
-  { id: 'calidad', label: 'Calidad' },
-  { id: 'tradicion', label: 'Tradicion' },
-  { id: 'innovacion', label: 'Innovacion' },
-  { id: 'local', label: 'Local' },
-  { id: 'artesanal', label: 'Artesanal' },
-  { id: 'ecologico', label: 'Ecologico' },
-  { id: 'familiar', label: 'Familiar' },
-];
-
-function mapTeamSizeFromApi(value?: string | null): string {
-  if (value === 'ONE_TWO' || value === '1-2') return 'ONE_TWO';
-  if (value === 'THREE_FIVE' || value === '3-5') return 'THREE_FIVE';
-  if (value === 'SIX_TEN' || value === '6-10') return 'SIX_TEN';
-  if (value === 'ELEVEN_PLUS' || value === '11+') return 'ELEVEN_PLUS';
-  return '';
-}
-
-function resolveVisualUrl(url?: string | null, key?: string | null): string | null {
-  if (url && /^https?:\/\//i.test(url)) return url;
-  if (key && /^https?:\/\//i.test(key)) return key;
-
-  const cdnBase = process.env.NEXT_PUBLIC_CDN_BASE_URL;
-  if (!cdnBase || !key) return url ?? null;
-
-  const normalizedBase = cdnBase.endsWith('/') ? cdnBase.slice(0, -1) : cdnBase;
-  const normalizedKey = key.startsWith('/') ? key.slice(1) : key;
-  return `${normalizedBase}/${normalizedKey}`;
-}
-
-function mapProfileToForm(data: ProducerProfileData): BusinessFormState {
-  const logoUrl = resolveVisualUrl(data.visual?.logoUrl, data.visual?.logoKey);
-  const bannerUrl = resolveVisualUrl(data.visual?.bannerUrl, data.visual?.bannerKey);
-
-  // Si no hay billingAddress, usar la dirección productiva (default)
-  const hasBillingAddress = data.fiscal?.billingAddress?.street !== null && data.fiscal?.billingAddress?.street !== undefined;
-
-  return {
-    businessName: data.story?.businessName ?? data.fiscal?.businessName ?? '',
-    legalName: data.fiscal?.legalName ?? '',
-    taxId: data.fiscal?.taxId ?? '',
-    entityType: data.fiscal?.entityType ?? '',
-    legalRepresentativeName: data.fiscal?.legalRepresentativeName ?? '',
-    foundedYear: data.location?.foundedYear ? String(data.location.foundedYear) : '',
-    teamSize: mapTeamSizeFromApi(data.location?.teamSize),
-    description: data.story?.description ?? '',
-    tagline: data.story?.tagline ?? '',
-    animalWelfare: data.story?.animalWelfare ?? '',
-    productionPhilosophy: data.story?.productionPhilosophy ?? '',
-    values: data.story?.values ?? [],
-    categories: data.fiscal?.categories ?? [],
-    phone: data.fiscal?.businessPhone ?? '',
-    // Si aún no tiene web/Instagram propios, se parte de lo indicado en la solicitud de alta.
-    website: data.story?.website ?? data.registration?.website ?? '',
-    introVideoUrl: data.story?.introVideoUrl ?? '',
-    instagram: data.story?.instagramHandle ?? data.registration?.instagram?.replace(/^@/, '') ?? '',
-    street: data.location?.street ?? '',
-    streetNumber: data.location?.streetNumber ?? '',
-    streetComplement: data.location?.streetComplement ?? '',
-    city: data.location?.city ?? '',
-    province: data.location?.province ?? '',
-    postalCode: data.location?.postalCode ?? '',
-    billingAddressSameAsProduction: !hasBillingAddress,
-    billingStreet: data.fiscal?.billingAddress?.street ?? '',
-    billingStreetNumber: data.fiscal?.billingAddress?.streetNumber ?? '',
-    billingStreetComplement: data.fiscal?.billingAddress?.streetComplement ?? '',
-    billingCity: data.fiscal?.billingAddress?.city ?? '',
-    billingProvince: data.fiscal?.billingAddress?.province ?? '',
-    billingPostalCode: data.fiscal?.billingAddress?.postalCode ?? '',
-    logo: logoUrl,
-    banner: bannerUrl,
-    logoKey: data.visual?.logoKey ?? null,
-    bannerKey: data.visual?.bannerKey ?? null,
-    teamPhotos: itemsFromApi(data.visual?.teamPhotos, (image) => resolveVisualUrl(image.url, image.key)),
-    locationImages: itemsFromApi(data.visual?.locationImages, (image) => resolveVisualUrl(image.url, image.key)),
-    galleryImages: itemsFromApi(data.visual?.galleryImages, (image) => resolveVisualUrl(image.url, image.key)),
-  };
-}
-
-/**
- * Determina si un campo específico es un bloqueador según el readiness report
- */
+/** ¿Este campo bloquea la publicación según el informe de readiness? */
 function isFieldBlocker(
   fieldKey: keyof ProducerReadinessReport['profileChecks'],
   readinessReport: ProducerReadinessReport | null,
 ): boolean {
-  if (!readinessReport) return false;
-  const check = readinessReport.profileChecks[fieldKey];
-  return !check.passed && !!check.blocker;
+  const check = readinessReport?.profileChecks?.[fieldKey];
+  return !!check && !check.passed && !!check.blocker;
 }
 
-/**
- * Componente indicador de campo obligatorio para publicar
- */
+/** Etiqueta «Obligatorio» junto a un campo que impide publicar. */
 function RequiredFieldIndicator({ isRequired }: { isRequired: boolean }) {
   if (!isRequired) return null;
   return (
@@ -313,96 +119,22 @@ function RequiredFieldIndicator({ isRequired }: { isRequired: boolean }) {
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────
-// Cálculo de completitud por secciones
-// ──────────────────────────────────────────────────────────────────────────
+type BusinessTab = 'datos' | 'direcciones' | 'tienda';
+const BUSINESS_TABS: ReadonlyArray<{ id: BusinessTab; label: string }> = [
+  { id: 'datos', label: 'Datos y contacto' },
+  { id: 'direcciones', label: 'Direcciones' },
+  { id: 'tienda', label: 'Tienda y galería' },
+];
 
-type SectionCompleteness = {
-  [key: string]: {
-    isComplete: boolean;
-    filledFields: number;
-    totalFields: number;
-    percent: number;
-  };
-};
-
-function calculateSectionCompleteness(form: BusinessFormState): SectionCompleteness {
-  return {
-    identity: {
-      isComplete: Boolean(form.businessName && form.legalName && form.taxId && form.entityType),
-      filledFields: [form.businessName, form.legalName, form.taxId, form.entityType].filter(Boolean).length,
-      totalFields: 4,
-      percent: 0, // se calcula abajo
-    },
-    contact: {
-      isComplete: Boolean(form.phone || form.website || form.instagram),
-      filledFields: [form.phone, form.website, form.instagram].filter(Boolean).length,
-      totalFields: 3,
-      percent: 0,
-    },
-    location: {
-      isComplete: Boolean(form.street && form.city && form.province && form.postalCode),
-      filledFields: [form.street, form.city, form.province, form.postalCode].filter(Boolean).length,
-      totalFields: 4,
-      percent: 0,
-    },
-    story: {
-      isComplete: Boolean(form.description && form.tagline && form.values.length > 0),
-      filledFields: [form.description, form.tagline, form.values.length > 0 ? 'true' : ''].filter(Boolean).length,
-      totalFields: 3,
-      percent: 0,
-    },
-    categories: {
-      isComplete: form.categories.length > 0,
-      filledFields: form.categories.length > 0 ? 1 : 0,
-      totalFields: 1,
-      percent: 0,
-    },
-    visual: {
-      isComplete: Boolean(form.logo && form.banner),
-      filledFields: [form.logo, form.banner].filter(Boolean).length,
-      totalFields: 2,
-      percent: 0,
-    },
-  } as const;
-}
-
-// ──────────────────────────────────────────────────────────────────────────
-// Helper para mostrar badge de completitud
-// ──────────────────────────────────────────────────────────────────────────
-
-interface SectionStatusBadgeProps {
-  isComplete: boolean;
-  percent: number;
-}
-
-function SectionStatusBadge({ isComplete, percent }: SectionStatusBadgeProps) {
-  if (isComplete) {
-    return (
-      <Badge variant="success" size="xs" className="w-fit self-start sm:self-auto gap-1">
-        <CheckCircle className="w-3 h-3" />
-        Completo
-      </Badge>
-    );
-  }
-  
-  if (percent >= 50) {
-    return (
-      <Badge variant="warning" size="xs" className="w-fit self-start sm:self-auto">
-        {percent}% completado
-      </Badge>
-    );
-  }
-  
-  return (
-    <Badge variant="outline" size="xs" className="w-fit self-start sm:self-auto">
-      {percent}% completado
-    </Badge>
-  );
+/** Nombre legible de una categoría (el formulario guarda el id; las antiguas de texto libre se muestran tal cual). */
+function categoryName(id: string): string {
+  return PRODUCER_CATEGORIES.find((category) => category.id === id)?.name ?? id;
 }
 
 export default function BusinessInfoPage() {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<BusinessTab>('datos');
+  const tabCls = (tab: BusinessTab) => (activeTab === tab ? undefined : 'hidden');
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -414,7 +146,7 @@ export default function BusinessInfoPage() {
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   /** Imagen rechazada como cabecera (no panorámica o pequeña) y el motivo: se ofrece adaptarla con el asistente. */
-  const [bannerIssue, setBannerIssue] = useState<{ file: File; message: string } | null>(null);
+  const [bannerIssue, setBannerIssue] = useState<{ file: File; message: string; adaptable: boolean } | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [uploadingImageIds, setUploadingImageIds] = useState<ReadonlySet<string>>(new Set());
   const [imageErrors, setImageErrors] = useState<Record<string, string>>({});
@@ -460,7 +192,7 @@ export default function BusinessInfoPage() {
       }
     });
     return candidates;
-  }, [form.teamPhotos, form.locationImages, form.galleryImages]);
+  }, [form]);
 
   const handleApplyAiPhoto = (collection: ProfilePhotoCollection, itemId: string, file: File) => {
     setForm((prev) => ({ ...prev, [collection]: replaceWithFile(prev[collection], itemId, file) }));
@@ -476,40 +208,8 @@ export default function BusinessInfoPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [isEditing, isDirty]);
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // Cálculos de completitud por sección (se memorizan para evitar recálculos)
-  // ──────────────────────────────────────────────────────────────────────────
-  
-  const sectionCompleteness = useMemo(() => {
-    const completeness = calculateSectionCompleteness(form);
-    
-    // Calcular porcentaje para cada sección
-    Object.keys(completeness).forEach((key) => {
-      completeness[key as keyof SectionCompleteness].percent =
-        completeness[key as keyof SectionCompleteness].totalFields > 0
-          ? Math.round((completeness[key as keyof SectionCompleteness].filledFields / completeness[key as keyof SectionCompleteness].totalFields) * 100)
-          : 0;
-    });
-
-    return completeness;
-  }, [
-    form.businessName, form.legalName, form.taxId, form.entityType,
-    form.phone, form.website, form.instagram,
-    form.street, form.city, form.province, form.postalCode,
-    form.description, form.tagline, form.values.length,
-    form.categories.length,
-    form.logo, form.banner,
-  ]);
-
-  // Completitud general
-  const overallCompleteness = useMemo(() => {
-    const sections = Object.values(sectionCompleteness);
-    const totalPercent = sections.length > 0
-      ? Math.round(sections.reduce((sum, s) => sum + s.percent, 0) / sections.length)
-      : 0;
-    const completedSections = sections.filter(s => s.isComplete).length;
-    return { totalPercent, completedSections, totalSections: sections.length };
-  }, [sectionCompleteness]);
+  const sectionCompleteness = useMemo(() => calculateSectionCompleteness(form), [form]);
+  const overallCompleteness = useMemo(() => summarizeCompleteness(sectionCompleteness), [sectionCompleteness]);
 
   useEffect(() => {
     let mounted = true;
@@ -557,25 +257,7 @@ export default function BusinessInfoPage() {
   }, [saveSuccess]);
 
   const validateForm = () => {
-    const nextErrors: Record<string, string> = {};
-    if (form.website.trim() && !/^https?:\/\//i.test(form.website.trim())) {
-      nextErrors.website = 'Incluye URL valida (http:// o https://)';
-    }
-    if (form.businessName.trim().length < 3) {
-      nextErrors.businessName = 'El nombre del negocio es obligatorio (mínimo 3 caracteres)';
-    }
-    if (form.description.trim() && form.description.trim().length < 50) {
-      nextErrors.description = 'Si añades una descripcion, debe tener al menos 50 caracteres';
-    }
-    if (form.tagline.trim() && form.tagline.trim().length < 3) {
-      nextErrors.tagline = 'El tagline debe tener al menos 3 caracteres';
-    }
-    // Solo se valida si el productor lo ha cambiado: un valor antiguo no debe bloquear otros cambios.
-    const video = form.introVideoUrl.trim();
-    if (video && video !== initialForm.introVideoUrl.trim() && !isValidVideoUrl(video)) {
-      nextErrors.introVideoUrl = 'Introduce un enlace válido de YouTube o Vimeo.';
-    }
-
+    const nextErrors = validateBusinessForm(form, initialForm);
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -626,7 +308,7 @@ export default function BusinessInfoPage() {
     // La cabecera tiene que ser panorámica y de un mínimo de resolución: si no, error y ayuda del asistente.
     const check = await checkBannerFile(file);
     if (!check.ok) {
-      setBannerIssue({ file, message: check.message });
+      setBannerIssue({ file, message: check.message, adaptable: check.adaptable });
       return;
     }
     await uploadBanner(file);
@@ -647,7 +329,11 @@ export default function BusinessInfoPage() {
     setForm((prev) => ({ ...prev, ...changes }));
     setInitialForm((prev) => ({ ...prev, ...changes }));
     setBannerIssue(null);
-    setSaveSuccess('Perfil guardado: tu foto de cabecera y tus textos ya están publicados.');
+    setSaveSuccess(
+      Object.keys(fields).length > 0
+        ? 'Perfil guardado: tu foto de cabecera y tus textos ya están publicados.'
+        : 'Cabecera guardada: ya está publicada en tu tienda.',
+    );
   };
 
   const handleCancel = () => {
@@ -668,46 +354,7 @@ export default function BusinessInfoPage() {
       return;
     }
 
-    const payload: UpdateProducerProfilePayload = {
-      businessName: form.businessName.trim() || undefined,
-      legalName: form.legalName.trim() || undefined,
-      taxId: form.taxId.trim() || undefined,
-      entityType: form.entityType || undefined,
-      legalRepresentativeName: form.legalRepresentativeName.trim() || undefined,
-      businessPhone: form.phone.trim() || undefined,
-      street: form.street.trim() || undefined,
-      streetNumber: form.streetNumber.trim() || undefined,
-      streetComplement: form.streetComplement.trim() || undefined,
-      city: form.city.trim() || undefined,
-      province: form.province || undefined,
-      postalCode: form.postalCode.trim() || undefined,
-      foundedYear: form.foundedYear ? Number(form.foundedYear) : undefined,
-      teamSize: form.teamSize || undefined,
-      billingAddressSameAsProduction: form.billingAddressSameAsProduction,
-      ...(
-        !form.billingAddressSameAsProduction && {
-          billingAddress: {
-            street: form.billingStreet.trim(),
-            streetNumber: form.billingStreetNumber.trim(),
-            streetComplement: form.billingStreetComplement.trim() || undefined,
-            city: form.billingCity.trim(),
-            province: form.billingProvince,
-            postalCode: form.billingPostalCode.trim(),
-          },
-        }
-      ),
-      tagline: clearableText(form.tagline, initialForm.tagline),
-      description: clearableText(form.description, initialForm.description),
-      animalWelfare: clearableText(form.animalWelfare, initialForm.animalWelfare),
-      productionPhilosophy: clearableText(form.productionPhilosophy, initialForm.productionPhilosophy),
-      values: form.values.length > 0 ? form.values : initialForm.values.length > 0 ? [] : undefined,
-      website: clearableText(form.website, initialForm.website),
-      introVideoUrl: clearableText(form.introVideoUrl, initialForm.introVideoUrl),
-      instagramHandle: clearableText(form.instagram, initialForm.instagram),
-      categories: form.categories.length > 0 ? form.categories : undefined,
-      ...(form.logoKey && { logoKey: form.logoKey }),
-      ...(form.bannerKey && { bannerKey: form.bannerKey }),
-    };
+    const payload = buildProfilePayload(form, initialForm);
 
     setIsSaving(true);
     setSaveError(null);
@@ -780,15 +427,9 @@ export default function BusinessInfoPage() {
 
   return (
     <div className="w-full">
-      {/* Adorno: recortado en su propio contenedor para que no genere scroll horizontal. */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-origen-pradera/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-      </div>
-      <div className="fixed bottom-0 left-0 w-48 h-48 bg-origen-hoja/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none" />
-
       <PageHeader
         title="Mi negocio"
-        description="Gestiona identidad legal, presencia comercial, historia de marca y ubicación productiva"
+        description="Identidad legal, contacto, direcciones, historia y fotos de tu negocio"
         badgeIcon={Store}
         badgeText="Negocio"
         tooltip="Negocio"
@@ -850,15 +491,14 @@ export default function BusinessInfoPage() {
             );
           })()}
 
-          <>
-              {!loadError &&
+          {!loadError &&
                 !form.businessName &&
                 !form.taxId &&
                 !form.description &&
                 form.categories.length === 0 && (
                   <Alert variant="organic" className="mb-6">
                     <AlertDescription>
-                      Aun no hay datos de negocio cargados. Empieza por completar nombre y ubicacion; la historia de tu marca es opcional.
+                      Aún no hay datos de tu negocio. Empieza por el nombre y la ubicación; la historia de tu marca es opcional.
                     </AlertDescription>
                   </Alert>
                 )}
@@ -883,6 +523,7 @@ export default function BusinessInfoPage() {
                   <BannerFormatAssist
                     file={bannerIssue.file}
                     message={bannerIssue.message}
+                    canAdapt={bannerIssue.adaptable}
                     onAdapted={uploadBanner}
                     onDismiss={() => setBannerIssue(null)}
                   />
@@ -1004,9 +645,18 @@ export default function BusinessInfoPage() {
                       {form.businessName || 'Perfil comercial'}
                     </CardTitle>
                     <CardDescription size="sm" className="mt-1 break-words">
-                      {form.tagline || 'Agrega un tagline para contar que hace unico tu negocio'}
+                      {form.tagline || 'Añade un eslogan que cuente qué hace único a tu negocio'}
                     </CardDescription>
                   </div>
+
+                  {!isEditing && (
+                    <Button onClick={() => setIsEditing(true)} size="md" className="w-full sm:mt-3 sm:w-auto sm:shrink-0">
+                      <span className="flex items-center justify-center gap-2">
+                        <Edit className="h-4 w-4" aria-hidden="true" />
+                        Editar información del negocio
+                      </span>
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -1039,36 +689,30 @@ export default function BusinessInfoPage() {
             />
           </div>
 
-          {!isEditing && (
-            <div className="mb-8 flex flex-col sm:flex-row sm:justify-end gap-3">
-              <Button onClick={() => setIsEditing(true)} size="md" disabled={isLoading} className="w-full sm:w-auto">
-                <span className="flex items-center justify-center gap-2">
-                  <Edit className="w-4 h-4" />
-                  Editar informacion del negocio
-                </span>
-              </Button>
-            </div>
-          )}
-          </>
-
-          {(
-            <motion.div 
+          <motion.div
               className="space-y-6"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              {/* Progress indicator */}
-              <Card className="border-origen-pradera/20 bg-linear-to-r from-origen-pradera/5 to-transparent">
-                <CardContent className="pt-6">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
+              {/* Progreso y secciones en una sola tarjeta: qué falta y dónde. */}
+              <Card>
+                <CardContent className="space-y-4 pt-5">
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-3">
                       <span className="text-sm font-medium text-origen-bosque">Completitud del perfil comercial</span>
                       <span className="text-lg font-bold text-hoja-tinta">{overallCompleteness.totalPercent}%</span>
                     </div>
-                    <div className="w-full h-2 bg-border rounded-full overflow-hidden">
-                      <motion.div 
-                        className="h-full bg-origen-pradera rounded-full"
+                    <div
+                      role="progressbar"
+                      aria-label="Completitud del perfil comercial"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={overallCompleteness.totalPercent}
+                      className="h-2 w-full overflow-hidden rounded-full bg-border"
+                    >
+                      <motion.div
+                        className="h-full rounded-full bg-origen-hoja"
                         initial={{ width: 0 }}
                         animate={{ width: `${overallCompleteness.totalPercent}%` }}
                         transition={{ duration: 0.5, ease: 'easeOut' }}
@@ -1078,49 +722,61 @@ export default function BusinessInfoPage() {
                       {overallCompleteness.completedSections} de {overallCompleteness.totalSections} secciones completadas
                     </p>
                   </div>
+
+                  <div role="tablist" aria-label="Secciones de Mi negocio" className="grid grid-cols-3 border-b border-border-subtle">
+                    {BUSINESS_TABS.map((tab) => {
+                      const selected = activeTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => setActiveTab(tab.id)}
+                          className={cn(
+                            '-mb-px min-h-11 border-b-2 px-1 text-center text-[13px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:text-sm',
+                            selected
+                              ? 'border-origen-bosque text-origen-bosque'
+                              : 'border-transparent text-text-subtle hover:text-origen-bosque',
+                          )}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Building2 className="w-5 h-5 text-hoja-tinta" />
-                      Identidad del negocio
-                    </CardTitle>
-                    <SectionStatusBadge 
-                      isComplete={sectionCompleteness.identity.isComplete}
-                      percent={sectionCompleteness.identity.percent}
-                    />
-                  </div>
-                </CardHeader>
+              <Card className={tabCls('datos')}>
+                <SectionHeader icon={Building2} title="Identidad del negocio" status={sectionCompleteness.identity} />
                 <CardContent>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2 col-span-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="businessName" className="flex items-center">
                         Nombre comercial
                         <RequiredFieldIndicator isRequired={isFieldBlocker('businessName', readinessReport)} />
                       </Label>
-                      <Input id="businessName" value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} disabled={!isEditing} />
+                      <Input id="businessName" value={form.businessName} onChange={(e) => setForm((prev) => ({ ...prev, businessName: e.target.value }))} disabled={!isEditing} />
                       {errors.businessName && <p className="text-xs text-feedback-danger">{errors.businessName}</p>}
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="legalName">Razon social</Label>
-                      <Input id="legalName" value={form.legalName} onChange={(e) => setForm({ ...form, legalName: e.target.value })} disabled={!isEditing} />
+                      <Label htmlFor="legalName">Razón social</Label>
+                      <Input id="legalName" value={form.legalName} onChange={(e) => setForm((prev) => ({ ...prev, legalName: e.target.value }))} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="taxId" className="flex items-center">
                         CIF / NIF
                         <RequiredFieldIndicator isRequired={isFieldBlocker('taxId', readinessReport)} />
                       </Label>
-                      <Input id="taxId" value={form.taxId} onChange={(e) => setForm({ ...form, taxId: e.target.value.toUpperCase() })} disabled={!isEditing} />
+                      <Input id="taxId" value={form.taxId} onChange={(e) => setForm((prev) => ({ ...prev, taxId: e.target.value.toUpperCase() }))} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="entityType" className="flex items-center">
                         Tipo de entidad
                         <RequiredFieldIndicator isRequired={isFieldBlocker('entityType', readinessReport)} />
                       </Label>
-                      <Select value={form.entityType} onValueChange={(v) => setForm({ ...form, entityType: v })} disabled={!isEditing}>
+                      <Select value={form.entityType} onValueChange={(v) => setForm((prev) => ({ ...prev, entityType: v }))} disabled={!isEditing}>
                         <SelectTrigger id="entityType" className="w-full">
                           <SelectValue placeholder="Selecciona una opcion" />
                         </SelectTrigger>
@@ -1133,15 +789,15 @@ export default function BusinessInfoPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="legalRepresentativeName">Representante legal</Label>
-                      <Input id="legalRepresentativeName" value={form.legalRepresentativeName} onChange={(e) => setForm({ ...form, legalRepresentativeName: e.target.value })} disabled={!isEditing} />
+                      <Input id="legalRepresentativeName" value={form.legalRepresentativeName} onChange={(e) => setForm((prev) => ({ ...prev, legalRepresentativeName: e.target.value }))} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="foundedYear">Ano de fundacion</Label>
-                      <Input id="foundedYear" value={form.foundedYear} onChange={(e) => setForm({ ...form, foundedYear: e.target.value.replace(/\D/g, '').slice(0, 4) })} disabled={!isEditing} />
+                      <Label htmlFor="foundedYear">Año de fundación</Label>
+                      <Input id="foundedYear" value={form.foundedYear} onChange={(e) => setForm((prev) => ({ ...prev, foundedYear: e.target.value.replace(/\D/g, '').slice(0, 4) }))} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="teamSize">Tamano del equipo</Label>
-                      <Select value={form.teamSize} onValueChange={(v) => setForm({ ...form, teamSize: v })} disabled={!isEditing}>
+                      <Label htmlFor="teamSize">Tamaño del equipo</Label>
+                      <Select value={form.teamSize} onValueChange={(v) => setForm((prev) => ({ ...prev, teamSize: v }))} disabled={!isEditing}>
                         <SelectTrigger id="teamSize" className="w-full">
                           <SelectValue placeholder="Selecciona una opcion" />
                         </SelectTrigger>
@@ -1156,33 +812,22 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Phone className="w-5 h-5 text-hoja-tinta" />
-                      Contacto y presencia web
-                    </CardTitle>
-                    <SectionStatusBadge 
-                      isComplete={sectionCompleteness.contact.isComplete}
-                      percent={sectionCompleteness.contact.percent}
-                    />
-                  </div>
-                </CardHeader>
+              <Card className={tabCls('datos')}>
+                <SectionHeader icon={Phone} title="Contacto y presencia web" status={sectionCompleteness.contact} />
                 <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div className="space-y-2">
-                      <Label htmlFor="businessPhone">Telefono</Label>
-                      <Input id="businessPhone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} disabled={!isEditing} />
+                      <Label htmlFor="businessPhone">Teléfono</Label>
+                      <Input id="businessPhone" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="website">Sitio web</Label>
-                      <Input id="website" maxLength={300} value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} disabled={!isEditing} placeholder="https://..." />
+                      <Input id="website" maxLength={300} value={form.website} onChange={(e) => setForm((prev) => ({ ...prev, website: e.target.value }))} disabled={!isEditing} placeholder="https://..." />
                       {errors.website && <p className="text-xs text-feedback-danger">{errors.website}</p>}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="instagram">Instagram</Label>
-                      <Input id="instagram" maxLength={100} value={form.instagram} onChange={(e) => setForm({ ...form, instagram: e.target.value.replace(/^@/, '') })} disabled={!isEditing} placeholder="@usuario" />
+                      <Input id="instagram" maxLength={100} value={form.instagram} onChange={(e) => setForm((prev) => ({ ...prev, instagram: e.target.value.replace(/^@/, '') }))} disabled={!isEditing} placeholder="@usuario" />
                     </div>
                   </div>
                   {registeredSocials.length > 0 && (
@@ -1205,46 +850,35 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <MapPin className="w-5 h-5 text-hoja-tinta" />
-                      Direccion productiva
-                    </CardTitle>
-                    <SectionStatusBadge 
-                      isComplete={sectionCompleteness.location.isComplete}
-                      percent={sectionCompleteness.location.percent}
-                    />
-                  </div>
-                </CardHeader>
+              <Card className={tabCls('direcciones')}>
+                <SectionHeader icon={MapPin} title="Dirección productiva" status={sectionCompleteness.location} />
                 <CardContent>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="street">Calle</Label>
-                      <Input id="street" value={form.street} onChange={(e) => setForm({ ...form, street: e.target.value })} disabled={!isEditing} />
+                      <Input id="street" value={form.street} onChange={(e) => setForm((prev) => ({ ...prev, street: e.target.value }))} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="streetNumber">Numero</Label>
-                      <Input id="streetNumber" value={form.streetNumber} onChange={(e) => setForm({ ...form, streetNumber: e.target.value })} disabled={!isEditing} />
+                      <Label htmlFor="streetNumber">Número</Label>
+                      <Input id="streetNumber" value={form.streetNumber} onChange={(e) => setForm((prev) => ({ ...prev, streetNumber: e.target.value }))} disabled={!isEditing} />
                     </div>
-                    <div className="space-y-2 col-span-2">
+                    <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="streetComplement">Complemento</Label>
-                      <Input id="streetComplement" value={form.streetComplement} onChange={(e) => setForm({ ...form, streetComplement: e.target.value })} disabled={!isEditing} />
+                      <Input id="streetComplement" value={form.streetComplement} onChange={(e) => setForm((prev) => ({ ...prev, streetComplement: e.target.value }))} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="city" className="flex items-center">
                         Ciudad
                         <RequiredFieldIndicator isRequired={isFieldBlocker('location', readinessReport)} />
                       </Label>
-                      <Input id="city" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} disabled={!isEditing} />
+                      <Input id="city" value={form.city} onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))} disabled={!isEditing} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="province" className="flex items-center">
                         Provincia
                         <RequiredFieldIndicator isRequired={isFieldBlocker('location', readinessReport)} />
                       </Label>
-                      <Select value={form.province} onValueChange={(v) => setForm({ ...form, province: v })} disabled={!isEditing}>
+                      <Select value={form.province} onValueChange={(v) => setForm((prev) => ({ ...prev, province: v }))} disabled={!isEditing}>
                         <SelectTrigger id="province" className="w-full">
                           <SelectValue placeholder="Selecciona una provincia" />
                         </SelectTrigger>
@@ -1257,7 +891,7 @@ export default function BusinessInfoPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="postalCode" className="flex items-center">
-                        Codigo postal
+                        Código postal
                         <RequiredFieldIndicator isRequired={isFieldBlocker('location', readinessReport)} />
                       </Label>
                       <Input
@@ -1269,7 +903,7 @@ export default function BusinessInfoPage() {
                             if (suggested) setForm((prev) => ({ ...prev, province: suggested }));
                           }
                         }}
-                        onChange={(e) => setForm({ ...form, postalCode: e.target.value.replace(/\D/g, '').slice(0, 5) })}
+                        onChange={(e) => setForm((prev) => ({ ...prev, postalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))}
                         disabled={!isEditing}
                       />
                     </div>
@@ -1277,49 +911,39 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <MapPin className="w-5 h-5 text-hoja-tinta" />
-                      Direccion de facturacion
-                    </CardTitle>
-                    <Badge variant="outline" size="xs" className="w-fit self-start sm:self-auto">
-                      Opcional
-                    </Badge>
-                  </div>
-                </CardHeader>
+              <Card className={tabCls('direcciones')}>
+                <SectionHeader icon={MapPin} title="Dirección de facturación" trailing={<Badge variant="outline" size="xs" className="w-fit">Opcional</Badge>} />
                 <CardContent>
                   <div className="space-y-4">
                     <CheckboxWithLabel
                       id="billingAddressSameAsProduction"
-                      label="Usar la misma direccion que la productiva"
+                      label="Usar la misma dirección que la productiva"
                       checked={form.billingAddressSameAsProduction}
-                      onCheckedChange={(checked) => setForm({ ...form, billingAddressSameAsProduction: checked === true })}
+                      onCheckedChange={(checked) => setForm((prev) => ({ ...prev, billingAddressSameAsProduction: checked === true }))}
                       disabled={!isEditing}
                     />
 
                     {!form.billingAddressSameAsProduction && (
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
                           <Label htmlFor="billingStreet">Calle</Label>
-                          <Input id="billingStreet" value={form.billingStreet} onChange={(e) => setForm({ ...form, billingStreet: e.target.value })} disabled={!isEditing} />
+                          <Input id="billingStreet" value={form.billingStreet} onChange={(e) => setForm((prev) => ({ ...prev, billingStreet: e.target.value }))} disabled={!isEditing} />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="billingStreetNumber">Numero</Label>
-                          <Input id="billingStreetNumber" value={form.billingStreetNumber} onChange={(e) => setForm({ ...form, billingStreetNumber: e.target.value })} disabled={!isEditing} />
+                          <Label htmlFor="billingStreetNumber">Número</Label>
+                          <Input id="billingStreetNumber" value={form.billingStreetNumber} onChange={(e) => setForm((prev) => ({ ...prev, billingStreetNumber: e.target.value }))} disabled={!isEditing} />
                         </div>
-                        <div className="space-y-2 col-span-2">
+                        <div className="space-y-2 sm:col-span-2">
                           <Label htmlFor="billingStreetComplement">Complemento</Label>
-                          <Input id="billingStreetComplement" value={form.billingStreetComplement} onChange={(e) => setForm({ ...form, billingStreetComplement: e.target.value })} disabled={!isEditing} />
+                          <Input id="billingStreetComplement" value={form.billingStreetComplement} onChange={(e) => setForm((prev) => ({ ...prev, billingStreetComplement: e.target.value }))} disabled={!isEditing} />
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="billingCity">Ciudad</Label>
-                          <Input id="billingCity" value={form.billingCity} onChange={(e) => setForm({ ...form, billingCity: e.target.value })} disabled={!isEditing} />
+                          <Input id="billingCity" value={form.billingCity} onChange={(e) => setForm((prev) => ({ ...prev, billingCity: e.target.value }))} disabled={!isEditing} />
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="billingProvince">Provincia</Label>
-                          <Select value={form.billingProvince} onValueChange={(v) => setForm({ ...form, billingProvince: v })} disabled={!isEditing}>
+                          <Select value={form.billingProvince} onValueChange={(v) => setForm((prev) => ({ ...prev, billingProvince: v }))} disabled={!isEditing}>
                             <SelectTrigger id="billingProvince" className="w-full">
                               <SelectValue placeholder="Selecciona una provincia" />
                             </SelectTrigger>
@@ -1331,8 +955,8 @@ export default function BusinessInfoPage() {
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="billingPostalCode">Codigo postal</Label>
-                          <Input id="billingPostalCode" value={form.billingPostalCode} onChange={(e) => setForm({ ...form, billingPostalCode: e.target.value.replace(/\D/g, '').slice(0, 5) })} disabled={!isEditing} />
+                          <Label htmlFor="billingPostalCode">Código postal</Label>
+                          <Input id="billingPostalCode" value={form.billingPostalCode} onChange={(e) => setForm((prev) => ({ ...prev, billingPostalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))} disabled={!isEditing} />
                         </div>
                       </div>
                     )}
@@ -1340,52 +964,38 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card id="historia" className="scroll-mt-24">
-                <CardHeader>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <FileText className="w-5 h-5 text-hoja-tinta" />
-                      Historia y valores
-                      <Badge variant="neutral" size="xs">Opcional</Badge>
-                    </CardTitle>
-                    <div className="flex items-center gap-2">
-                      <SectionStatusBadge
-                        isComplete={sectionCompleteness.story.isComplete}
-                        percent={sectionCompleteness.story.percent}
-                      />
-                    </div>
-                  </div>
-                </CardHeader>
+              <Card id="historia" className={cn('scroll-mt-24', tabCls('tienda'))}>
+                <SectionHeader icon={FileText} title="Historia y valores" tags={<><Badge variant="neutral" size="xs">Opcional</Badge></>} status={sectionCompleteness.story} />
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="tagline" className="flex items-center">
-                      Tagline
+                      Eslogan
                     </Label>
-                    <Input id="tagline" maxLength={150} value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} disabled={!isEditing} />
+                    <Input id="tagline" maxLength={150} value={form.tagline} onChange={(e) => setForm((prev) => ({ ...prev, tagline: e.target.value }))} disabled={!isEditing} />
                     {errors.tagline && <p className="text-xs text-feedback-danger">{errors.tagline}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="businessDescription" className="flex items-center">
-                      Descripcion
+                      Descripción
                     </Label>
-                    <Textarea id="businessDescription" maxLength={2000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} disabled={!isEditing} rows={5} />
+                    <Textarea id="businessDescription" maxLength={2000} value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} disabled={!isEditing} rows={5} />
                     {errors.description && <p className="text-xs text-feedback-danger">{errors.description}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="introVideoUrl">Video de presentacion</Label>
-                    <Input id="introVideoUrl" maxLength={500} value={form.introVideoUrl} onChange={(e) => setForm({ ...form, introVideoUrl: e.target.value })} disabled={!isEditing} placeholder="https://youtube.com/watch?v=..." />
+                    <Label htmlFor="introVideoUrl">Vídeo de presentación</Label>
+                    <Input id="introVideoUrl" maxLength={500} value={form.introVideoUrl} onChange={(e) => setForm((prev) => ({ ...prev, introVideoUrl: e.target.value }))} disabled={!isEditing} placeholder="https://youtube.com/watch?v=..." />
                     {errors.introVideoUrl && <p className="text-xs text-feedback-danger">{errors.introVideoUrl}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="productionPhilosophy">Filosofia de produccion</Label>
-                    <Textarea id="productionPhilosophy" maxLength={1000} value={form.productionPhilosophy} onChange={(e) => setForm({ ...form, productionPhilosophy: e.target.value })} disabled={!isEditing} rows={4} />
+                    <Label htmlFor="productionPhilosophy">Filosofía de producción</Label>
+                    <Textarea id="productionPhilosophy" maxLength={1000} value={form.productionPhilosophy} onChange={(e) => setForm((prev) => ({ ...prev, productionPhilosophy: e.target.value }))} disabled={!isEditing} rows={4} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="animalWelfare" className="flex items-center gap-2">
                       Bienestar animal
                       <Badge variant="neutral" size="xs">Si aplica</Badge>
                     </Label>
-                    <Textarea id="animalWelfare" maxLength={1000} value={form.animalWelfare} onChange={(e) => setForm({ ...form, animalWelfare: e.target.value })} disabled={!isEditing} rows={3} placeholder="Cría en libertad, alimentación natural, sin antibióticos…" />
+                    <Textarea id="animalWelfare" maxLength={1000} value={form.animalWelfare} onChange={(e) => setForm((prev) => ({ ...prev, animalWelfare: e.target.value }))} disabled={!isEditing} rows={3} placeholder="Cría en libertad, alimentación natural, sin antibióticos…" />
                     <p className="text-xs text-muted-foreground">Solo si tu negocio trabaja con animales: condiciones de cría y cuidados.</p>
                   </div>
                   <div className="space-y-2">
@@ -1408,19 +1018,12 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card id="galeria" className="scroll-mt-24">
-                <CardHeader>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Images className="w-5 h-5 text-hoja-tinta" />
-                      Fotos de tu proyecto
-                      <Badge variant="neutral" size="xs">Opcional</Badge>
-                    </CardTitle>
-                  </div>
+              <Card id="galeria" className={cn('scroll-mt-24', tabCls('tienda'))}>
+                <SectionHeader icon={Images} title="Fotos de tu proyecto" tags={<Badge variant="neutral" size="xs">Opcional</Badge>}>
                   <CardDescription size="sm">
                     Se muestran en tu página pública. Ordénalas como quieras que las vea el cliente. Los cambios se publican al guardar.
                   </CardDescription>
-                </CardHeader>
+                </SectionHeader>
                 <CardContent className="space-y-8">
                   <section aria-labelledby="galeria-proceso-titulo" className="space-y-3">
                     <div>
@@ -1481,31 +1084,19 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Tags className="w-5 h-5 text-hoja-tinta" />
-                      Categorias
-                      <RequiredFieldIndicator isRequired={isFieldBlocker('categories', readinessReport)} />
-                    </CardTitle>
-                    <SectionStatusBadge
-                      isComplete={sectionCompleteness.categories.isComplete}
-                      percent={sectionCompleteness.categories.percent}
-                    />
-                  </div>
-                </CardHeader>
+              <Card className={tabCls('tienda')}>
+                <SectionHeader icon={Tags} title="Categorías" tags={<><RequiredFieldIndicator isRequired={isFieldBlocker('categories', readinessReport)} /></>} status={sectionCompleteness.categories} />
                 <CardContent>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {form.categories.map((cat) => (
                       <Badge key={cat} variant="leaf" size="md" className="px-3 py-1.5">
-                        {cat}
+                        {categoryName(cat)}
                         {isEditing && (
                           <button
                             type="button"
                             className="ml-2 p-0.5 rounded-full hover:text-feedback-danger"
                             onClick={() => handleRemoveCategory(cat)}
-                            aria-label={`Eliminar categoría ${cat}`}
+                            aria-label={`Eliminar categoría ${categoryName(cat)}`}
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -1542,8 +1133,7 @@ export default function BusinessInfoPage() {
                   )}
                 </CardContent>
               </Card>
-            </motion.div>
-          )}
+          </motion.div>
         </div>
       </div>
 
@@ -1560,7 +1150,7 @@ export default function BusinessInfoPage() {
               </p>
             )}
             <div className="flex gap-2">
-              <Button variant="ghost" size="md" className="flex-1" onClick={handleCancel}>
+              <Button variant="ghost" size="md" className={cn(TINTED_BUTTON, 'flex-1')} onClick={handleCancel}>
                 <span className="flex items-center gap-2 whitespace-nowrap flex-nowrap">
                   <X className="w-4 h-4" />
                   Cancelar

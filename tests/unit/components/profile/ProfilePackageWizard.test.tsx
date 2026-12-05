@@ -37,8 +37,15 @@ function setup(onSave = vi.fn().mockResolvedValue(undefined)) {
   return onSave;
 }
 
+const VALID_TEXT = 'Elaboramos miel de azahar en nuestras colmenas de Sevilla';
+
+async function toPhotoStep(text = VALID_TEXT) {
+  await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), text);
+  await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+}
+
 async function fillForm() {
-  await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel de azahar');
+  await toPhotoStep();
   await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
 }
 
@@ -52,31 +59,56 @@ describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + tex
     vi.stubGlobal('fetch', vi.fn(async () => ({ blob: async () => new Blob(['abc'], { type: 'image/jpeg' }) })));
   });
 
-  it('el paquete cuesta 2 créditos, la foto es obligatoria y no se puede crear hasta tener respuesta y foto válida', async () => {
+  it('va por pasos: primero el negocio (con ejemplos), luego la foto obligatoria; el paquete cuesta 2 créditos y no se crea sin respuesta y foto válida', async () => {
     setup();
+    expect(screen.getByText('Paso 1 de 2')).toBeInTheDocument();
+    expect(screen.getByTestId('answer-examples')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    await toPhotoStep();
+    expect(screen.getByText('Paso 2 de 2')).toBeInTheDocument();
     const create = screen.getByRole('button', { name: 'Crear mi perfil (2 créditos)' });
     expect(screen.getByText('Obligatoria')).toBeInTheDocument();
     expect(screen.getByText(/La foto tiene que ser horizontal/)).toBeInTheDocument();
-    expect(create).toBeDisabled();
-    await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel');
     expect(create).toBeDisabled(); // falta la foto
     await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
     await waitFor(() => expect(create).toBeEnabled());
     expect(await screen.findByText(/Foto válida \(2400×900 px\)/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('package-credits')).toHaveTextContent('Te quedan 4 créditos'));
+    await userEvent.click(screen.getByRole('button', { name: 'Atrás' }));
+    expect(screen.getByText('Paso 1 de 2')).toBeInTheDocument();
   });
 
-  it('una foto vertical grande se acepta y avisa de que el asistente la ajustará sin coste extra', async () => {
+  it('una descripción insuficiente o inapropiada no pasa al paso de la foto: no llama al backend ni gasta créditos', async () => {
+    setup();
+    await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel');
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(await screen.findByText(/Necesitamos algo más de información/)).toBeInTheDocument();
+    expect(screen.getByText('Paso 1 de 2')).toBeInTheDocument();
+    expect(packageMock).not.toHaveBeenCalled();
+  });
+
+  it('una foto apaisada grande no panorámica se acepta y avisa de que el asistente la ajustará sin coste extra', async () => {
+    dims.mockResolvedValue({ width: 3000, height: 2000 });
+    setup();
+    await toPhotoStep();
+    await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
+    expect(await screen.findByText(/no tiene las proporciones de una cabecera \(3000×2000 px\)/)).toBeInTheDocument();
+    expect(screen.getByText(/el asistente la ajustará al crear tu perfil/i)).toBeInTheDocument();
+  });
+
+  it('una foto vertical se rechaza (no se vería bien en panorámica) y no deja crear el perfil', async () => {
     dims.mockResolvedValue({ width: 900, height: 1400 });
     setup();
+    await toPhotoStep();
     await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
-    expect(await screen.findByText(/No es horizontal \(900×1400 px\): el asistente la ajustará/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('no es lo bastante horizontal');
+    expect(screen.getByRole('button', { name: 'Crear mi perfil (2 créditos)' })).toBeDisabled();
   });
 
   it('una foto demasiado pequeña da error claro y no deja crear el perfil', async () => {
     dims.mockResolvedValue({ width: 500, height: 400 });
     setup();
-    await userEvent.type(screen.getByLabelText('¿Qué elaboras o cultivas?'), 'Miel');
+    await toPhotoStep();
     await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
     expect(await screen.findByRole('alert')).toHaveTextContent('demasiado pequeña');
     expect(screen.getByRole('button', { name: 'Crear mi perfil (2 créditos)' })).toBeDisabled();
@@ -89,11 +121,13 @@ describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + tex
     await fillForm();
     await userEvent.click(await screen.findByRole('button', { name: 'Crear mi perfil (2 créditos)' }));
     await waitFor(() => expect(packageMock).toHaveBeenCalledTimes(1));
-    expect(packageMock).toHaveBeenCalledWith(expect.objectContaining({ answers: { whatYouDo: 'Miel de azahar' }, banner: expect.any(File) }));
+    expect(packageMock).toHaveBeenCalledWith(expect.objectContaining({ answers: { whatYouDo: VALID_TEXT }, banner: expect.any(File) }));
 
     expect(await screen.findByText('Tu perfil está listo para revisar')).toBeInTheDocument();
     expect(screen.getByText('Ajustada por el asistente')).toBeInTheDocument();
     expect(screen.getByAltText('Tu foto de cabecera')).toBeInTheDocument();
+    expect(screen.getByTestId('review-summary')).toHaveTextContent('la foto de cabecera y 2 textos');
+    expect(screen.getByTestId('review-tagline-preview')).toHaveTextContent('Miel de mi pueblo');
 
     // editar un texto y quitar el otro
     const tagline = screen.getByLabelText('Eslogan', { selector: 'textarea' });

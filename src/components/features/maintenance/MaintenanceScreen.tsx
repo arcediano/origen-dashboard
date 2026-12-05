@@ -15,6 +15,7 @@
 import { RefreshCw, Wrench } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { DEFAULT_MAINTENANCE_MESSAGE } from '@/lib/maintenance';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 export interface MaintenanceScreenProps {
   /** Mensaje del administrador (`maintenanceMessage`). Vacío → texto por defecto. */
@@ -64,6 +65,7 @@ export function MaintenanceScreen({ message }: MaintenanceScreenProps) {
         <div className="mt-8 flex justify-center">
           <Button
             variant="outline"
+            className={TINTED_BUTTON}
             leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
             onClick={() => window.location.reload()}
           >

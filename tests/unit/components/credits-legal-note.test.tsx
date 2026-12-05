@@ -14,6 +14,15 @@ describe('CreditsLegalNote', () => {
     expect(box).toHaveTextContent(/Si te das de baja de Origen, pierdes el saldo/);
   });
 
+  it('modal (collapsible): resumen visible y condiciones completas plegadas', () => {
+    render(<CreditsLegalNote variant="purchase" collapsible />);
+    const box = screen.getByTestId('credits-legal-purchase');
+    expect(box.tagName).toBe('DETAILS');
+    expect(box).not.toHaveAttribute('open');
+    expect(box).toHaveTextContent(/IVA incluido · No caducan · No se reembolsan/);
+    expect(box).toHaveTextContent(/Tu factura es la de esta compra de créditos/);
+  });
+
   it('reserva: se descuenta al reservar, se devuelven créditos (no dinero) y no hay factura por reserva', () => {
     render(<CreditsLegalNote variant="reservation" />);
     const box = screen.getByTestId('credits-legal-reservation');

@@ -15,7 +15,7 @@ const POINTS: Record<CreditsLegalVariant, { title: string; items: string[] }> = 
     items: [
       'Créditos para usar los servicios de Origen: el asistente de IA (productos, fotos y perfil) y la publicidad dentro de Origen.',
       'El precio de cada pack ya incluye el IVA (21 %). Te mostramos el desglose antes de pagar.',
-      'Tu factura es la de esta compra de créditos. La encontrarás en Finanzas → Facturas de Origen. Usar los créditos después no genera otra factura.',
+      'Tu factura es la de esta compra de créditos. La encontrarás en Finanzas → Facturación → Comisiones y servicios. Usar los créditos después no genera otra factura.',
       'Los créditos no caducan y no son dinero. Una vez comprados no se reembolsan, ni se canjean por euros ni se transfieren a otra cuenta.',
       'Solo se descuentan cuando el servicio te entrega el resultado: si la IA falla y no te da nada, no pierdes créditos.',
       'Si te das de baja de Origen, pierdes el saldo que te quede, sin reembolso.',
@@ -33,8 +33,47 @@ const POINTS: Record<CreditsLegalVariant, { title: string; items: string[] }> = 
   },
 };
 
-export function CreditsLegalNote({ variant }: { variant: CreditsLegalVariant }) {
+const SUMMARY: Record<CreditsLegalVariant, string> = {
+  purchase: 'IVA incluido · No caducan · No se reembolsan',
+  reservation: 'Se devuelven créditos, no dinero · Sin factura por reserva',
+};
+
+interface CreditsLegalNoteProps {
+  variant: CreditsLegalVariant;
+  /** En espacios reducidos (modales): una línea resumen y las condiciones completas plegadas. */
+  collapsible?: boolean;
+}
+
+export function CreditsLegalNote({ variant, collapsible = false }: CreditsLegalNoteProps) {
   const { title, items } = POINTS[variant];
+  const list = (
+    <ul className="mt-2 list-disc space-y-1.5 pl-5 text-text-subtle marker:text-hoja-tinta">
+      {items.map((t) => (
+        <li key={t}>{t}</li>
+      ))}
+    </ul>
+  );
+
+  if (collapsible) {
+    return (
+      <details
+        className="group rounded-xl border border-border-subtle bg-surface-alt text-sm text-origen-oscuro"
+        data-testid={`credits-legal-${variant}`}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera [&::-webkit-details-marker]:hidden">
+          <Info className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-origen-bosque">{title}</span>
+            <span className="block text-xs text-text-subtle">{SUMMARY[variant]}</span>
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-hoja-tinta underline underline-offset-2 group-open:hidden">Ver condiciones</span>
+          <span className="hidden shrink-0 text-xs font-semibold text-hoja-tinta underline underline-offset-2 group-open:inline">Ocultar</span>
+        </summary>
+        <div className="px-3 pb-3">{list}</div>
+      </details>
+    );
+  }
+
   return (
     <section
       className="rounded-xl border border-border-subtle bg-surface-alt p-3 text-sm text-origen-oscuro"
@@ -45,11 +84,7 @@ export function CreditsLegalNote({ variant }: { variant: CreditsLegalVariant }) 
         <Info className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
         {title}
       </h3>
-      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-text-subtle marker:text-hoja-tinta">
-        {items.map((t) => (
-          <li key={t}>{t}</li>
-        ))}
-      </ul>
+      {list}
     </section>
   );
 }

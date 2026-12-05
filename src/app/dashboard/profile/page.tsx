@@ -11,12 +11,13 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { Avatar, Card, CardContent, CardHeader, CardTitle, PageLoader } from '@arcediano/ux-library';
+import { Card, CardContent, CardHeader, CardTitle, PageLoader } from '@arcediano/ux-library';
 import { Badge, Button } from '@arcediano/ux-library';
-import { Progress } from '@arcediano/ux-library';
+import { ProfileHubHero } from './components/ProfileHubHero';
 import { useProducerProfile } from '@/components/features/dashboard/hooks';
 import { useAuth } from '@/contexts/AuthContext';
 import { useReadiness } from '@/contexts/ReadinessContext';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { getProducerProfile, type ProducerProfileData } from '@/lib/api/producers';
 
 const itemVariants = {
@@ -109,69 +110,14 @@ export default function ProfilePage() {
       <div className="container mx-auto px-4 pb-6 sm:px-6 sm:pb-8 lg:px-8 lg:pb-10">
 
       {/* ── Identidad del negocio: logo + nombre ── */}
-      <Card className="mt-4 border-border-subtle bg-surface-alt shadow-sm sm:mt-6" data-testid="profile-identity">
-        <CardContent className="flex items-center gap-4 p-4 sm:p-5">
-          <Avatar
-            src={logoUrl}
-            alt={businessName ? `Logo de ${businessName}` : 'Logo del negocio'}
-            shape="rounded"
-            size="xl"
-            className="h-16 w-16 shrink-0 border border-border-subtle bg-white sm:h-20 sm:w-20"
-            fallback={<span className="text-xl font-bold text-hoja-tinta">{(businessName || '?').charAt(0).toUpperCase()}</span>}
-          />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold text-origen-bosque sm:text-lg">{businessName || 'Tu negocio'}</p>
-            {business?.story?.tagline && (
-              <p className="truncate text-sm text-text-subtle">{business.story.tagline}</p>
-            )}
-            {!logoUrl && (
-              <Link href="/dashboard/profile/business" className="mt-1 inline-block text-xs font-medium text-origen-pino hover:underline">
-                Añade tu logo para que los clientes te reconozcan
-              </Link>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Barra de completitud ── */}
-      <div className="mt-4 mb-5 sm:mt-6 sm:mb-8">
-
-        {/* Móvil: fila compacta */}
-        <div className="lg:hidden flex items-center gap-3 p-4 rounded-2xl bg-surface-alt border border-border-subtle">
-          <div className="w-10 h-10 rounded-xl bg-origen-pradera/10 flex items-center justify-center shrink-0">
-            <User className="w-5 h-5 text-hoja-tinta" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-1.5">
-              <p className="text-sm font-medium text-origen-bosque">Completitud del perfil</p>
-              <span className="text-sm font-bold text-hoja-tinta">{completion}%</span>
-            </div>
-            <Progress value={completion} className="h-1.5" />
-            <p className="text-xs text-text-subtle mt-1">{pendingItems} elementos por completar</p>
-          </div>
-        </div>
-
-        {/* Desktop: card completa */}
-        <Card className="hidden lg:block border-origen-pradera/20 bg-white">
-          <CardContent className="p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-origen-pradera/10 flex items-center justify-center">
-                  <User className="w-6 h-6 text-hoja-tinta" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-origen-bosque">Completitud del perfil</h3>
-                  <p className="text-sm text-muted-foreground">Te faltan {pendingItems} elementos por completar</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="w-32"><Progress value={completion} className="h-2" /></div>
-                <span className="text-sm font-medium text-origen-bosque">{completion}%</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <ProfileHubHero
+        businessName={businessName}
+        tagline={business?.story?.tagline}
+        logoUrl={logoUrl}
+        completion={completion}
+        pendingItems={pendingItems}
+      />
+      <div className="mb-5 sm:mb-6" />
 
       {/* ── Móvil: lista de navegación nativa ── */}
       <div className="lg:hidden rounded-2xl border border-border-subtle overflow-hidden bg-surface-alt divide-y divide-border-subtle">
@@ -244,7 +190,7 @@ export default function ProfilePage() {
               <div className="flex-1" />
               <div className="flex justify-end mt-4">
                 <Link href="/dashboard/profile/personal">
-                  <Button variant="secondary" size="sm">
+                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
                     <span className="flex items-center gap-1">
                       Ver detalles
                       <ChevronRight className="w-4 h-4" />
@@ -275,7 +221,7 @@ export default function ProfilePage() {
               <div className="flex-1" />
               <div className="flex justify-end mt-4">
                 <Link href="/dashboard/profile/business">
-                  <Button variant="secondary" size="sm">
+                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
                     <span className="flex items-center gap-1">
                       Ver detalles
                       <ChevronRight className="w-4 h-4" />
@@ -308,7 +254,7 @@ export default function ProfilePage() {
               <div className="flex-1" />
               <div className="flex justify-end mt-4">
                 <Link href="/dashboard/profile/certifications">
-                  <Button variant="secondary" size="sm">
+                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
                     <span className="flex items-center gap-1">
                       Ver detalles
                       <ChevronRight className="w-4 h-4" />

@@ -2,7 +2,7 @@
 
 /**
  * Campañas y rendimiento (menú Marketing → Publicidad): reservar un punto, el rendimiento medido y las campañas del productor.
- * Las facturas de publicidad viven en Finanzas → Facturas de Origen (aquí solo hay un enlace). Diseñada primero para móvil:
+ * Las facturas de publicidad viven en Finanzas → Facturación → Comisiones y servicios (aquí solo hay un enlace). Diseñada primero para móvil:
  * una columna, bloques completos y rejilla de dos columnas desde escritorio.
  */
 
@@ -91,7 +91,7 @@ export default function PublicidadPage() {
             badgeText="Publicidad"
             badgeIcon={Megaphone}
             tooltip="Publicidad"
-            tooltipDetailed="Aquí ves cuántas veces se ha visto y pulsado tu publicidad y el estado de cada campaña. Las facturas de publicidad están en Finanzas → Facturas de Origen."
+            tooltipDetailed="Aquí ves cuántas veces se ha visto y pulsado tu publicidad y el estado de cada campaña. Las facturas de publicidad están en Finanzas → Facturación → Comisiones y servicios."
             actions={
               <Link href="/dashboard/account/publicidad/reservar">
                 <Button variant="primary" size="sm" data-testid="reserve-cta">
@@ -179,7 +179,7 @@ export default function PublicidadPage() {
 
           {/* Las facturas de publicidad viven en Finanzas */}
           <Link
-            href="/dashboard/finanzas/facturas-origen"
+            href="/dashboard/finanzas/facturacion?tab=comisiones"
             className="flex items-center gap-3 rounded-2xl border border-border bg-surface-alt p-4 shadow-subtle transition-colors hover:border-origen-pradera"
             data-testid="ad-invoices-link"
           >
@@ -188,7 +188,7 @@ export default function PublicidadPage() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-origen-bosque">Facturas de publicidad</span>
-              <span className="block text-sm text-text-subtle">Las encuentras en Finanzas → Facturas de Origen, con sus rectificativas.</span>
+              <span className="block text-sm text-text-subtle">Las encuentras en Finanzas → Facturación → Comisiones y servicios, con sus rectificativas.</span>
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-origen-pino" aria-hidden="true" />
           </Link>

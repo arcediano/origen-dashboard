@@ -51,9 +51,9 @@ describe('Publicidad (Mi cuenta)', () => {
     expect(cards[2]).toHaveTextContent('Restante hoy 6,40 €');
   });
 
-  it('las facturas de publicidad no se listan aquí: enlazan a Finanzas → Facturas de Origen', async () => {
+  it('las facturas de publicidad no se listan aquí: enlazan a Finanzas → Facturación → Comisiones y servicios', async () => {
     render(<PublicidadPage />);
-    expect(await screen.findByTestId('ad-invoices-link')).toHaveAttribute('href', '/dashboard/finanzas/facturas-origen');
+    expect(await screen.findByTestId('ad-invoices-link')).toHaveAttribute('href', '/dashboard/finanzas/facturacion?tab=comisiones');
     expect(api.invoices).not.toHaveBeenCalled();
   });
 

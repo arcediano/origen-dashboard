@@ -34,6 +34,7 @@ import {
   type Column,
   type StatGridItem,
 } from '@arcediano/ux-library';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { fetchMyQuantityOffers, fetchProducts, deleteQuantityOffer, type QuantityOfferWithProduct } from '@/lib/api/products';
 import { QuantityOfferForm } from '../products/components/QuantityOfferForm';
@@ -167,7 +168,7 @@ function OfferCard({ offer, onEdit }: OfferCardProps) {
       </div>
       {status === 'active' && (
         <div className="mt-3 flex justify-end pt-3 border-t border-border-subtle">
-          <Button variant="ghost" size="sm" onClick={() => onEdit(offer)}>
+          <Button variant="ghost" size="sm" onClick={() => onEdit(offer)} className={TINTED_BUTTON}>
             <Edit2 className="w-3.5 h-3.5" /> Editar
           </Button>
         </div>
@@ -409,7 +410,7 @@ export default function OfertasPorCantidadPage() {
 
           {/* Modal crear/editar oferta */}
           <Dialog open={isModalOpen} onOpenChange={(open) => { if (!open) handleCloseModal(); }}>
-            <DialogContent className={showProductSelector ? 'max-w-md' : 'max-w-lg'}>
+            <DialogContent className="max-w-lg">
               <DialogHeader>
                 <DialogTitle>{editingOffer ? 'Editar oferta por cantidad' : 'Crear nueva oferta por cantidad'}</DialogTitle>
                 {showProductSelector && (

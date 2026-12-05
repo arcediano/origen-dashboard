@@ -29,6 +29,7 @@ import { Boxes, Plus, Trash2, Save, RefreshCw, Package } from 'lucide-react';
 import type { ProductOption } from '@/types/product';
 import { fetchProductById, syncProductOptions, syncProductVariants } from '@/lib/api/products';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 interface VariantsEditorProps {
   productId?: string;
@@ -317,7 +318,7 @@ export function VariantsEditor({ productId, basePrice = 0, onVariantsChange }: V
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold text-origen-bosque">Opciones (p. ej. Tamaño, Formato)</h3>
           {optionDrafts.length < MAX_OPTIONS && (
-            <Button type="button" variant="outline" size="sm" onClick={handleAddOption}>
+            <Button type="button" variant="outline" size="sm" className={TINTED_BUTTON} onClick={handleAddOption}>
               <Plus className="w-3.5 h-3.5" /> Añadir opción
             </Button>
           )}
@@ -398,7 +399,7 @@ export function VariantsEditor({ productId, basePrice = 0, onVariantsChange }: V
                 <Badge variant="leaf" size="sm">{variantDrafts.length}</Badge>
               )}
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={handleGenerateVariants}>
+            <Button type="button" variant="outline" size="sm" className={TINTED_BUTTON} onClick={handleGenerateVariants}>
               <RefreshCw className="w-3.5 h-3.5" /> Generar combinaciones
             </Button>
           </div>

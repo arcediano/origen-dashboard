@@ -6,6 +6,7 @@ import { PROVINCIAS_ESPANA } from '@/constants/provinces';
 import { nextLocalId, parsePostalInput } from '@/lib/onboarding/zones';
 import type { ShippingZone } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { Info, MapPin, Plus, X } from 'lucide-react';
 import { FieldError, SelectField } from './FormBits';
 
@@ -77,7 +78,7 @@ export function ZoneEditor({ zones, onAdd, onRemove, homeProvince, error }: Zone
             type="button"
             variant="outline"
             size="sm"
-            className="w-auto"
+            className={cn(TINTED_BUTTON, 'w-auto')}
             onClick={() => onAdd([{ id: nextLocalId('province'), type: 'province', value: homeProvince, label: homeProvince }])}
           >
             <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Mi provincia ({homeProvince})
@@ -88,7 +89,7 @@ export function ZoneEditor({ zones, onAdd, onRemove, homeProvince, error }: Zone
             type="button"
             variant="outline"
             size="sm"
-            className="w-auto"
+            className={cn(TINTED_BUTTON, 'w-auto')}
             onClick={() => onAdd([{ id: nextLocalId('custom-ES'), type: 'custom', value: 'ES', label: 'Toda España' }])}
           >
             <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Toda España

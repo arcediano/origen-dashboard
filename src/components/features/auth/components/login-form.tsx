@@ -34,6 +34,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 // ─── Banner de sesión expirada ────────────────────────────────────────────────
 // Usa useSearchParams → requiere Suspense para SSR/SSG
@@ -532,7 +533,7 @@ export function SimpleLogin() {
                 size="lg"
                 onClick={handleBackToLogin}
                 disabled={isLoading}
-                className="w-full sm:w-full"
+                className={cn(TINTED_BUTTON, 'w-full sm:w-full')}
               >
                 Volver atrás
               </Button>

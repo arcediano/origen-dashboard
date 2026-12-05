@@ -13,6 +13,7 @@ import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-
 import { CreditCard } from 'lucide-react';
 import { Alert, AlertDescription, Button } from '@arcediano/ux-library';
 import { formatEur } from '@/lib/ad-reservation-flow';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { getAiCreditCards } from '@/lib/api/ai-assist';
 import { cardBrandLabel, cardExpiry, isCardExpired, type AiSavedCard } from '@/lib/ai-assist/ai-credits';
 import {
@@ -178,7 +179,7 @@ export function ReservationPayment({ input, totalCents, onPaid, onBack }: Reserv
                   {isCardExpired(card) ? 'Caducada' : 'Caduca'} {cardExpiry(card)}
                 </p>
               </div>
-              <Button type="button" variant="ghost" size="sm" className="!w-auto" disabled={busy} onClick={() => setUseNew(true)}>
+              <Button type="button" variant="ghost" size="sm" className={`${TINTED_BUTTON} !w-auto`} disabled={busy} onClick={() => setUseNew(true)}>
                 Otra tarjeta
               </Button>
             </section>

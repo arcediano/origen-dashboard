@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import type { QuantityOffer } from '@/types/product';
 import { createQuantityOffer, updateQuantityOffer } from '@/lib/api/products';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 interface QuantityOfferFormValue {
   minQuantity: number;
@@ -347,7 +348,7 @@ export function QuantityOfferForm({
             <Button onClick={handleSubmit} disabled={isLoading} variant="primary" className="flex-1" size="sm">
               {isLoading ? 'Guardando...' : existingOffer ? 'Guardar cambios' : 'Crear oferta'}
             </Button>
-            <Button onClick={onCancel} variant="secondary" size="sm" disabled={isLoading}>
+            <Button onClick={onCancel} variant="secondary" size="sm" className={TINTED_BUTTON} disabled={isLoading}>
               Cancelar
             </Button>
           </div>

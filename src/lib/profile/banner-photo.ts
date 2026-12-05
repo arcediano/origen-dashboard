@@ -1,8 +1,5 @@
 import { IMAGE_QUALITY_PRESETS, getImageDimensions } from '@/lib/validations/image-quality';
 
-/** Lado menor mínimo para poder ajustar una foto que no es horizontal (por debajo saldría borrosa). */
-export const BANNER_ADJUSTABLE_MIN_SIDE = 600;
-
 export type BannerPhotoVerdict =
   /** Ya es horizontal y suficientemente grande: se usa tal cual. */
   | { kind: 'ok'; width: number; height: number }
@@ -35,11 +32,29 @@ export async function assessBannerPhoto(file: File): Promise<BannerPhotoVerdict>
     }
     return { kind: 'ok', ...dims };
   }
-  if (Math.min(dims.width, dims.height) < BANNER_ADJUSTABLE_MIN_SIDE) {
+  const crop = bannerCropRejection(dims.width, dims.height);
+  if (crop === 'NOT_ADAPTABLE') return { kind: 'error', message: NOT_ADAPTABLE_MESSAGE };
+  if (crop === 'TOO_SMALL') {
     return {
       kind: 'error',
-      message: `La foto es demasiado pequeña (${dims.width}×${dims.height} px): necesitamos al menos ${BANNER_ADJUSTABLE_MIN_SIDE} px en su lado menor.`,
+      message: `La foto es demasiado pequeña (${dims.width}×${dims.height} px): al recortarla a panorámica necesitamos al menos ${minDimensions.width} px de ancho.`,
     };
   }
   return { kind: 'adjust', ...dims };
+}
+
+/** Parte mínima de la foto que debe conservarse al recortarla a panorámica (mismo criterio que el backend). */
+export const BANNER_CROP_MIN_KEPT = 0.4;
+
+export const NOT_ADAPTABLE_MESSAGE =
+  'Esta foto no es lo bastante horizontal: para la cabecera panorámica habría que recortar más de la mitad y quedaría mal. Elige una foto apaisada o crea una cabecera con IA.';
+
+/** ¿Una foto no panorámica queda bien al recortarla a 3:1? null = sí. */
+export function bannerCropRejection(width: number, height: number): 'TOO_SMALL' | 'NOT_ADAPTABLE' | null {
+  const target = 3;
+  const ratio = width / height;
+  const kept = ratio < target ? ratio / target : target / ratio;
+  if (kept < BANNER_CROP_MIN_KEPT) return 'NOT_ADAPTABLE';
+  const cropWidth = ratio < target ? width : height * target;
+  return cropWidth < IMAGE_QUALITY_PRESETS.profileBanner.minDimensions.width ? 'TOO_SMALL' : null;
 }

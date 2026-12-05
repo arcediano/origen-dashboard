@@ -10,6 +10,7 @@ import { useId, useRef, useState } from 'react';
 import { Camera, CheckCircle2, RefreshCw, X } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import type { PickedPhoto } from './useAssistedProductForm';
 
 interface AiPhotoFieldProps {
@@ -72,6 +73,7 @@ export function AiPhotoField({ label, hint, photo, required, testId, onPick, onR
                 type="button"
                 variant="secondary"
                 size="sm"
+                className={TINTED_BUTTON}
                 onClick={() => inputRef.current?.click()}
                 leftIcon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
               >
@@ -82,6 +84,7 @@ export function AiPhotoField({ label, hint, photo, required, testId, onPick, onR
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className={TINTED_BUTTON}
                   onClick={() => {
                     setError(null);
                     onRemove();

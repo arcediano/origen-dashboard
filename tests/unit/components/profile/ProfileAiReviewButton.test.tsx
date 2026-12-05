@@ -37,14 +37,23 @@ describe('ProfileAiReviewButton', () => {
     expect(screen.getByRole('button', { name: 'Crear perfil con IA' })).not.toBeDisabled();
   });
 
-  it('banner: sin contenido explica los 3 pasos y ofrece crear el perfil; con contenido ofrece mejorar y crear uno nuevo', () => {
+  it('banner: separa las acciones en tarjetas; sin contenido explica los pasos y desactiva mejorar; con contenido ofrece mejorar y crear', () => {
     const { rerender } = render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} />);
     expect(screen.getByTestId('profile-ai-draft-steps')).toHaveTextContent('Sube una foto horizontal');
     expect(screen.getByRole('button', { name: 'Crear mi perfil con IA' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mejorar con IA' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Crear cabecera con IA' })).not.toBeDisabled();
     rerender(<ProfileAiReviewButton variant="banner" fields={{ tagline: 'Queso de Cantabria' }} onApply={vi.fn()} onSavePackage={vi.fn()} />);
     expect(screen.queryByTestId('profile-ai-draft-steps')).toBeNull();
     expect(screen.getByRole('button', { name: 'Mejorar con IA' })).not.toBeDisabled();
     expect(screen.getByTestId('profile-ai-draft-secondary')).toBeInTheDocument();
+  });
+
+  it('banner: «Crear cabecera con IA» abre el generador de cabecera en un diálogo', async () => {
+    render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Crear cabecera con IA' }));
+    const dialog = await screen.findByTestId('profile-ai-header-dialog');
+    expect(within(dialog).getByTestId('banner-ai-generator')).toBeInTheDocument();
   });
 
   describe('crear el perfil con el asistente (paquete foto + textos)', () => {
@@ -53,7 +62,9 @@ describe('ProfileAiReviewButton', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Crear mi perfil con IA' }));
       const wizard = await screen.findByTestId('profile-package-wizard');
       expect(within(wizard).getByText('Crea tu perfil con el asistente')).toBeInTheDocument();
-      expect(within(wizard).getByRole('button', { name: 'Crear mi perfil (2 créditos)' })).toBeDisabled();
+      // Primer paso: sin texto no se puede avanzar; el coste del paquete ya está visible y no se pidieron créditos aún.
+      expect(within(wizard).getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+      expect(within(wizard).getByText(/Paquete: 2 créditos/)).toBeInTheDocument();
     });
 
     it('con perfil ya escrito ofrece mejorar y, aparte, crear un perfil nuevo', async () => {

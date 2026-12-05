@@ -958,7 +958,7 @@ export default function ReservarPuntoPage() {
                 'Revisamos tu banner (textos y foto) antes de publicarlo.',
                 `Si lo aprobamos, se publica el ${formatDay(start)} y se ve hasta el ${formatDay(end)}.`,
                 'Sigues las visitas y los clics en Campañas y rendimiento.',
-                quote.payWithCredits ? 'Los créditos se descuentan al reservar. Si no se aprueba o la cancelas antes, te los devolvemos todos.' : 'Tu factura estará en Finanzas → Facturas de Origen. Si no se aprueba, devolvemos todo el importe.',
+                quote.payWithCredits ? 'Los créditos se descuentan al reservar. Si no se aprueba o la cancelas antes, te los devolvemos todos.' : 'Tu factura estará en Finanzas → Facturación → Comisiones y servicios. Si no se aprueba, devolvemos todo el importe.',
               ].map((t, i) => (
                 <li key={t} className="flex items-start gap-2.5">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-alt text-[11px] font-bold text-hoja-tinta">{i + 1}</span>

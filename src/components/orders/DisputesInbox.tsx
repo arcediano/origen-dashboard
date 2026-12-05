@@ -17,6 +17,7 @@ import { es } from 'date-fns/locale';
 import { ArrowLeft, ChevronRight, Scale } from 'lucide-react';
 import { Badge, Button, EmptyState, Table, type Column } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { fetchMyDisputes, type Dispute } from '@/lib/api/disputes';
 import { DISPUTE_REASON_LABEL, DISPUTE_STATUS_LABEL, isDisputeClosed } from '@/lib/dispute-labels';
 import { DisputeDetail } from './DisputeDetail';
@@ -95,7 +96,7 @@ export function DisputesInbox({
             <Button
               variant="ghost"
               size="md"
-              className="w-auto bg-origen-pastel/60 hover:bg-origen-pastel"
+              className={cn(TINTED_BUTTON, 'w-auto')}
               onClick={() => select(null)}
               leftIcon={<ArrowLeft className="h-4 w-4" />}
             >
