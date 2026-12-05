@@ -17,6 +17,8 @@ interface Props {
   /** La imagen ya adaptada por la IA: el llamador la sube como si la hubiera elegido el productor. */
   onAdapted: (file: File) => void | Promise<void>;
   onDismiss: () => void;
+  /** false cuando adaptarla quedaría mal: no se ofrece gastar crédito. */
+  canAdapt?: boolean;
 }
 
 const STAGES = ['Preparando tu foto', 'Dejándola panorámica (3:1)'];
@@ -25,7 +27,7 @@ const STAGES = ['Preparando tu foto', 'Dejándola panorámica (3:1)'];
  * Error de la imagen de cabecera + ayuda del asistente: la cabecera tiene que ser panorámica; si la foto no lo es, el
  * asistente la deja en formato (sin deformarla) por 1 crédito, que solo se cobra si se entrega.
  */
-export function BannerFormatAssist({ file, message, onAdapted, onDismiss }: Props) {
+export function BannerFormatAssist({ file, message, onAdapted, onDismiss, canAdapt = true }: Props) {
   const [quota, setQuota] = useState<AiAssistQuota | null>(null);
   const [adapting, setAdapting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,15 +67,17 @@ export function BannerFormatAssist({ file, message, onAdapted, onDismiss }: Prop
         <AlertDescription>
           <p>{message}</p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              onClick={() => void adapt()}
-              disabled={adapting}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-origen-bosque px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-origen-pino disabled:opacity-60"
-            >
-              {adapting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
-              {adapting ? 'Adaptando…' : `Adaptar con IA (${creditsLabel(AI_CREDIT_COST.PHOTO)})`}
-            </button>
+            {canAdapt && (
+              <button
+                type="button"
+                onClick={() => void adapt()}
+                disabled={adapting}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-origen-bosque px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-origen-pino disabled:opacity-60"
+              >
+                {adapting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
+                {adapting ? 'Adaptando…' : `Adaptar con IA (${creditsLabel(AI_CREDIT_COST.PHOTO)})`}
+              </button>
+            )}
             <button
               type="button"
               onClick={onDismiss}
@@ -85,11 +89,13 @@ export function BannerFormatAssist({ file, message, onAdapted, onDismiss }: Prop
           </div>
           {adapting ? (
             <AiProgressSteps stages={STAGES} current={stage} className="mt-2 sm:max-w-xs" />
-          ) : (
+          ) : canAdapt ? (
             <p className="mt-2 text-sm text-text-subtle">
               La dejamos panorámica sin deformarla. Solo se cobra si la imagen sale bien
               {remaining !== null ? ` · te ${remaining === 1 ? 'queda' : 'quedan'} ${creditsLabel(remaining)}` : ''}.
             </p>
+          ) : (
+            <p className="mt-2 text-sm text-text-subtle">No se ha gastado ningún crédito.</p>
           )}
           {error && <p role="alert" className="mt-2 text-sm font-medium text-feedback-danger-text">{error}</p>}
         </AlertDescription>

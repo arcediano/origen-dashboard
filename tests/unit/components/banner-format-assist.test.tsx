@@ -24,12 +24,18 @@ import { BannerFormatAssist } from '@/app/dashboard/profile/components/BannerFor
 const file = new File([new Uint8Array(10)], 'tienda.jpg', { type: 'image/jpeg' });
 
 describe('checkBannerFile (la cabecera debe ser panorámica y de 1600×600 como mínimo)', () => {
-  it('rechaza una imagen vertical o cuadrada explicando la forma exigida', async () => {
+  it('rechaza una imagen vertical o cuadrada sin ofrecer adaptarla (quedaría mal)', async () => {
     dims.get.mockResolvedValue({ width: 1000, height: 1500 });
     const r = await checkBannerFile(file);
     expect(r.ok).toBe(false);
-    expect(!r.ok && r.message).toMatch(/vertical/);
-    expect(!r.ok && r.message).toMatch(/panorámica/);
+    expect(!r.ok && r.message).toMatch(/horizontal/);
+    expect(!r.ok && r.adaptable).toBe(false);
+  });
+  it('una apaisada grande no panorámica sí es adaptable con IA', async () => {
+    dims.get.mockResolvedValue({ width: 3000, height: 2000 });
+    const r = await checkBannerFile(file);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.adaptable).toBe(true);
     expect(!r.ok && r.message).not.toMatch(/Recórtala/);
   });
   it('rechaza una panorámica demasiado pequeña', async () => {
@@ -60,6 +66,13 @@ describe('BannerFormatAssist', () => {
     fireEvent.click(btn);
     await waitFor(() => expect(onAdapted).toHaveBeenCalledWith(adapted));
     expect(adaptPhotoWithAi).toHaveBeenCalledWith(file, 'banner');
+  });
+
+  it('canAdapt=false: no ofrece «Adaptar con IA» y avisa de que no se gasta crédito', async () => {
+    render(<BannerFormatAssist file={file} message="x" canAdapt={false} onAdapted={vi.fn()} onDismiss={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /Adaptar con IA/ })).toBeNull();
+    expect(screen.getByText(/No se ha gastado ningún crédito/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Elegir otra imagen' })).toBeTruthy();
   });
 
   it('sin créditos abre la compra en vez de llamar a la IA', async () => {

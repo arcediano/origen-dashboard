@@ -32,7 +32,7 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
   const [videoExpanded, setVideoExpanded] = React.useState(Boolean(data.introVideo));
   const update = (patch: Partial<VisualData>) => onChange({ ...data, ...patch });
   // Cabecera rechazada (no panorámica o pequeña): se enseña el motivo y el asistente puede darle formato.
-  const [bannerIssue, setBannerIssue] = React.useState<{ file: File; message: string } | null>(null);
+  const [bannerIssue, setBannerIssue] = React.useState<{ file: File; message: string; adaptable: boolean } | null>(null);
   const acceptBanner = (file: File) => {
     setBannerIssue(null);
     update({
@@ -117,7 +117,7 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
               if (!picked) return;
               const check = picked.file ? await checkBannerFile(picked.file) : ({ ok: true } as const);
               if (!check.ok && picked.file) {
-                setBannerIssue({ file: picked.file, message: check.message });
+                setBannerIssue({ file: picked.file, message: check.message, adaptable: check.adaptable });
                 return;
               }
               setBannerIssue(null);
@@ -134,6 +134,7 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
               <BannerFormatAssist
                 file={bannerIssue.file}
                 message={bannerIssue.message}
+                canAdapt={bannerIssue.adaptable}
                 onAdapted={acceptBanner}
                 onDismiss={() => setBannerIssue(null)}
               />

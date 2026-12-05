@@ -87,13 +87,22 @@ describe('ProfilePackageWizard · crear el perfil con IA (foto de cabecera + tex
     expect(packageMock).not.toHaveBeenCalled();
   });
 
-  it('una foto vertical grande se acepta y avisa de que el asistente la ajustará sin coste extra', async () => {
+  it('una foto apaisada grande no panorámica se acepta y avisa de que el asistente la ajustará sin coste extra', async () => {
+    dims.mockResolvedValue({ width: 3000, height: 2000 });
+    setup();
+    await toPhotoStep();
+    await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
+    expect(await screen.findByText(/no tiene las proporciones de una cabecera \(3000×2000 px\)/)).toBeInTheDocument();
+    expect(screen.getByText(/el asistente la ajustará al crear tu perfil/)).toBeInTheDocument();
+  });
+
+  it('una foto vertical se rechaza (no se vería bien en panorámica) y no deja crear el perfil', async () => {
     dims.mockResolvedValue({ width: 900, height: 1400 });
     setup();
     await toPhotoStep();
     await userEvent.upload(screen.getByLabelText('Subir la foto de cabecera'), photo());
-    expect(await screen.findByText(/no tiene las proporciones de una cabecera \(900×1400 px\)/)).toBeInTheDocument();
-    expect(screen.getByText(/el asistente la ajustará al crear tu perfil/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('no es lo bastante horizontal');
+    expect(screen.getByRole('button', { name: 'Crear mi perfil (2 créditos)' })).toBeDisabled();
   });
 
   it('una foto demasiado pequeña da error claro y no deja crear el perfil', async () => {

@@ -419,7 +419,7 @@ export default function BusinessInfoPage() {
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   /** Imagen rechazada como cabecera (no panorámica o pequeña) y el motivo: se ofrece adaptarla con el asistente. */
-  const [bannerIssue, setBannerIssue] = useState<{ file: File; message: string } | null>(null);
+  const [bannerIssue, setBannerIssue] = useState<{ file: File; message: string; adaptable: boolean } | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [uploadingImageIds, setUploadingImageIds] = useState<ReadonlySet<string>>(new Set());
   const [imageErrors, setImageErrors] = useState<Record<string, string>>({});
@@ -631,7 +631,7 @@ export default function BusinessInfoPage() {
     // La cabecera tiene que ser panorámica y de un mínimo de resolución: si no, error y ayuda del asistente.
     const check = await checkBannerFile(file);
     if (!check.ok) {
-      setBannerIssue({ file, message: check.message });
+      setBannerIssue({ file, message: check.message, adaptable: check.adaptable });
       return;
     }
     await uploadBanner(file);
@@ -892,6 +892,7 @@ export default function BusinessInfoPage() {
                   <BannerFormatAssist
                     file={bannerIssue.file}
                     message={bannerIssue.message}
+                    canAdapt={bannerIssue.adaptable}
                     onAdapted={uploadBanner}
                     onDismiss={() => setBannerIssue(null)}
                   />
