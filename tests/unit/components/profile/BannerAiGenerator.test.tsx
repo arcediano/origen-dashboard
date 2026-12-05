@@ -52,16 +52,53 @@ describe('BannerAiGenerator · cabecera con IA', () => {
   });
 
   it('genera, permite otra sin coste y solo usa la imagen si se acepta', async () => {
-    genMock.mockResolvedValue(OK);
+    genMock.mockResolvedValueOnce(OK).mockResolvedValueOnce({ ...OK, imageBase64: 'REVG', attemptsLeft: 0, attemptToken: 'tok2' });
     const onAccept = vi.fn();
     render(<BannerAiGenerator initialDescription={GOOD} onAccept={onAccept} />);
     await openPanel();
     await userEvent.click(screen.getByRole('button', { name: /Crear imagen/ }));
+    // Con una sola imagen: «Usar esta imagen» y la opción de probar otra.
+    expect(screen.queryByRole('radiogroup', { name: 'Elige la imagen' })).toBeNull();
     await userEvent.click(await screen.findByRole('button', { name: /Probar otra/ }));
     await waitFor(() => expect(genMock).toHaveBeenLastCalledWith(GOOD, 'tok'));
     expect(onAccept).not.toHaveBeenCalled();
-    await userEvent.click(await screen.findByRole('button', { name: 'Usar esta imagen' }));
+    // Agotados los intentos gratis ya no se ofrece otra; se elige entre las dos.
+    expect(screen.queryByRole('button', { name: /Probar otra/ })).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Usar la opción 2' }));
     await waitFor(() => expect(onAccept).toHaveBeenCalledTimes(1));
     expect(onAccept.mock.calls[0][1]).toEqual({ width: 2400, height: 800 });
+  });
+
+  it('conserva las dos imágenes y deja elegir la primera (la segunda queda seleccionada por defecto)', async () => {
+    genMock.mockResolvedValueOnce(OK).mockResolvedValueOnce({ ...OK, imageBase64: 'REVG', attemptsLeft: 0, attemptToken: 'tok2' });
+    const onAccept = vi.fn();
+    const blobs: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { blobs.push(url); return { blob: async () => new Blob(['abc'], { type: 'image/jpeg' }) }; }));
+    render(<BannerAiGenerator initialDescription={GOOD} onAccept={onAccept} />);
+    await openPanel();
+    await userEvent.click(screen.getByRole('button', { name: /Crear imagen/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Probar otra/ }));
+
+    const group = await screen.findByRole('radiogroup', { name: 'Elige la imagen' });
+    const [first, second] = Array.from(group.querySelectorAll('[role="radio"]'));
+    expect(first).toHaveAttribute('aria-checked', 'false');
+    expect(second).toHaveAttribute('aria-checked', 'true');
+
+    await userEvent.click(first);
+    expect(first).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar la opción 1' }));
+    await waitFor(() => expect(onAccept).toHaveBeenCalledTimes(1));
+    // Se sube la imagen elegida (la primera: «QUJD»), no la última.
+    expect(blobs[0]).toContain('QUJD');
+  });
+
+  it('si la segunda generación falla, la primera sigue disponible', async () => {
+    genMock.mockResolvedValueOnce(OK).mockRejectedValueOnce(new Error('boom'));
+    render(<BannerAiGenerator initialDescription={GOOD} onAccept={vi.fn()} />);
+    await openPanel();
+    await userEvent.click(screen.getByRole('button', { name: /Crear imagen/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Probar otra/ }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Usar esta imagen' })).toBeInTheDocument();
   });
 });

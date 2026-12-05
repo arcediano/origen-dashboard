@@ -37,7 +37,11 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [question, setQuestion] = useState<string | null>(null);
-  const [result, setResult] = useState<Generated | null>(null);
+  /** Las imágenes creadas con este crédito (máx. 2: la segunda es gratis) y la elegida; se usa la elegida. */
+  const [results, setResults] = useState<Generated[]>([]);
+  const [selected, setSelected] = useState(0);
+  const result: Generated | null = results[selected] ?? null;
+  const latest: Generated | null = results[results.length - 1] ?? null;
 
   async function generate() {
     setError(null);
@@ -49,18 +53,22 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
     }
     setLoading(true);
     try {
-      const res = await generateProfileBanner(description, result?.token);
+      const res = await generateProfileBanner(description, latest?.token);
       if (res.status === 'NEEDS_INFO') {
         setQuestion(res.question);
         return;
       }
-      setResult({
+      const created: Generated = {
         dataUrl: `data:${res.mediaType};base64,${res.imageBase64}`,
         width: res.width,
         height: res.height,
         token: res.attemptToken,
         attemptsLeft: res.attemptsLeft,
-      });
+      };
+      // Se conserva la anterior para poder elegir entre las dos; la nueva queda seleccionada.
+      const next = [...results, created].slice(-2);
+      setResults(next);
+      setSelected(next.length - 1);
     } catch (e) {
       setError(e instanceof AiAssistError ? e.message : 'No hemos podido crear la imagen. No se ha gastado ningún crédito.');
     } finally {
@@ -75,7 +83,8 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
     try {
       const blob = await (await fetch(result.dataUrl)).blob();
       await onAccept(new File([blob], 'cabecera-ia.jpg', { type: 'image/jpeg' }), { width: result.width, height: result.height });
-      setResult(null);
+      setResults([]);
+      setSelected(0);
       setOpen(false);
       onClose?.();
     } catch (e) {
@@ -145,13 +154,41 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
       )}
 
       {result && (
-        <div className="space-y-2">
+        <div className="space-y-3">
+          {results.length > 1 && (
+            <div role="radiogroup" aria-label="Elige la imagen" className="grid grid-cols-2 gap-2">
+              {results.map((option, index) => {
+                const active = index === selected;
+                return (
+                  <button
+                    key={option.token + index}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setSelected(index)}
+                    disabled={loading}
+                    className={cn(
+                      'overflow-hidden rounded-xl border-2 bg-surface-alt text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-60',
+                      active ? 'border-origen-bosque' : 'border-border-subtle hover:border-origen-pradera/60',
+                    )}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={option.dataUrl} alt={`Opción ${index + 1}`} className="aspect-[3/1] w-full object-cover" />
+                    <span className={cn('flex min-h-11 items-center justify-center gap-1.5 px-2 text-sm font-semibold', active ? 'text-origen-bosque' : 'text-text-subtle')}>
+                      {active && <Check className="h-4 w-4" aria-hidden="true" />}
+                      Opción {index + 1}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <BannerHeroPreview src={result.dataUrl} width={result.width} height={result.height} businessName={businessName} aiGenerated />
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button type="button" variant="primary" onClick={() => void accept()} disabled={loading} leftIcon={<Check className="h-4 w-4" aria-hidden="true" />}>
-              Usar esta imagen
+              {results.length > 1 ? `Usar la opción ${selected + 1}` : 'Usar esta imagen'}
             </Button>
-            {result.attemptsLeft > 0 && (
+            {latest && latest.attemptsLeft > 0 && (
               <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={() => void generate()} disabled={loading} leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}>
                 Probar otra (sin coste extra)
               </Button>
@@ -160,7 +197,7 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
         </div>
       )}
 
-      {!result && (
+      {results.length === 0 && (
         <Button type="button" variant="primary" onClick={() => void generate()} disabled={loading || description.trim().length < 10} leftIcon={loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}>
           {loading ? 'Creando la imagen…' : `Crear imagen (${creditsLabel(COST)})`}
         </Button>
