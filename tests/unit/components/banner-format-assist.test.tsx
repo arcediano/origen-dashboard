@@ -18,6 +18,18 @@ vi.mock('@/app/dashboard/products/components/ai-onboarding/AddCreditsModal', () 
   AddCreditsModal: ({ open }: { open: boolean }) => (open ? <div>modal-creditos</div> : null),
 }));
 
+vi.mock('@/app/dashboard/profile/components/BannerAiGenerator', () => ({
+  BannerAiGenerator: ({ initialDescription, businessName, onAccept, onClose }: {
+    initialDescription?: string; businessName?: string; onAccept: (f: File) => void; onClose?: () => void;
+  }) => (
+    <div data-testid="banner-ai-generator">
+      <span>{businessName}|{initialDescription}</span>
+      <button onClick={() => onAccept(new File([new Uint8Array(3)], 'cabecera-ia.jpg'))}>usar-ia</button>
+      <button onClick={() => onClose?.()}>cerrar-ia</button>
+    </div>
+  ),
+}));
+
 import { checkBannerFile } from '@/lib/validations/banner-check';
 import { BannerFormatAssist } from '@/app/dashboard/profile/components/BannerFormatAssist';
 
@@ -96,5 +108,39 @@ describe('BannerFormatAssist', () => {
     expect(onAdapted).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Elegir otra imagen' }));
     expect(onDismiss).toHaveBeenCalled();
+  });
+
+  describe('crear la cabecera con IA cuando la foto no sirve ni se puede adaptar', () => {
+    const link = () => screen.queryByRole('button', { name: /No tienes otra foto/ });
+
+    it('ofrece crearla con IA (con el coste) y precarga lo que el productor cuenta de su negocio', async () => {
+      render(<BannerFormatAssist file={file} message="x" canAdapt={false} businessName="Quesos" businessDescription="Queso de cueva en Cantabria" onAdapted={vi.fn()} onDismiss={vi.fn()} />);
+      expect(link()).toHaveTextContent('1 crédito');
+      fireEvent.click(link()!);
+      expect(screen.getByTestId('banner-ai-generator')).toHaveTextContent('Quesos|Queso de cueva en Cantabria');
+      expect(link()).toBeNull();
+    });
+
+    it('la imagen creada se usa como cabecera por el mismo camino que una foto adaptada', async () => {
+      const onAdapted = vi.fn();
+      render(<BannerFormatAssist file={file} message="x" canAdapt={false} onAdapted={onAdapted} onDismiss={vi.fn()} />);
+      fireEvent.click(link()!);
+      fireEvent.click(screen.getByText('usar-ia'));
+      expect(onAdapted).toHaveBeenCalledTimes(1);
+      expect(onAdapted.mock.calls[0][0]).toBeInstanceOf(File);
+    });
+
+    it('se puede cerrar el generador y volver a ver la opción', () => {
+      render(<BannerFormatAssist file={file} message="x" canAdapt={false} onAdapted={vi.fn()} onDismiss={vi.fn()} />);
+      fireEvent.click(link()!);
+      fireEvent.click(screen.getByText('cerrar-ia'));
+      expect(screen.queryByTestId('banner-ai-generator')).toBeNull();
+      expect(link()).not.toBeNull();
+    });
+
+    it('si la foto sí se puede adaptar, no se ofrece (el asistente ya tiene su propia opción)', () => {
+      render(<BannerFormatAssist file={file} message="x" onAdapted={vi.fn()} onDismiss={vi.fn()} />);
+      expect(link()).toBeNull();
+    });
   });
 });

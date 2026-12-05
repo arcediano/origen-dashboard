@@ -525,6 +525,8 @@ export default function BusinessInfoPage() {
                     message={bannerIssue.message}
                     canAdapt={bannerIssue.adaptable}
                     onAdapted={uploadBanner}
+                    businessName={form.businessName}
+                    businessDescription={[form.tagline, form.description].filter(Boolean).join('. ')}
                     onDismiss={() => setBannerIssue(null)}
                   />
                 </div>
