@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImageOff, Loader2 } from 'lucide-react';
 
 interface Props {
@@ -9,14 +9,27 @@ interface Props {
   className?: string;
 }
 
-/** Imagen que enseña un spinner mientras carga (y un aviso si no se puede cargar), para que nunca quede un hueco vacío. */
+/**
+ * Imagen que enseña un spinner mientras carga (y un aviso si no se puede cargar), para que nunca quede un hueco vacío.
+ *
+ * Una imagen nueva (otro `src`) se monta de cero con `key`, así el estado vuelve a «cargando» sin efectos. Antes se reponía
+ * con un `useEffect`: si la imagen ya estaba en caché, su evento `load` podía llegar ANTES de que React ejecutara ese efecto,
+ * que entonces lo pisaba y dejaba el spinner girando para siempre con la imagen oculta (visto en Safari/iPhone con la cabecera
+ * de «Mi negocio»). Por la misma razón, al montar se comprueba si el navegador ya la había terminado de cargar.
+ */
 export function ImageWithSpinner({ src, alt, className = '' }: Props) {
-  const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  return <LoadingImage key={src} src={src} alt={alt} className={className} />;
+}
 
-  // Una imagen nueva (p. ej. tras subir otra cabecera) vuelve a mostrar el spinner.
+function LoadingImage({ src, alt, className }: Required<Props>) {
+  const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const ref = useRef<HTMLImageElement>(null);
+
+  // Si el `load`/`error` ya ocurrió antes de que React enganchara los manejadores, no volverá a dispararse.
   useEffect(() => {
-    setState('loading');
-  }, [src]);
+    const img = ref.current;
+    if (img?.complete) setState(img.naturalWidth > 0 ? 'loaded' : 'error');
+  }, []);
 
   return (
     <>
@@ -34,7 +47,7 @@ export function ImageWithSpinner({ src, alt, className = '' }: Props) {
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        key={src}
+        ref={ref}
         src={src}
         alt={alt}
         onLoad={() => setState('loaded')}
