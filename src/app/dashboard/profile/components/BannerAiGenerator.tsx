@@ -9,6 +9,7 @@ import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { cn } from '@/lib/utils';
 import { BannerHeroPreview } from './BannerHeroPreview';
+import { dataUrlToFile } from '@/lib/profile/data-url';
 
 interface Props {
   /** Descripción inicial (lo que el productor ya ha contado en el asistente). */
@@ -81,8 +82,7 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
     setError(null);
     setLoading(true);
     try {
-      const blob = await (await fetch(result.dataUrl)).blob();
-      await onAccept(new File([blob], 'cabecera-ia.jpg', { type: 'image/jpeg' }), { width: result.width, height: result.height });
+      await onAccept(dataUrlToFile(result.dataUrl, 'cabecera-ia.jpg'), { width: result.width, height: result.height });
       setResults([]);
       setSelected(0);
       setOpen(false);

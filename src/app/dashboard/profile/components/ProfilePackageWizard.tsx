@@ -45,6 +45,7 @@ import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/comp
 import { BannerPhotoField } from './BannerPhotoField';
 import { BannerAiGenerator } from './BannerAiGenerator';
 import { BannerHeroPreview } from './BannerHeroPreview';
+import { dataUrlToFile } from '@/lib/profile/data-url';
 
 export const PACKAGE_COST = AI_CREDIT_COST.PROFILE_REVIEW;
 
@@ -82,12 +83,6 @@ interface Draft {
   text: string;
   reason: string;
   include: boolean;
-}
-
-async function dataUrlToFile(dataUrl: string, filename: string): Promise<File> {
-  const res = await fetch(dataUrl);
-  const blob = await res.blob();
-  return new File([blob], filename, { type: blob.type || 'image/jpeg' });
 }
 
 export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {

@@ -31,7 +31,8 @@ async function openPanel() {
 describe('BannerAiGenerator · cabecera con IA', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', vi.fn(async () => ({ blob: async () => new Blob(['abc'], { type: 'image/jpeg' }) })));
+    // «Usar esta imagen» no debe usar fetch (la política de seguridad bloquea data:): si lo hiciera, este mock lo delataría.
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Load failed'); }));
   });
 
   it('no llama al backend con una descripción inapropiada y no gasta créditos', async () => {
@@ -72,8 +73,6 @@ describe('BannerAiGenerator · cabecera con IA', () => {
   it('conserva las dos imágenes y deja elegir la primera (la segunda queda seleccionada por defecto)', async () => {
     genMock.mockResolvedValueOnce(OK).mockResolvedValueOnce({ ...OK, imageBase64: 'REVG', attemptsLeft: 0, attemptToken: 'tok2' });
     const onAccept = vi.fn();
-    const blobs: string[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => { blobs.push(url); return { blob: async () => new Blob(['abc'], { type: 'image/jpeg' }) }; }));
     render(<BannerAiGenerator initialDescription={GOOD} onAccept={onAccept} />);
     await openPanel();
     await userEvent.click(screen.getByRole('button', { name: /Crear imagen/ }));
@@ -88,8 +87,8 @@ describe('BannerAiGenerator · cabecera con IA', () => {
     expect(first).toHaveAttribute('aria-checked', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Usar la opción 1' }));
     await waitFor(() => expect(onAccept).toHaveBeenCalledTimes(1));
-    // Se sube la imagen elegida (la primera: «QUJD»), no la última.
-    expect(blobs[0]).toContain('QUJD');
+    // Se entrega la imagen elegida (la primera: «QUJD» = «ABC»), no la última («REVG» = «DEF»).
+    expect(await (onAccept.mock.calls[0][0] as File).text()).toBe('ABC');
   });
 
   it('si la segunda generación falla, la primera sigue disponible', async () => {

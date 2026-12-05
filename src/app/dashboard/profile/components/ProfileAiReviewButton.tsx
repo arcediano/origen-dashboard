@@ -60,6 +60,7 @@ import {
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { dataUrlToFile } from '@/lib/profile/data-url';
 
 type Step = 'idle' | 'confirm' | 'loading' | 'review' | 'empty' | 'error';
 
@@ -75,13 +76,6 @@ interface ProfileAiReviewButtonProps {
   disabled?: boolean;
   /** Nombre del negocio, para la vista previa "así lo verá el comprador". */
   businessName?: string;
-}
-
-/** Convierte la data URL que devuelve el backend en un `File` para aplicarla como foto sustituida. */
-async function dataUrlToFile(dataUrl: string, filename: string): Promise<File> {
-  const res = await fetch(dataUrl);
-  const blob = await res.blob();
-  return new File([blob], filename, { type: blob.type || 'image/jpeg' });
 }
 
 export function ProfileAiReviewButton({
