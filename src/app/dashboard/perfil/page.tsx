@@ -15,95 +15,7 @@ import { useLogout } from '@/hooks/useLogout';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { mapBlockerToText, splitStatusBlocker } from '@/lib/readiness-blockers';
 import { Avatar, AvatarFallback, Badge, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
-import { AlertTriangle, ChevronRight, Eye, EyeOff, HelpCircle, LogOut, Settings2, User } from 'lucide-react';
-import { DASHBOARD_NAV_SECTIONS, MOBILE_ROOT_TABS, type MenuItem, type SubmenuItem } from '@/constants/sidebar';
-
-
-// ─── Estructura del menú de la pestaña Cuenta (móvil) ──────────────────────────
-// En móvil la barra inferior solo lleva Pedidos, Productos, Inicio, Reseñas y Cuenta; el resto del menú lateral cuelga de
-// aquí, con las MISMAS secciones, subsecciones, nombres, iconos y orden que en escritorio (se derivan de DASHBOARD_NAV_SECTIONS,
-// así no pueden desajustarse). Solo las descripciones son propias de esta pantalla.
-
-interface PerfilEntry {
-  id: string;
-  label: string;
-  description?: string;
-  href: string;
-  icon: React.ElementType;
-}
-
-interface PerfilGroup {
-  /** Subsección (p. ej. «Descuentos» o «Publicidad» dentro de Marketing). */
-  title?: string;
-  entries: PerfilEntry[];
-}
-
-interface PerfilSection {
-  id: string;
-  label: string;
-  groups: PerfilGroup[];
-}
-
-const DESCRIPTIONS: Record<string, string> = {
-  disputas: 'Conversación con compradores y el equipo de Origen',
-  'perfil-productor': 'Tus datos, tu negocio, certificaciones y documentación',
-  'cobros-y-pagos': 'Próximos cobros, pagos pendientes e historial',
-  facturacion: 'Tus facturas de venta y las que Origen te emite por comisión, publicidad y créditos de IA',
-  'creditos-rewards': 'Tu saldo, los premios por vender y tus movimientos',
-  'oferta-flash': 'Descuentos por tiempo limitado en tus productos',
-  'ofertas-cantidad': 'Descuentos al comprar varias unidades',
-  'publicidad-campanas': 'Tus campañas, su rendimiento y las facturas de publicidad',
-  'publicidad-reservar': 'Reserva un punto de publicidad para tus productos',
-};
-
-const rootTabHrefs = new Set(MOBILE_ROOT_TABS.map((tab) => tab.href));
-
-const toEntry = (item: MenuItem | SubmenuItem): PerfilEntry | null =>
-  item.href && 'icon' in item && item.icon
-    ? { id: item.id, label: item.label, description: DESCRIPTIONS[item.id], href: item.href, icon: item.icon }
-    : null;
-
-/** Entradas de una sección del menú lateral que no están ya en la barra inferior, agrupadas por submenú. */
-function groupsFor(sectionId: string): PerfilGroup[] {
-  const section = DASHBOARD_NAV_SECTIONS.find((s) => s.id === sectionId);
-  if (!section) return [];
-  const groups: PerfilGroup[] = [];
-  const plain: PerfilEntry[] = [];
-  for (const item of section.items) {
-    if (item.submenu) {
-      const entries = item.submenu.map(toEntry).filter((e): e is PerfilEntry => !!e);
-      if (entries.length > 0) groups.push({ title: item.label, entries });
-    } else if (item.href && !rootTabHrefs.has(item.href)) {
-      const entry = toEntry(item);
-      if (entry) plain.push(entry);
-    }
-  }
-  return plain.length > 0 ? [{ entries: plain }, ...groups] : groups;
-}
-
-const PERFIL_SECTIONS: PerfilSection[] = [
-  {
-    id: 'cuenta',
-    label: 'Cuenta',
-    groups: [
-      {
-        entries: [
-          { id: 'cuenta', label: 'Mi cuenta', description: 'Seguridad, cuenta de cobro y perfil comercial', href: '/dashboard/account', icon: User },
-          { id: 'configuraciones', label: 'Configuraciones', description: 'Preferencias de notificaciones por email y push', href: '/dashboard/configuracion', icon: Settings2 },
-          { id: 'ayuda', label: 'Centro de ayuda', description: 'Resuelve tus dudas y contacta soporte', href: '/ayuda', icon: HelpCircle },
-        ],
-      },
-    ],
-  },
-  // Secciones del menú lateral que la barra inferior no cubre: Mi tienda (Perfil), Ventas (Disputas), Marketing y Finanzas.
-  ...(['tienda', 'ventas', 'rendimiento', 'finanzas', 'creditos'] as const)
-    .map((id) => ({
-      id,
-      label: DASHBOARD_NAV_SECTIONS.find((s) => s.id === id)?.label ?? id,
-      groups: groupsFor(id),
-    }))
-    .filter((section) => section.groups.length > 0),
-];
+import { AlertTriangle, ChevronRight, Eye, EyeOff, HelpCircle, Layers, LogOut, Scale, Settings2, User, Zap } from 'lucide-react';
 
 export default function PerfilPage() {
   const { user } = useAuth();
@@ -119,7 +31,51 @@ export default function PerfilPage() {
     return `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'OR';
   }, [user?.firstName, user?.lastName]);
 
-  const sections = PERFIL_SECTIONS;
+  const menuItems = [
+    {
+      id: 'cuenta',
+      label: 'Mi cuenta',
+      description: 'Seguridad, cobros y perfil comercial',
+      href: '/dashboard/account',
+      icon: User,
+    },
+    {
+      id: 'disputas',
+      label: 'Disputas',
+      description: 'Conversación con compradores y el equipo de Origen',
+      href: '/dashboard/disputas',
+      icon: Scale,
+    },
+    // Descuentos: en escritorio viven en el menú lateral; en móvil la barra inferior no los incluye, así que se llega desde aquí. (Publicidad vive en Mi cuenta.)
+    {
+      id: 'oferta-flash',
+      label: 'Oferta flash',
+      description: 'Descuentos por tiempo limitado en tus productos',
+      href: '/dashboard/ofertas-flash',
+      icon: Zap,
+    },
+    {
+      id: 'ofertas-cantidad',
+      label: 'Ofertas por cantidad',
+      description: 'Descuentos al comprar varias unidades',
+      href: '/dashboard/ofertas-por-cantidad',
+      icon: Layers,
+    },
+    {
+      id: 'configuraciones',
+      label: 'Configuraciones',
+      description: 'Preferencias de notificaciones por email y push',
+      href: '/dashboard/configuracion',
+      icon: Settings2,
+    },
+    {
+      id: 'ayuda',
+      label: 'Centro de ayuda',
+      description: 'Resuelve tus dudas y contacta soporte',
+      href: '/ayuda',
+      icon: HelpCircle,
+    },
+  ] as const;
 
   return (
     <div className={`w-full ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)}`}>

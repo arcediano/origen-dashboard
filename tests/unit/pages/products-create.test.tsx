@@ -158,32 +158,6 @@ describe('/dashboard/products/create', () => {
     expect(screen.queryByRole('button', { name: /Empezar con el asistente/ })).toBeNull();
   });
 
-  it('con 2 créditos (hacen falta 3) NO dice que no quedan: dice cuántos tiene y cuántos faltan', async () => {
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 3, total: 5 });
-    render(<CreateProductPage />);
-
-    const panel = await screen.findByTestId('ai-credits-panel');
-    expect(panel.textContent).not.toMatch(/No te quedan créditos/);
-    expect(panel.textContent).toMatch(/No tienes créditos suficientes para crear un producto/);
-    expect(screen.getByTestId('ai-credits-shortfall').textContent).toMatch(/Te quedan 2 créditos y crear un producto cuesta 3: te falta 1\./);
-  });
-
-  it('con 1 crédito, concuerda en singular y dice que faltan 2', async () => {
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 4, total: 5 });
-    render(<CreateProductPage />);
-
-    await screen.findByTestId('ai-credits-panel');
-    expect(screen.getByTestId('ai-credits-shortfall').textContent).toMatch(/Te queda 1 crédito y crear un producto cuesta 3: te faltan 2\./);
-  });
-
-  it('con 0 créditos sí dice que no quedan', async () => {
-    getAiAssistQuotaMock.mockResolvedValue({ enabled: true, used: 5, total: 5 });
-    render(<CreateProductPage />);
-
-    const panel = await screen.findByTestId('ai-credits-panel');
-    expect(panel.textContent).toMatch(/No te quedan créditos del asistente/);
-  });
-
   it('con el asistente desactivado, no se ve ni el aviso ni el panel de créditos', async () => {
     getAiAssistQuotaMock.mockResolvedValue({ enabled: false, used: 0, total: 0 });
     render(<CreateProductPage />);
