@@ -1,5 +1,5 @@
 /**
- * Notification preferences configuration — all 31 event types.
+ * Notification preferences configuration — todos los eventos que recibe el productor (más 2 de su faceta de comprador).
  * Source of truth for groups, labels, and always-active rules.
  * Consumed by NotificationsPreferencesPanel.
  */
@@ -10,6 +10,7 @@ import {
   Briefcase,
   Megaphone,
   Package,
+  Scale,
   Settings,
   ShoppingCart,
   Star,
@@ -48,7 +49,7 @@ export const ALWAYS_ACTIVE_EVENTS = new Set([
   'DOCUMENT_EXPIRED',
 ]);
 
-// ─── Groups (7 groups, 31 events total) ───────────────────────────────────────
+// ─── Groups ───────────────────────────────────────
 
 export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
   // ── Pedidos (2) ────────────────────────────────────────────────────────────
@@ -69,6 +70,12 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
         description: 'Alerta cuando un pedido es cancelado por el cliente o el sistema.',
         icon:        ShoppingCart,
       },
+      {
+        eventType:   'ORDER_RETURN_SHIPPED',
+        title:       'Devolución en camino',
+        description: 'El comprador ha enviado la devolución. Cuando te llegue, confirma en el pedido que la has recibido.',
+        icon:        ShoppingCart,
+      },
     ],
   },
 
@@ -87,13 +94,13 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
       {
         eventType:   'REVIEW_REPLY',
         title:       'Respuesta a tu reseña',
-        description: 'El productor ha respondido a una reseña que escribiste.',
+        description: 'Como comprador: el productor ha respondido a una reseña que escribiste en una compra tuya.',
         icon:        Star,
       },
       {
         eventType:   'REVIEW_REQUEST',
         title:       'Solicitud de reseña',
-        description: 'Recordatorio automático a los 3 días de la entrega pidiendo tu valoración del pedido.',
+        description: 'Como comprador: recordatorio automático a los 3 días de la entrega de una compra tuya pidiendo tu valoración.',
         icon:        Star,
       },
     ],
@@ -139,6 +146,12 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
         eventType:   'PRODUCT_REVISION_REJECTED',
         title:       'Cambios de producto no aprobados',
         description: 'Los cambios que propusiste no han sido aprobados; el producto sigue publicado con sus datos anteriores.',
+        icon:        Package,
+      },
+      {
+        eventType:   'PRODUCT_AI_CORRECTION_NEEDED',
+        title:       'Producto con datos por corregir',
+        description: 'La revisión automática ha encontrado datos incorrectos en tu producto que debes corregir para publicarlo.',
         icon:        Package,
       },
       {
@@ -272,6 +285,12 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
         description: 'Una disputa se resolvió a favor del comprador por un fallo en tu pedido y la tasa de Stripe del reembolso corre a tu cargo: se cobra del saldo de tu cuenta de Stripe. Siempre te avisamos.',
         icon:        UserCheck,
       },
+      {
+        eventType:   'PRODUCER_CHARGEBACK_LOST',
+        title:       'Contracargo perdido',
+        description: 'El banco del comprador ha ganado una disputa sobre un pedido tuyo. Te explicamos qué ocurre con el cobro de ese pedido. Siempre te avisamos.',
+        icon:        UserCheck,
+      },
     ],
   },
 
@@ -305,6 +324,45 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
         description: 'Tu perfil ha sido ocultado del marketplace. Renueva tu documento inmediatamente.',
         icon:        Award,
         alwaysActive: true,
+      },
+    ],
+  },
+
+  // ── Mediaciones (5) ────────────────────────────────────────────────────────
+  {
+    id:    'disputes',
+    label: 'Mediaciones',
+    icon:  Scale,
+    events: [
+      {
+        eventType:   'DISPUTE_OPENED',
+        title:       'Mediación abierta',
+        description: 'Un comprador ha abierto una mediación sobre uno de tus pedidos.',
+        icon:        Scale,
+      },
+      {
+        eventType:   'DISPUTE_ASSIGNED',
+        title:       'Mediación asignada',
+        description: 'El equipo de Origen ya está gestionando la mediación.',
+        icon:        Scale,
+      },
+      {
+        eventType:   'DISPUTE_MESSAGE',
+        title:       'Nuevo mensaje en una mediación',
+        description: 'Hay un mensaje nuevo en la conversación de una mediación.',
+        icon:        Scale,
+      },
+      {
+        eventType:   'DISPUTE_STATUS_CHANGED',
+        title:       'Te toca responder en una mediación',
+        description: 'La mediación espera tu respuesta o ha cambiado de estado.',
+        icon:        Scale,
+      },
+      {
+        eventType:   'DISPUTE_RESOLVED',
+        title:       'Mediación resuelta',
+        description: 'El equipo de Origen ha dado el veredicto de una mediación.',
+        icon:        Scale,
       },
     ],
   },
