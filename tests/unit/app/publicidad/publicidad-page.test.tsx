@@ -39,7 +39,13 @@ describe('Publicidad (Mi cuenta)', () => {
 
   it('resume las campañas en una línea y las pinta compactas: fechas en una sola línea y estado', async () => {
     render(<PublicidadPage />);
-    expect(await screen.findByText('2 activas · 1 en revisión · 3 en total')).toBeInTheDocument();
+    const summary = await screen.findByTestId('campaign-summary');
+    expect(summary).toHaveTextContent('2 activas');
+    expect(summary).toHaveTextContent('1 en revisión');
+    expect(summary).toHaveTextContent('3 en total');
+    // El resumen cuelga de «Mis campañas» (habla de ellas), no del bloque de rendimiento.
+    expect(screen.getByRole('heading', { name: 'Mis campañas' }).closest('section')).toContainElement(summary);
+    expect(screen.getByTestId('campaign-performance')).not.toContainElement(summary);
     const cards = await screen.findAllByTestId('campaign-card');
     expect(cards).toHaveLength(3);
     expect(cards[0]).toHaveTextContent('En revisión');
@@ -49,6 +55,16 @@ describe('Publicidad (Mi cuenta)', () => {
     expect(cards[2]).toHaveTextContent('Por clic · Dentro de tienda');
     expect(cards[2]).toHaveTextContent('Puja 0,40 € · Presupuesto 10,00 € / día');
     expect(cards[2]).toHaveTextContent('Restante hoy 6,40 €');
+  });
+
+  it('el botón de reservar está una vez en la cabecera (desde sm) y otra a ancho completo bajo ella en móvil, nunca apretando el título', async () => {
+    render(<PublicidadPage />);
+    await screen.findAllByTestId('campaign-card');
+    const desktop = screen.getByTestId('reserve-cta');
+    const mobile = screen.getByTestId('reserve-cta-mobile');
+    expect(desktop.closest('a')).toHaveClass('hidden', 'sm:block');
+    expect(mobile.closest('a')).toHaveClass('block', 'sm:hidden');
+    expect(mobile.closest('a')).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
   });
 
   it('las facturas de publicidad no se listan aquí: enlazan a Finanzas → Facturación → Comisiones y servicios', async () => {
