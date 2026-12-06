@@ -129,6 +129,8 @@ export interface ReturnReceipt {
 export interface Order {
   /** Seguimiento de la devolución en curso (null/ausente si no hay o no la pidió el comprador). */
   returnReceipt?: ReturnReceipt | null;
+  /** Solicitud de cancelación de un pedido pagado, pendiente de que Origen la apruebe (reembolso total) o la rechace. */
+  cancelRequest?: { requestedAt: Date; reason: string | null } | null;
   id: string;
   orderNumber: string;
   customerId: string;

@@ -253,6 +253,7 @@ export default function OrderDetailPage() {
   const [showCancelSheet, setShowCancelSheet]   = useState(false);
   const [showReturnSheet, setShowReturnSheet]   = useState(false);
   const [returnReason, setReturnReason] = useState('');
+  const [cancelReason, setCancelReason] = useState('');
   // orderItemId -> cantidad a devolver (0/ausente = no seleccionado). El
   // backend exige al menos un ítem con cantidad > 0 cuando status === 'returned'.
   const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
@@ -293,6 +294,32 @@ export default function OrderDetailPage() {
       if (response.data) setOrder(response.data);
     } catch (err) {
       console.error('Error refrescando el pedido:', err);
+    }
+  };
+
+  /** Pedido cobrado: pide a Origen cancelarlo (con motivo). El pedido no cambia hasta que lo aprueben. */
+  const handleRequestCancel = async () => {
+    if (!order || cancelReason.trim().length < 5) return;
+    setUpdating(true);
+    try {
+      const response = await updateOrderStatus(order.id, 'cancelled', cancelReason.trim());
+      if (response.data) {
+        setOrder(response.data);
+        setShowCancelSheet(false);
+        setCancelReason('');
+        toast({
+          title: 'Solicitud enviada',
+          description: 'Origen revisará la cancelación. Si la aprueba, se reembolsa al comprador y el pedido queda cancelado.',
+          variant: 'success',
+        });
+        await refreshOrder();
+      } else if (response.error) {
+        toast({ title: 'No se pudo enviar la solicitud', description: response.error, variant: 'error' });
+      }
+    } catch {
+      toast({ title: 'No se pudo enviar la solicitud', description: 'Inténtalo de nuevo en unos segundos.', variant: 'error' });
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -394,7 +421,12 @@ export default function OrderDetailPage() {
   }
 
   const status    = statusConfig[order.status];
-  const canCancel  = ['pending', 'processing', 'shipped'].includes(order.status);
+  // Pedido ya cobrado: no se cancela directamente, se SOLICITA a Origen (que reembolsa al comprador si lo aprueba).
+  // Un pedido enviado ya no se cancela (devolución o incidencia).
+  const isPaidOrder = Boolean(order.payment.paidAt);
+  const cancelRequested = Boolean(order.cancelRequest);
+  const canCancel  = ['pending', 'processing'].includes(order.status) && !cancelRequested;
+  const cancelLabel = isPaidOrder ? 'Solicitar cancelación' : 'Cancelar pedido';
   // Plazo (configurable) de días naturales desde la entrega para solicitar una
   // devolución (petición del humano, 2026-09-25/27) — el backend ya lo hace
   // cumplir como gate duro (changeStatusBySeller rechaza pasado el plazo);
@@ -551,6 +583,27 @@ export default function OrderDetailPage() {
                 </div>
               </motion.div>
 
+              {/* ── Solicitud de cancelación pendiente (visible también en móvil, donde la tarjeta de gestión se oculta) ── */}
+              {cancelRequested && order.cancelRequest && (
+                <motion.div custom={1} variants={cardVariants}>
+                  <div
+                    role="status"
+                    data-testid="cancel-request-notice"
+                    className={cn(NATIVE_CARD_RADIUS, 'flex items-start gap-3 border border-border bg-surface-alt shadow-subtle p-4')}
+                  >
+                    <Info className="w-4 h-4 text-origen-pino shrink-0 mt-0.5" aria-hidden />
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-origen-bosque">Cancelación solicitada</p>
+                      <p className="text-xs text-text-subtle leading-relaxed">
+                        {order.cancelRequest.reason ? <>Motivo: «{order.cancelRequest.reason}». </> : null}
+                        Origen la está revisando: si la aprueba, se reembolsa al comprador y el pedido queda cancelado; si no,
+                        deberás prepararlo y enviarlo.
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
               {/* ── Gestión del pedido ──
                   M2: oculta en móvil cuando su contenido sería 100%
                   redundante con el ActionBar fijo inferior (ver comentario
@@ -605,7 +658,7 @@ export default function OrderDetailPage() {
                             disabled={updating}
                             className="border-feedback-danger-text/30 text-feedback-danger-text hover:bg-feedback-danger-subtle"
                           >
-                            Cancelar pedido
+                            {cancelLabel}
                           </Button>
                         )}
                         {canRequestReturn && (
@@ -1121,7 +1174,7 @@ export default function OrderDetailPage() {
               }}
               secondaryActions={canCancel ? [{
                 id: 'cancel-order',
-                label: 'Cancelar pedido',
+                label: cancelLabel,
                 leftIcon: <XCircle className="w-4 h-4" />,
                 onClick: () => setShowCancelSheet(true),
                 disabled: updating,
@@ -1162,22 +1215,43 @@ export default function OrderDetailPage() {
           </SheetContent>
         </Sheet>
 
-        {/* ── Sheet de confirmación de cancelación ── */}
+        {/* ── Sheet de cancelación: directa si el pedido no está cobrado; solicitud a Origen si ya lo está ── */}
         <Sheet open={showCancelSheet} onOpenChange={setShowCancelSheet}>
           <SheetContent side="bottom" className="rounded-t-[28px] px-5 pb-8">
             <SheetHeader className="mb-5">
-              <SheetTitle className="text-left text-feedback-danger">Cancelar pedido</SheetTitle>
+              <SheetTitle className="text-left text-feedback-danger">
+                {isPaidOrder ? 'Solicitar cancelación' : 'Cancelar pedido'}
+              </SheetTitle>
             </SheetHeader>
             <div className="space-y-3">
-              <p className="text-sm text-text-subtle leading-relaxed">
-                ¿Seguro que quieres cancelar el pedido{' '}
-                <span className="font-semibold text-foreground">{order.orderNumber}</span>?{' '}
-                Esta acción no se puede deshacer.
-              </p>
+              {isPaidOrder ? (
+                <>
+                  <p className="text-sm text-text-subtle leading-relaxed">
+                    El pedido <span className="font-semibold text-foreground">{order.orderNumber}</span> ya está cobrado.
+                    Cuéntanos por qué no puedes servirlo: Origen revisará tu solicitud y, si la aprueba, reembolsará al comprador
+                    el importe íntegro y el pedido quedará cancelado. Hasta entonces el pedido sigue como está.
+                  </p>
+                  <Textarea
+                    value={cancelReason}
+                    onChange={(event) => setCancelReason(event.target.value)}
+                    placeholder="Ej: me he quedado sin stock de este producto"
+                    rows={3}
+                    disabled={updating}
+                    aria-label="Motivo de la cancelación"
+                  />
+                </>
+              ) : (
+                <p className="text-sm text-text-subtle leading-relaxed">
+                  ¿Seguro que quieres cancelar el pedido{' '}
+                  <span className="font-semibold text-foreground">{order.orderNumber}</span>?{' '}
+                  Esta acción no se puede deshacer.
+                </p>
+              )}
               <Button
                 variant="secondary"
                 size="lg"
                 onClick={() => setShowCancelSheet(false)}
+                disabled={updating}
                 className={cn(TINTED_BUTTON, 'w-full')}
               >
                 Mantener pedido
@@ -1186,12 +1260,13 @@ export default function OrderDetailPage() {
                 variant="ghost"
                 size="sm"
                 leftIcon={<XCircle className="w-4 h-4" />}
-                onClick={() => handleUpdateStatus('cancelled')}
+                onClick={isPaidOrder ? handleRequestCancel : () => handleUpdateStatus('cancelled')}
                 loading={updating}
-                loadingText="Cancelando..."
+                loadingText={isPaidOrder ? 'Enviando solicitud...' : 'Cancelando...'}
+                disabled={updating || (isPaidOrder && cancelReason.trim().length < 5)}
                 className="w-full text-feedback-danger hover:bg-feedback-danger-subtle"
               >
-                Sí, cancelar pedido
+                {isPaidOrder ? 'Enviar solicitud de cancelación' : 'Sí, cancelar pedido'}
               </Button>
             </div>
           </SheetContent>
