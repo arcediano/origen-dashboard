@@ -9,7 +9,6 @@ import Link from 'next/link';
 import { CheckCircle2, Circle, ChevronRight } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import type { Product } from '@/types/product';
 
 export type AssistantNutritionSource = 'label' | 'usda' | 'none' | null;
@@ -149,7 +148,7 @@ export function AssistantResultCard({
             Revisar y completar
           </Button>
         </Link>
-        <Button variant="ghost" className={TINTED_BUTTON} onClick={onLater}>
+        <Button variant="ghost" onClick={onLater}>
           Revisar más tarde
         </Button>
       </div>

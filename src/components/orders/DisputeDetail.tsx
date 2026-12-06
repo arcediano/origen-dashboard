@@ -17,7 +17,6 @@ import { es } from 'date-fns/locale';
 import { CheckCircle2, Download, Handshake, MinusCircle, XCircle } from 'lucide-react';
 import { Badge, Button, Textarea, toast } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import {
   fetchDisputeMessages,
   sendDisputeMessage,
@@ -211,7 +210,7 @@ export function DisputeDetail({ dispute }: { dispute: Dispute }) {
                               rel="noopener noreferrer"
                               download
                               title={`Descargar ${name}`}
-                              className={cn(TINTED_BUTTON, 'inline-flex min-h-10 max-w-full items-center gap-2 px-3 py-2 text-sm font-semibold transition-colors')}
+                              className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm font-semibold text-origen-bosque transition-colors hover:border-origen-pradera hover:bg-origen-pastel/40"
                             >
                               <Download className="h-4 w-4 shrink-0 text-origen-hoja" aria-hidden />
                               <span className="truncate">{name}</span>

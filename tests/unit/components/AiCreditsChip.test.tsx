@@ -26,10 +26,10 @@ describe('AiCreditsChip', () => {
     render(<AiCreditsChip />);
     const chip = await screen.findByTestId('ai-credits-chip');
     expect(chip).toHaveTextContent('4');
-    // Se identifica como saldo de créditos: «créditos» sin confundirse con dinero.
-    expect(chip).toHaveTextContent(/créditos/);
+    // Se identifica como saldo de IA: «créditos IA» (o «IA» en pantallas estrechas) y no un icono de monedas.
+    expect(chip).toHaveTextContent(/créditos IA/);
     expect(chip.className).toMatch(/pradera/); // tono verde suave integrado con la cabecera
-    expect(chip).toHaveAccessibleName(/4 créditos\. Añadir créditos/);
+    expect(chip).toHaveAccessibleName(/4 créditos del asistente de IA\. Añadir créditos/);
     await userEvent.click(chip);
     expect(screen.getByTestId('add-credits-modal')).toBeInTheDocument();
   });
@@ -37,7 +37,7 @@ describe('AiCreditsChip', () => {
   it('con un solo crédito usa el singular', async () => {
     state.quota.mockResolvedValue({ enabled: true, used: 4, total: 5 });
     render(<AiCreditsChip />);
-    expect(await screen.findByTestId('ai-credits-chip')).toHaveTextContent(/1\s*crédito/);
+    expect(await screen.findByTestId('ai-credits-chip')).toHaveTextContent(/1\s*crédito IA/);
   });
 
   it('con poco saldo (<3) se destaca como aviso', async () => {
