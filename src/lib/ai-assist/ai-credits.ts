@@ -104,7 +104,7 @@ export function formatEurCents(cents: number): string {
   });
 }
 
-/** Respuesta de `GET /ai-assist/credits/rewards` (Origen Rewards). */
+/** Respuesta de `GET /ai-assist/credits/rewards` (Premios Origen). */
 export interface RewardsProgress {
   enabled: boolean;
   netSalesCents: number;

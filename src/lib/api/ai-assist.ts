@@ -363,7 +363,7 @@ export async function refineProfileText(
 }
 
 /** Precios de los paquetes de créditos y cuántos tiene ya comprados el productor. */
-/** Progreso de Origen Rewards (ventas netas, hitos concedidos y próximo hito). `null` si no se puede cargar. */
+/** Progreso de Premios Origen (ventas netas, hitos concedidos y próximo hito). `null` si no se puede cargar. */
 export async function getRewardsProgress(): Promise<RewardsProgress | null> {
   try {
     return await gatewayClient.get<RewardsProgress>('/ai-assist/credits/rewards');

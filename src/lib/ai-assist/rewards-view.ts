@@ -1,5 +1,5 @@
 /**
- * Lógica de presentación de la pantalla «Créditos y Rewards»: porcentaje hacia el próximo premio, nodos del camino y
+ * Lógica de presentación de la pantalla «Créditos y premios»: porcentaje hacia el próximo premio, nodos del camino y
  * etiquetas de los movimientos. Pura (sin React) para poder probarla.
  */
 import type { CreditEntry, RewardsProgress } from './ai-credits';
@@ -45,7 +45,7 @@ const MOVEMENT_LABELS: Record<string, string> = {
   AI_USAGE: 'Asistente de IA',
   AD_CPD_RESERVATION: 'Reserva de publicidad',
   AD_CPD_REFUND: 'Devolución de publicidad',
-  REWARD: 'Premio de Origen Rewards',
+  REWARD: 'Premio de Origen',
   WELCOME: 'Créditos de bienvenida',
   OPENING_BALANCE: 'Saldo inicial',
 };

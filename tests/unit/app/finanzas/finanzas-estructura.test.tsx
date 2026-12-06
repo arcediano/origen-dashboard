@@ -42,7 +42,7 @@ describe('Reestructura Cuenta / Finanzas', () => {
   it('títulos de las rutas nuevas', () => {
     expect(getDashboardPageTitle('/dashboard/finanzas')).toBe('Resumen financiero');
     expect(getDashboardPageTitle('/dashboard/finanzas/facturacion')).toBe('Facturación');
-    expect(getDashboardPageTitle('/dashboard/finanzas/creditos')).toBe('Créditos y Rewards');
+    expect(getDashboardPageTitle('/dashboard/finanzas/creditos')).toBe('Créditos y premios');
     expect(getDashboardPageTitle('/dashboard/account/cobro')).toBe('Cuenta de cobro');
   });
 
