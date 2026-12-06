@@ -22,7 +22,7 @@ import type {
   CreateAssistedProductInput,
 } from '@/lib/ai-assist/assisted-product';
 import type {
-  ProfileDraftAnswers,
+  ProfileDraftInput,
   RefineInstruction,
   ProfilePhotoCollection,
   ProfileReviewFieldKey,
@@ -143,31 +143,6 @@ export async function regenerateProductPhoto(
   }
 }
 
-/** Propuesta de «cambio rápido» de un texto de la ficha señalado por la IA. */
-export interface ProductFixSuggestion {
-  field: string;
-  corrected: string;
-  /** El texto actual ya no tiene el problema: basta con volver a enviar el producto. */
-  alreadyFixed: boolean;
-}
-
-/**
- * Pide la propuesta de cambio de un campo de texto (origen, método de producción, finca) que el aviso de la IA señaló
- * sin traer el texto corregido (avisos anteriores a esta función). No gasta créditos y no modifica nada: el productor
- * decide si la aplica.
- */
-export async function suggestProductFix(productId: string, field: string): Promise<ProductFixSuggestion> {
-  try {
-    return await gatewayClient.post<ProductFixSuggestion>(
-      `/ai-assist/products/${encodeURIComponent(productId)}/suggest-fix`,
-      { field },
-      { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
-    );
-  } catch (error) {
-    throw toAiAssistError(error);
-  }
-}
-
 /** Una foto a revisar: la URL ya resuelta (CDN) de la primera foto activa de una galería. */
 export interface ProfileReviewPhotoInput {
   collection: ProfilePhotoCollection;
@@ -202,12 +177,11 @@ export async function reviewProfile(
 
 /** Lado mayor máximo al enviar la foto a adaptar (el servidor la reescala a 2000 px cuadrados). */
 const ADAPT_PHOTO_MAX_SIDE_PX = 1600;
-const ADAPT_BANNER_MAX_SIDE_PX = 2400;
 
 /** Reduce la foto a ≤1600 px y la codifica en JPEG base64 (sin prefijo data:). */
-export async function fileToDownscaledJpegBase64(file: File, maxSide: number = ADAPT_PHOTO_MAX_SIDE_PX): Promise<string> {
+async function fileToDownscaledJpegBase64(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, ADAPT_PHOTO_MAX_SIDE_PX / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -226,16 +200,13 @@ export async function fileToDownscaledJpegBase64(file: File, maxSide: number = A
  * resolución): el servidor la deja cuadrada, a 2000 px y con fondo blanco, y
  * solo cobra 1 crédito si el resultado es válido y es el mismo producto.
  * Devuelve la foto nueva lista para entrar por el flujo normal de subida.
- * `mode: 'edit'` (producto ya creado): solo luz y formato, sin cambiar el fondo; también cuesta 1 crédito.
- * `mode: 'banner'` (cabecera del perfil comercial): la deja panorámica 3:1 sin deformarla; 1 crédito.
  */
-export async function adaptPhotoWithAi(file: File, mode: 'create' | 'edit' | 'banner' = 'create'): Promise<File> {
+export async function adaptPhotoWithAi(file: File): Promise<File> {
   try {
-    // La cabecera es panorámica de 2400 px de ancho: se envía con más resolución para no perder nitidez.
-    const imageBase64 = await fileToDownscaledJpegBase64(file, mode === 'banner' ? ADAPT_BANNER_MAX_SIDE_PX : ADAPT_PHOTO_MAX_SIDE_PX);
+    const imageBase64 = await fileToDownscaledJpegBase64(file);
     const res = await gatewayClient.post<{ imageBase64: string; mediaType: 'image/jpeg' }>(
       '/ai-assist/photo/adapt',
-      { imageBase64, mediaType: 'image/jpeg', mode },
+      { imageBase64, mediaType: 'image/jpeg' },
       { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
     );
     notifyAiCreditsChanged();
@@ -269,71 +240,15 @@ export async function reviewAdBannerText(texts: { headline: string; tagline?: st
   }
 }
 
-/** Resultado de generar la cabecera con IA: o una pregunta para completar la descripción, o la imagen lista. */
-export type ProfileBannerGenerated =
-  | { status: 'NEEDS_INFO'; question: string }
-  | {
-      status: 'OK';
-      imageBase64: string;
-      mediaType: 'image/jpeg';
-      width: number;
-      height: number;
-      aiGenerated: true;
-      charged: boolean;
-      attemptsLeft: number;
-      attemptToken: string;
-    };
-
 /**
- * Cabecera del perfil con IA desde cero, a partir de la descripción del negocio. El servidor valida el texto (sin
- * coste si lo rechaza), construye el prompt, genera y deja la imagen en 2400×800. 1 crédito con 2 intentos: el segundo,
- * con el `attemptToken` del primero, no se cobra.
+ * "Redactar mi perfil con IA" desde cero: a partir de respuestas, texto pegado y fotos de contexto, el asistente propone eslogan, historia, filosofía y bienestar animal. Mismo formato que la revisión
+ * (se revisa y acepta campo a campo) y mismo coste; solo se cobra si se entrega algún texto.
  */
-export async function generateProfileBanner(description: string, attemptToken?: string): Promise<ProfileBannerGenerated> {
+export async function draftProfile(input: ProfileDraftInput): Promise<ProfileReviewResult> {
   try {
-    const result = await gatewayClient.post<ProfileBannerGenerated>(
-      '/ai-assist/profile-banner',
-      { description: description.trim(), ...(attemptToken ? { attemptToken } : {}) },
-      { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
-    );
-    if (result.status === 'OK') notifyAiCreditsChanged();
-    return result;
-  } catch (error) {
-    throw toAiAssistError(error);
-  }
-}
-
-/** Entrada del paquete «Crear mi perfil con IA»: lo que cuenta el productor y la foto de cabecera (obligatoria). */
-export interface ProfilePackageInput {
-  answers?: ProfileDraftAnswers;
-  notes?: string;
-  banner: File;
-}
-
-export interface ProfilePackageResult {
-  suggestions: ProfileReviewSuggestion[];
-  /** Foto de cabecera lista (2400×800 si hubo que ajustarla); `null` si no se ha entregado nada. */
-  banner: { imageBase64: string; mediaType: 'image/jpeg'; adjusted: boolean } | null;
-}
-
-/**
- * «Crear mi perfil con IA» como un solo paquete: foto de cabecera + eslogan, historia, filosofía y bienestar animal por
- * 2 créditos, descontados una sola vez y solo si se entrega todo. La foto es obligatoria y debe ser horizontal: si no
- * lo es, el servidor la ajusta (sin deformarla) como parte del paquete.
- */
-export async function draftProfilePackage(input: ProfilePackageInput): Promise<ProfilePackageResult> {
-  try {
-    const bannerImageBase64 = await fileToDownscaledJpegBase64(input.banner, ADAPT_BANNER_MAX_SIDE_PX);
-    const result = await gatewayClient.post<ProfilePackageResult>(
-      '/ai-assist/profile-package',
-      {
-        ...(input.answers && Object.keys(input.answers).length > 0 ? { answers: input.answers } : {}),
-        ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
-        bannerMediaType: 'image/jpeg',
-        bannerImageBase64,
-      },
-      { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
-    );
+    const result = await gatewayClient.post<ProfileReviewResult>('/ai-assist/profile-draft', input, {
+      timeoutMs: PROFILE_REVIEW_TIMEOUT_MS,
+    });
     notifyAiCreditsChanged();
     return result;
   } catch (error) {

@@ -18,7 +18,6 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Card, Progress } from '@arcediano/ux-library';
 import { resizeLabelImage } from '@/lib/ai-assist/resize-label-image';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { AiAssistError, createAssistedProduct, getAssistedProductStatus } from '@/lib/api/ai-assist';
 import { AiProgressSteps } from './AiProgressSteps';
 import {
@@ -81,7 +80,7 @@ function friendlyError(error: unknown): string {
   if (error instanceof AiAssistError) {
     switch (error.code) {
       case 'AI_PRODUCER_QUOTA_EXCEEDED':
-        return 'No tienes créditos suficientes del asistente para este paso. Recarga para seguir usándolo, o rellena este producto a mano.';
+        return 'No te quedan créditos del asistente. Recarga para seguir usándolo, o rellena este producto a mano.';
       case 'AI_PRODUCER_BUDGET_REACHED':
         return 'Has alcanzado tu límite mensual de uso de la IA. Se renueva el mes que viene; mientras tanto puedes crear el producto rellenándolo a mano.';
       case 'AI_MONTHLY_CAP_REACHED':

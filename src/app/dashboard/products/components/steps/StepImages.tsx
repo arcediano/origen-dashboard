@@ -178,7 +178,6 @@ export function StepImages({
             uploadButtonText="Arrastra o haz clic para subir imágenes"
             qualityRequirement={IMAGE_QUALITY_PRESETS.productImage}
             allowAiAdapt
-            mode={mode}
           />
         </div>
 
