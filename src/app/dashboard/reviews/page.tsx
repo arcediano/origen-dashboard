@@ -22,6 +22,7 @@ import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { ReviewHeader } from './components/ReviewHeader';
 import { ReviewFilters } from './components/ReviewFilters';
 import { ReviewsList } from './components/ReviewsList';
+import { ReviewFlagDialog, type ReviewFlagReason } from './components/ReviewFlagDialog';
 import { ReviewCard, ReviewCardSkeleton } from './components/ReviewCard';
 import { Card, EmptyState, MobileCardList, Pagination, MobilePullRefresh, toast, PageLoader, PageError, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 
@@ -73,6 +74,7 @@ export default function ReviewsPage() {
   const [currentPage, setCurrentPage]     = useState(1);
   const [totalPages, setTotalPages]       = useState(1);
   const [totalReviews, setTotalReviews]   = useState(0);
+  const [flagTarget, setFlagTarget]       = useState<Review | null>(null);
 
   const isFirstLoad = React.useRef(true);
 
@@ -129,18 +131,26 @@ export default function ReviewsPage() {
     }
   };
 
-  const handleFlag = async (reviewId: string, reason?: string) => {
-    const validReasons = ['inappropriate', 'spam', 'fake', 'offensive', 'other'] as const;
-    const safeReason = validReasons.includes(reason as typeof validReasons[number])
-      ? (reason as typeof validReasons[number])
-      : 'other';
-    const res = await flagReview(reviewId, safeReason);
+  /** Abre el diálogo de reporte (motivo + confirmación) para la reseña indicada. */
+  const handleRequestFlag = (reviewId: string) => {
+    const target = reviews.find((r) => r.id === reviewId);
+    if (target) setFlagTarget(target);
+  };
+
+  /** Envía el reporte ya confirmado. Devuelve `true` si se registró. */
+  const handleConfirmFlag = async (
+    reviewId: string,
+    reason: ReviewFlagReason,
+    description?: string,
+  ): Promise<boolean> => {
+    const res = await flagReview(reviewId, reason, description);
     if (res.error) {
-      toast({ title: 'Error al reportar', description: res.error, variant: 'error' });
-    } else {
-      toast({ title: 'Reseña reportada', variant: 'success' });
-      loadReviews();
+      toast({ title: 'No se pudo reportar la reseña', description: res.error, variant: 'error' });
+      return false;
     }
+    toast({ title: 'Reseña reportada', description: 'El equipo de Origen la revisará.', variant: 'success' });
+    loadReviews();
+    return true;
   };
 
   const handleHelpful = async (reviewId: string, helpful: boolean) => {
@@ -259,7 +269,7 @@ export default function ReviewsPage() {
                         key={review.id}
                         review={review}
                         onRespond={handleRespond}
-                        onFlag={(id) => handleFlag(id)}
+                        onFlag={handleRequestFlag}
                       />
                     ))}
                   </MobileCardList>
@@ -269,7 +279,7 @@ export default function ReviewsPage() {
                     <ReviewsList
                       reviews={reviews}
                       onRespond={handleRespond}
-                      onFlag={handleFlag}
+                      onFlag={handleRequestFlag}
                       onHelpful={handleHelpful}
                       isLoading={isTableLoading}
                       skeletonCount={5}
@@ -290,6 +300,12 @@ export default function ReviewsPage() {
 
           </motion.div>
         </motion.div>
+
+        <ReviewFlagDialog
+          review={flagTarget}
+          onClose={() => setFlagTarget(null)}
+          onConfirm={handleConfirmFlag}
+        />
       </>
     </MobilePullRefresh>
   );
