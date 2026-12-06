@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const { quotaMock, reviewMock, refineMock } = vi.hoisted(() => ({
+const { quotaMock, reviewMock, refineMock, genBannerMock } = vi.hoisted(() => ({
+  genBannerMock: vi.fn(),
   quotaMock: vi.fn(),
   reviewMock: vi.fn(),
   refineMock: vi.fn(),
@@ -10,7 +11,7 @@ const { quotaMock, reviewMock, refineMock } = vi.hoisted(() => ({
 
 vi.mock('@/lib/api/ai-assist', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api/ai-assist')>();
-  return { ...actual, getAiAssistQuota: quotaMock, reviewProfile: reviewMock, refineProfileText: refineMock };
+  return { ...actual, getAiAssistQuota: quotaMock, reviewProfile: reviewMock, refineProfileText: refineMock, generateProfileBanner: genBannerMock };
 });
 
 // AddCreditsModal arrastra Stripe (loadStripe, Elements...) -- se stubea: ya
@@ -22,12 +23,14 @@ vi.mock('@/app/dashboard/products/components/ai-onboarding/AddCreditsModal', () 
 }));
 
 import { ProfileAiReviewButton } from '@/app/dashboard/profile/components/ProfileAiReviewButton';
+import { clearPendingBanner } from '@/lib/profile/pending-banner';
 
 const FIELDS = { tagline: 'Miel de mi pueblo' };
 
 describe('ProfileAiReviewButton', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearPendingBanner();
     quotaMock.mockResolvedValue({ enabled: true, used: 1, total: 5 });
   });
 
@@ -54,6 +57,47 @@ describe('ProfileAiReviewButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Crear cabecera con IA' }));
     const dialog = await screen.findByTestId('profile-ai-header-dialog');
     expect(within(dialog).getByTestId('banner-ai-generator')).toBeInTheDocument();
+  });
+
+  describe('diálogo de la cabecera con IA: cabecera, cuerpo y pie con dónde cerrar', () => {
+    const open = async () => {
+      render(<ProfileAiReviewButton variant="banner" fields={{}} onApply={vi.fn()} onSavePackage={vi.fn()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Crear cabecera con IA' }));
+      return screen.findByTestId('profile-ai-header-dialog');
+    };
+
+    it('el título aparece una sola vez (el generador no repite el suyo ni pinta otra tarjeta con otra «×»)', async () => {
+      const dialog = await open();
+      expect(within(dialog).getAllByText('Crear la cabecera con IA')).toHaveLength(1);
+      expect(within(dialog).getByTestId('banner-ai-generator').className).not.toContain('border');
+    });
+
+    it('se cierra desde la «×» de la cabecera y desde «Cerrar» del pie, sin botones ocultos duplicados', async () => {
+      const dialog = await open();
+      const closers = within(dialog).getAllByRole('button', { name: 'Cerrar' });
+      expect(closers).toHaveLength(2); // «×» de la cabecera + «Cerrar» del pie
+      // (El diálogo de pruebas no se desmonta; el generador solo existe mientras está abierto.)
+      await userEvent.click(closers[0]);
+      await waitFor(() => expect(screen.queryByTestId('banner-ai-generator')).toBeNull());
+
+      await userEvent.click(screen.getByRole('button', { name: 'Crear cabecera con IA' }));
+      const again = await screen.findByTestId('profile-ai-header-dialog');
+      expect(within(again).getByTestId('banner-ai-generator')).toBeInTheDocument();
+      await userEvent.click(within(again).getAllByRole('button', { name: 'Cerrar' })[1]);
+      await waitFor(() => expect(screen.queryByTestId('banner-ai-generator')).toBeNull());
+    });
+
+    it('con una imagen ya pagada sin usar, cerrar pide confirmación en lugar de tirarla', async () => {
+      genBannerMock.mockResolvedValue({ status: 'OK', imageBase64: 'QUJD', mediaType: 'image/jpeg', width: 2400, height: 800, aiGenerated: true, charged: true, attemptsLeft: 1, attemptToken: 'tok' });
+      const dialog = await open();
+      await userEvent.type(within(dialog).getByLabelText('¿Qué produces y dónde?'), 'Somos una explotación familiar de huevos camperos en la Sierra Norte.');
+      await userEvent.click(within(dialog).getByRole('button', { name: /Crear imagen/ }));
+      await within(dialog).findByRole('button', { name: 'Usar esta imagen' });
+
+      await userEvent.click(within(dialog).getAllByRole('button', { name: 'Cerrar' })[0]);
+      expect(await within(dialog).findByTestId('banner-leave-confirm')).toBeInTheDocument();
+      expect(screen.getByTestId('profile-ai-header-dialog')).toBeInTheDocument();
+    });
   });
 
   describe('crear el perfil con el asistente (paquete foto + textos)', () => {

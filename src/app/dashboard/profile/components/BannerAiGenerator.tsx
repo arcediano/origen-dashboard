@@ -17,6 +17,8 @@ interface Props {
   initialDescription?: string;
   businessName?: string;
   disabled?: boolean;
+  /** Dentro de un diálogo que ya pone título, cabecera con «×» y pie: sin tarjeta, título ni cerrar propios. */
+  embedded?: boolean;
   /** Abre ya el panel (p. ej. dentro de un diálogo) en vez de mostrar el botón. */
   initialOpen?: boolean;
   /** Se llama al cerrar el panel o tras usar la imagen. */
@@ -37,7 +39,7 @@ const COST = AI_CREDIT_COST.PHOTO;
  * Alternativa cuando la foto no sirve o no hay: se crea una cabecera con IA a partir de lo que el productor cuenta.
  * Deja claro el coste y cuándo se cobra, enseña la imagen real (marcada como creada con IA) y solo se usa si la acepta.
  */
-export function BannerAiGenerator({ initialDescription = '', businessName, disabled, initialOpen = false, onClose, onDirtyChange, leaveSignal = 0, onAccept }: Props) {
+export function BannerAiGenerator({ initialDescription = '', businessName, disabled, initialOpen = false, embedded = false, onClose, onDirtyChange, leaveSignal = 0, onAccept }: Props) {
   // Lo ya creado (y pagado) y no usado se recupera si el diálogo se cerró o se volvió a montar.
   const restored = useRef(loadPendingBanner()).current;
   const [open, setOpen] = useState(initialOpen || !!restored);
@@ -49,6 +51,7 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
   const [results, setResults] = useState<Generated[]>(restored?.images ?? []);
   const [selected, setSelected] = useState(restored ? Math.min(restored.selected, restored.images.length - 1) : 0);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const confirmRef = useRef<HTMLDivElement>(null);
   const result: Generated | null = results[selected] ?? null;
   const latest: Generated | null = results[results.length - 1] ?? null;
 
@@ -70,6 +73,11 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+
+  // El aviso sale arriba del todo: se trae a la vista aunque el cuerpo estuviera desplazado hacia la imagen.
+  useEffect(() => {
+    if (confirmLeave) confirmRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [confirmLeave]);
 
   function leave() {
     setConfirmLeave(false);
@@ -159,18 +167,40 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-4" data-testid="banner-ai-generator">
+    <div
+      className={cn('space-y-3', !embedded && 'rounded-2xl border border-border-subtle bg-surface p-4')}
+      data-testid="banner-ai-generator"
+    >
+      {confirmLeave && (
+        <div ref={confirmRef}>
+        <Alert variant="warning" data-testid="banner-leave-confirm">
+          <AlertDescription>
+            <p className="font-semibold">Ya has pagado esta imagen y todavía no la has usado.</p>
+            <p className="mt-1">
+              Si sales, la guardamos mientras no recargues la página; si la recargas o cierras, se perderá y no se devuelve el crédito.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <Button type="button" variant="primary" onClick={() => setConfirmLeave(false)}>Seguir aquí</Button>
+              <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={leave}>Salir sin usarla</Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+        </div>
+      )}
+
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-origen-bosque">Crear la cabecera con IA</p>
+          {!embedded && <p className="text-sm font-semibold text-origen-bosque">Crear la cabecera con IA</p>}
           <p className="text-sm text-text-subtle">
             Cuéntanos a qué te dedicas y la IA creará una foto panorámica adaptada a tu tienda. Cuesta {creditsLabel(COST)} y se descuenta solo
             cuando recibes la imagen. Puedes generar una segunda opción sin coste extra.
           </p>
         </div>
-        <button type="button" aria-label="Cerrar" onClick={requestLeave} className="rounded-full p-2 text-text-subtle hover:bg-surface-alt">
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        {!embedded && (
+          <button type="button" aria-label="Cerrar" onClick={requestLeave} className="rounded-full p-2 text-text-subtle hover:bg-surface-alt">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <div className="space-y-1.5">
@@ -203,20 +233,6 @@ export function BannerAiGenerator({ initialDescription = '', businessName, disab
         </Alert>
       )}
 
-      {confirmLeave && (
-        <Alert variant="warning" data-testid="banner-leave-confirm">
-          <AlertDescription>
-            <p className="font-semibold">Ya has pagado esta imagen y todavía no la has usado.</p>
-            <p className="mt-1">
-              Si sales, la guardamos mientras no recargues la página; si la recargas o cierras, se perderá y no se devuelve el crédito.
-            </p>
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <Button type="button" variant="primary" onClick={() => setConfirmLeave(false)}>Seguir aquí</Button>
-              <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={leave}>Salir sin usarla</Button>
-            </div>
-          </AlertDescription>
-        </Alert>
-      )}
 
       {result && (
         <div className="space-y-3">

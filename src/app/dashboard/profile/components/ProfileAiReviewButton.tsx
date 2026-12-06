@@ -41,6 +41,7 @@ import {
 import { AiAssistError, getAiAssistQuota, refineProfileText, reviewProfile } from '@/lib/api/ai-assist';
 import { ProfileBuyerPreview } from './ProfileBuyerPreview';
 import { BannerAiGenerator } from './BannerAiGenerator';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 import { PACKAGE_COST, ProfilePackageWizard, type ProfilePackageToSave } from './ProfilePackageWizard';
 import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/components/ai-onboarding/AiProgressSteps';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
@@ -92,6 +93,12 @@ export function ProfileAiReviewButton({
   const [wizardOpen, setWizardOpen] = useState(false);
   const [headerDirty, setHeaderDirty] = useState(false);
   const [headerLeaveSignal, setHeaderLeaveSignal] = useState(0);
+
+  // Cerrar el diálogo de la cabecera: con una imagen ya pagada sin usar no se cierra a la primera, el generador pide confirmación.
+  const requestCloseHeader = () => {
+    if (headerDirty) setHeaderLeaveSignal((n) => n + 1);
+    else setHeaderOpen(false);
+  };
   const [headerOpen, setHeaderOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<ProfileReviewSuggestion[]>([]);
   const [photoSuggestions, setPhotoSuggestions] = useState<ProfilePhotoSuggestion[]>([]);
@@ -408,19 +415,18 @@ export function ProfileAiReviewButton({
         open={headerOpen}
         onOpenChange={(next) => {
           if (next) setHeaderOpen(true);
-          // Con una imagen ya pagada sin usar no se cierra a la primera: el generador pide confirmación.
-          else if (headerDirty) setHeaderLeaveSignal((n) => n + 1);
-          else setHeaderOpen(false);
+          else requestCloseHeader();
         }}
       >
-        <DialogContent className="sm:max-w-2xl" data-testid="profile-ai-header-dialog">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-2xl" showCloseButton={false} data-testid="profile-ai-header-dialog">
+          <DialogHeaderWithClose onClose={requestCloseHeader}>
             <DialogTitle>Crear la cabecera con IA</DialogTitle>
             <DialogDescription>Se guarda como cabecera de tu tienda solo cuando la aceptas.</DialogDescription>
-          </DialogHeader>
-          <div className="px-6 pb-6">
+          </DialogHeaderWithClose>
+          <div className="px-6 py-5">
             {headerOpen && (
               <BannerAiGenerator
+                embedded
                 initialOpen
                 businessName={businessName}
                 onClose={() => setHeaderOpen(false)}
@@ -430,6 +436,11 @@ export function ProfileAiReviewButton({
               />
             )}
           </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={requestCloseHeader}>
+              Cerrar
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
