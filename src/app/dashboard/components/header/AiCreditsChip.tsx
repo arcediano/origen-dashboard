@@ -1,22 +1,22 @@
 /**
  * @component AiCreditsChip
- * @description Saldo de créditos siempre visible en la cabecera, con recarga en un toque (así el productor no descubre que
- * no tiene créditos justo al intentar usar el asistente o reservar publicidad). Solo para productores con el asistente
- * activo. Área táctil de 44 px. Tono verde suave de la marca, con el icono de monedas + «créditos» para que no se
- * confunda con un saldo de dinero.
+ * @description Saldo de créditos del asistente de IA siempre visible en la cabecera, con recarga en un toque (así el
+ * productor no descubre que no tiene créditos justo al intentar usar el asistente). Solo para productores con el
+ * asistente activo. Área táctil de 44 px. Tono verde suave de la marca (se integra con la cabecera) y con el icono de
+ * destellos + «créditos IA» para que se entienda que son los del asistente de IA, no un saldo de dinero.
  */
 
 'use client';
 
 import { useState } from 'react';
-import { Coins } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAiCredits, notifyAiCreditsChanged } from '@/hooks/useAiCredits';
 import { creditsLabel } from '@/lib/ai-assist/credit-costs';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 
-/** Botón del saldo (presentacional): en pantallas estrechas solo muestra el número. */
+/** Botón del saldo (presentacional): en pantallas estrechas abrevia «créditos IA» a «IA». */
 export function AiCreditsChipButton({
   remaining,
   low,
@@ -33,8 +33,8 @@ export function AiCreditsChipButton({
       type="button"
       onClick={onClick}
       data-testid="ai-credits-chip"
-      aria-label={`${creditsLabel(remaining)}. Añadir créditos`}
-      title="Créditos (asistente de IA y publicidad) · Añadir créditos"
+      aria-label={`${creditsLabel(remaining)} del asistente de IA. Añadir créditos`}
+      title="Créditos del asistente de IA · Añadir créditos"
       className={cn(
         'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
@@ -44,10 +44,13 @@ export function AiCreditsChipButton({
         className,
       )}
     >
-      <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="tabular-nums">{remaining}</span>
       <span aria-hidden="true" className="hidden text-xs font-medium sm:inline">
-        {remaining === 1 ? 'crédito' : 'créditos'}
+        {remaining === 1 ? 'crédito IA' : 'créditos IA'}
+      </span>
+      <span aria-hidden="true" className="text-[10px] font-bold uppercase tracking-wide sm:hidden">
+        IA
       </span>
     </button>
   );

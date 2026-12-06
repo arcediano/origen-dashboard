@@ -1,6 +1,8 @@
 /**
- * Créditos que cuesta cada acción del asistente de IA. Valores por defecto (los mismos que el backend: `DEFAULT_CREDIT_CONFIG`);
- * el modal de compra muestra los vigentes que manda `GET /ai-assist/credits` (`costs`, `vatRatePct`), editables desde admin.
+ * Créditos que cuesta cada acción del asistente de IA (petición del humano,
+ * 2026-11-28: el coste real de una foto y de un producto entero es muy
+ * distinto). Debe coincidir con `AI_CREDIT_COST` del backend (ai-usage.service).
+ * El precio del crédito lo manda el backend (`getAiCreditsPricing`).
  */
 export const AI_CREDIT_COST = {
   PRODUCT: 3,
@@ -13,15 +15,12 @@ export function creditsLabel(n: number): string {
   return `${n} ${n === 1 ? 'crédito' : 'créditos'}`;
 }
 
-/** IVA por defecto de los créditos (los precios que ve el productor ya lo llevan incluido). */
+/** IVA incluido en el precio de los créditos (los precios que ve el productor ya lo llevan). */
 export const CREDITS_VAT_RATE_PCT = 21;
 
 /** Separa un importe con IVA incluido en base imponible + IVA (céntimos, redondeo al céntimo). */
-export function splitVatIncluded(
-  totalCents: number,
-  vatRatePct: number = CREDITS_VAT_RATE_PCT,
-): { baseCents: number; vatCents: number } {
-  const baseCents = Math.round(totalCents / (1 + vatRatePct / 100));
+export function splitVatIncluded(totalCents: number): { baseCents: number; vatCents: number } {
+  const baseCents = Math.round(totalCents / (1 + CREDITS_VAT_RATE_PCT / 100));
   return { baseCents, vatCents: totalCents - baseCents };
 }
 

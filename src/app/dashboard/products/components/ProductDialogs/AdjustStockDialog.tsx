@@ -14,7 +14,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { type Product } from '@/types/product';
 import { updateProductStock } from '@/lib/api/products';
 import { formatProductQuantity } from '@/lib/products/quantity-format';
-import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 
 // ============================================================================
 // TIPOS
