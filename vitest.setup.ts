@@ -282,6 +282,45 @@ vi.mock('@arcediano/ux-library', () => {
 	);
 	ToggleGroupItem.displayName = 'MockToggleGroupItem';
 
+	// Mismo contrato que el real: un solo valor seleccionado (role="radiogroup"); cada item es un radio con
+	// su <label> asociada (etiqueta + descripción), así que getByLabelText/getByRole('radio') funcionan.
+	const RadioGroupContext = React.createContext<{ value?: string; onChange: (v: string) => void } | null>(null);
+	const RadioGroup = React.forwardRef<any, any>(
+		({ children, value, defaultValue, onValueChange, ...props }, ref) => {
+			const [inner, setInner] = React.useState<string | undefined>(defaultValue);
+			const current = value !== undefined ? value : inner;
+			const onChange = (v: string) => {
+				if (value === undefined) setInner(v);
+				onValueChange?.(v);
+			};
+			return React.createElement(
+				RadioGroupContext.Provider,
+				{ value: { value: current, onChange } },
+				React.createElement('div', { ref, role: 'radiogroup', ...props }, children)
+			);
+		}
+	);
+	RadioGroup.displayName = 'MockRadioGroup';
+	const RadioGroupItem = React.forwardRef<any, any>(({ id, value, label, description, disabled, ...props }, ref) => {
+		const ctx = React.useContext(RadioGroupContext);
+		return React.createElement(
+			'div',
+			null,
+			React.createElement('input', {
+				ref,
+				id,
+				type: 'radio',
+				value,
+				disabled,
+				checked: ctx?.value === value,
+				onChange: () => ctx?.onChange(value),
+				...props,
+			}),
+			React.createElement('label', { htmlFor: id }, label, description ? React.createElement('span', null, description) : null)
+		);
+	});
+	RadioGroupItem.displayName = 'MockRadioGroupItem';
+
 	// Mismo patrón que Checkbox (arriba): no traduce onCheckedChange -> onChange,
 	// solo evita que el render explote.
 	const Switch = React.forwardRef<any, any>(({ children, ...props }, ref) =>
@@ -395,6 +434,8 @@ vi.mock('@arcediano/ux-library', () => {
 		StatHighlightCard,
 		SwipeableRow,
 		Switch,
+		RadioGroup,
+		RadioGroupItem,
 		ToggleGroup,
 		ToggleGroupItem,
 		useIsMobile,
