@@ -27,6 +27,7 @@ import { loadOnboardingData, updateProducerDocument, updateProducerCertification
 import { uploadFile } from '@/lib/api/media';
 import { GatewayError } from '@/lib/api/client';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 import { 
   type DocStatus,
   countDocumentStates,
@@ -1067,11 +1068,11 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
         </div>
 
       <Dialog open={viewer !== null} onOpenChange={(open) => { if (!open) setViewer(null); }}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
+        <DialogContent showCloseButton={false} className="max-w-3xl">
+          <DialogHeaderWithClose>
             <DialogTitle>{viewer?.title}</DialogTitle>
             <DialogDescription>Vista previa del documento subido.</DialogDescription>
-          </DialogHeader>
+          </DialogHeaderWithClose>
           {viewer && (
             <div className="space-y-3">
               <div className="max-h-[70vh] overflow-auto rounded-2xl border border-border-subtle bg-surface-alt">

@@ -57,6 +57,7 @@ vi.mock('@arcediano/ux-library', () => {
 	const DialogTitle = passthrough('h2');
 	const DialogDescription = passthrough('p');
 	const DialogFooter = passthrough('div');
+	const DialogClose = passthrough('button');
 	const Avatar = passthrough('div');
 	const AvatarImage = passthrough('img');
 	const AvatarFallback = passthrough('span');
@@ -329,6 +330,7 @@ vi.mock('@arcediano/ux-library', () => {
 		DialogTitle,
 		DialogDescription,
 		DialogFooter,
+		DialogClose,
 		Avatar,
 		AvatarImage,
 		AvatarFallback,

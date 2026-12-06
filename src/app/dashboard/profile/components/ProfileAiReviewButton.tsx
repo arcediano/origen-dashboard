@@ -35,7 +35,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from '@arcediano/ux-library';
 import { AiAssistError, getAiAssistQuota, refineProfileText, reviewProfile } from '@/lib/api/ai-assist';
@@ -445,10 +444,10 @@ export function ProfileAiReviewButton({
       </Dialog>
 
       <Dialog open={open} onOpenChange={(next) => !next && close()}>
-        <DialogContent className={step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
+        <DialogContent showCloseButton={false} className={step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
           {step === 'confirm' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose>
                 <DialogTitle>Revisar con el asistente de IA</DialogTitle>
                 <DialogDescription>
                   Va a leer el eslogan, la historia, la filosofía de producción y el bienestar animal que ya
@@ -459,7 +458,7 @@ export function ProfileAiReviewButton({
                   . Nunca inventa datos ni genera fotos nuevas, ni cambia el significado de tus textos -- tú
                   decides, una a una, qué sugerencia aceptar. Cuesta {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} en total.
                 </DialogDescription>
-              </DialogHeader>
+              </DialogHeaderWithClose>
               <DialogFooter>
                 <Button type="button" variant="ghost" size="sm" className={TINTED_BUTTON} onClick={close}>
                   Cancelar
@@ -483,12 +482,12 @@ export function ProfileAiReviewButton({
 
           {step === 'empty' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose>
                 <DialogTitle>Tu perfil ya está bien</DialogTitle>
                 <DialogDescription>
                   El asistente no ha encontrado ninguna mejora real que proponer. No se han gastado créditos.
                 </DialogDescription>
-              </DialogHeader>
+              </DialogHeaderWithClose>
               <DialogFooter>
                 <Button type="button" variant="primary" size="sm" onClick={close}>
                   Entendido
@@ -499,9 +498,9 @@ export function ProfileAiReviewButton({
 
           {step === 'error' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose>
                 <DialogTitle>No se ha podido revisar tu perfil</DialogTitle>
-              </DialogHeader>
+              </DialogHeaderWithClose>
               <Alert variant="error">
                 <AlertDescription>{errorMessage}</AlertDescription>
               </Alert>
@@ -515,13 +514,13 @@ export function ProfileAiReviewButton({
 
           {step === 'review' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose>
                 <DialogTitle>Sugerencias del asistente</DialogTitle>
                 <DialogDescription>
                   Acepta cada sugerencia por separado para aplicarla -- recuerda pulsar &quot;Guardar&quot; al
                   terminar para que se guarde de verdad.
                 </DialogDescription>
-              </DialogHeader>
+              </DialogHeaderWithClose>
 
               <div className="space-y-4 px-3 pb-1">
                 {suggestions.length > 0 && (

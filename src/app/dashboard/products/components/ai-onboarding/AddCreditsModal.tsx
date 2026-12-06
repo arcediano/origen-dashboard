@@ -25,7 +25,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from '@arcediano/ux-library';
 import { creditsLabel, splitVatIncluded, whatCreditsCover } from '@/lib/ai-assist/credit-costs';
@@ -34,6 +33,7 @@ import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { notifyAiCreditsChanged } from '@/hooks/useAiCredits';
 import { RewardsProgressCard } from './RewardsProgressCard';
 import { CreditsLegalNote } from '@/components/shared/CreditsLegalNote';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 import {
   checkoutAiCredits,
   checkoutAiCreditsWithSavedCard,
@@ -589,8 +589,8 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={DIALOG_CONTENT_CLASSNAME}>
-        <DialogHeader>
+      <DialogContent showCloseButton={false} className={DIALOG_CONTENT_CLASSNAME}>
+        <DialogHeaderWithClose>
           <div className="flex items-center gap-2">
             <Coins className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
             <DialogTitle>Añadir créditos</DialogTitle>
@@ -602,7 +602,7 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
                 ? `Para el asistente de IA (foto: ${creditsLabel(pricing.costs.image)}, perfil: ${pricing.costs.profileAndHeader}, producto: ${pricing.costs.product}) y para publicidad. No caducan.`
                 : 'Úsalos en el asistente de IA y en publicidad. No caducan.'}
           </DialogDescription>
-        </DialogHeader>
+        </DialogHeaderWithClose>
 
         {succeeded ? (
           <div className={cn(CONTENT_AREA_CLASSNAME, 'flex flex-col items-center py-4 text-center')}>

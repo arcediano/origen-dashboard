@@ -9,6 +9,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Clock, Package } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@arcediano/ux-library';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 
 // ============================================================================
 // TIPOS
@@ -51,14 +52,14 @@ export function SuccessPublishModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent showCloseButton={false}>
+        <DialogHeaderWithClose>
           <div className="flex items-center gap-2">
             <Clock className="w-6 h-6 text-hoja-tinta" />
             <DialogTitle>Producto enviado a revisión</DialogTitle>
           </div>
           <DialogDescription>{`${productName} está pendiente de verificación por el equipo de Origen`}</DialogDescription>
-        </DialogHeader>
+        </DialogHeaderWithClose>
         <div className="py-6">
           <div className="flex flex-col items-center text-center">
             {/* Icono animado */}
