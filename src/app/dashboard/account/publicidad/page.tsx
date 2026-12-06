@@ -1,16 +1,15 @@
 'use client';
 
 /**
- * Campañas y rendimiento (menú Marketing → Publicidad): reservar un punto, el rendimiento medido y las campañas del productor.
- * Las facturas de publicidad viven en Finanzas → Facturación → Comisiones y servicios (aquí solo hay un enlace). Diseñada primero para móvil:
- * una columna, bloques completos y rejilla de dos columnas desde escritorio.
+ * Publicidad (Mi cuenta): todo lo de publicidad en un solo sitio — reservar un punto, el rendimiento medido, las campañas del
+ * productor y sus facturas. Diseñada primero para móvil: una columna, bloques completos (nada partido en varias tarjetas pequeñas)
+ * y la acción principal a ancho completo.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, EyeOff, Megaphone, Receipt, RefreshCw } from 'lucide-react';
+import { Megaphone, RefreshCw } from 'lucide-react';
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -25,10 +24,8 @@ import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { deleteCampaign, fetchMyCampaigns, type Campaign, type CampaignStatus } from '@/lib/api/campaigns';
 import { CampanasFilters } from './components/CampanasFilters';
 import { CampaignCard, PLACEMENT_LABELS } from './components/CampaignCard';
-import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { CampaignPerformance } from './components/CampaignPerformance';
-import { useReadiness } from '@/contexts/ReadinessContext';
-import { buildVisibilityAlert, campaignsPausedText } from '@/lib/readiness-blockers';
+import { AdInvoicesSection } from './components/AdInvoicesSection';
 
 export default function PublicidadPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -36,7 +33,6 @@ export default function PublicidadPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<CampaignStatus | 'ALL'>('ALL');
-  const { readiness } = useReadiness();
   const [search, setSearch] = useState('');
   const isFirstLoad = useRef(true);
   const showPageLoader = useDelayedLoading(isFirstLoad.current && loading);
@@ -74,9 +70,7 @@ export default function PublicidadPage() {
 
   const active = campaigns.filter((c) => c.status === 'ACTIVE').length;
   const pending = campaigns.filter((c) => c.status === 'PENDING_REVIEW').length;
-
-  // Sin perfil visible la publicidad no se emite (sigue pagada): se avisa aquí, donde el productor mira sus campañas.
-  const visibilityAlert = buildVisibilityAlert(readiness);
+  const summary = campaigns.length === 0 ? 'Aún no tienes campañas' : `${active} ${active === 1 ? 'activa' : 'activas'} · ${pending} en revisión · ${campaigns.length} en total`;
 
   const q = search.trim().toLowerCase();
   const visible = q ? campaigns.filter((c) => (c.headline ?? '').toLowerCase().includes(q) || c.productSlug.toLowerCase().includes(q)) : campaigns;
@@ -84,74 +78,30 @@ export default function PublicidadPage() {
   return (
     <div className="w-full">
       <MobilePullRefresh onRefresh={async () => { await load(); }}>
-        <div className={`container mx-auto space-y-6 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
-          <PageHeader
-            title="Campañas y rendimiento"
-            description="Reserva puntos en la web y la app y comprueba cómo funcionan tus campañas."
-            badgeText="Publicidad"
-            badgeIcon={Megaphone}
-            tooltip="Publicidad"
-            tooltipDetailed="Aquí ves cuántas veces se ha visto y pulsado tu publicidad y el estado de cada campaña. Las facturas de publicidad están en Finanzas → Facturación → Comisiones y servicios."
-            actions={
-              // En móvil el botón junto al título lo apretaba en tres líneas: allí va en su propia fila (abajo).
-              <Link href="/dashboard/account/publicidad/reservar" className="hidden sm:block">
-                <Button variant="primary" size="sm" data-testid="reserve-cta">
-                  <Megaphone className="h-4 w-4" aria-hidden="true" />
-                  Reservar publicidad
-                </Button>
-              </Link>
-            }
-          />
-
-          <Link href="/dashboard/account/publicidad/reservar" className="-mt-2 block sm:hidden">
-            <Button variant="primary" size="lg" fullWidth data-testid="reserve-cta-mobile">
-              <Megaphone className="h-4 w-4" aria-hidden="true" />
-              Reservar publicidad
-            </Button>
-          </Link>
-
-          {visibilityAlert && (
-            <div
-              role="alert"
-              data-testid="ads-not-visible-alert"
-              className="flex items-start gap-3 rounded-2xl border border-feedback-danger/30 border-l-4 border-l-feedback-danger bg-surface-alt p-4 shadow-subtle"
-            >
-              <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-feedback-danger-text" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-origen-bosque">Tu publicidad está en pausa</p>
-                <p className="text-sm text-text-subtle">
-                  Mientras tu perfil no sea visible para los compradores, ninguna de tus campañas se muestra en la web ni en la app.{' '}
-                  {active > 0 ? campaignsPausedText(active) : 'Las que reserves tampoco se mostrarán hasta que vuelvas a ser visible.'}
-                </p>
-                {visibilityAlert.action && (
-                  <Link href={visibilityAlert.action.href} className="mt-2 inline-block text-sm font-semibold text-hoja-tinta underline">
-                    {visibilityAlert.action.label}
-                  </Link>
-                )}
-              </div>
+        <div className={`container mx-auto space-y-5 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
+          {/* Cabecera: título, una frase y la acción principal a ancho completo en móvil */}
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold text-origen-bosque sm:text-2xl">Publicidad</h1>
+              <p className="mt-0.5 text-sm text-text-subtle">Reserva puntos en la web y la app y mira cómo funcionan.</p>
             </div>
-          )}
+            <Link href="/dashboard/account/publicidad/reservar" className="sm:shrink-0">
+              <Button variant="primary" className="w-full sm:w-auto" data-testid="reserve-cta">
+                <Megaphone className="h-4 w-4" aria-hidden="true" />
+                Reservar publicidad
+              </Button>
+            </Link>
+          </header>
 
-          {/* Rendimiento: cifras, serie diaria y desglose */}
-          <CampaignPerformance placementLabels={PLACEMENT_LABELS} />
+          {/* Rendimiento: cifras, serie diaria y desglose en un solo bloque */}
+          <CampaignPerformance placementLabels={PLACEMENT_LABELS} summary={summary} />
 
           {/* Mis campañas */}
           <section aria-labelledby="my-campaigns-heading" className="space-y-3">
-            <div className="flex items-end justify-between gap-2">
-              <div>
-                <h2 id="my-campaigns-heading" className="text-lg font-semibold text-origen-bosque">
-                  Mis campañas
-                </h2>
-                {campaigns.length === 0 ? (
-                  <p className="text-sm text-text-subtle">Aún no tienes campañas</p>
-                ) : (
-                  <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Resumen de campañas" data-testid="campaign-summary">
-                    <li><Badge variant="success" size="sm">{active} {active === 1 ? 'activa' : 'activas'}</Badge></li>
-                    <li><Badge variant="warning" size="sm">{pending} en revisión</Badge></li>
-                    <li><Badge variant="neutral" size="sm">{campaigns.length} en total</Badge></li>
-                  </ul>
-                )}
-              </div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="my-campaigns-heading" className="text-base font-semibold text-origen-bosque">
+                Mis campañas
+              </h2>
               <Button variant="ghost" size="sm" className="!w-auto shrink-0" onClick={() => void load()} aria-label="Actualizar campañas">
                 <RefreshCw className={`h-4 w-4 ${loading || refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
               </Button>
@@ -168,11 +118,11 @@ export default function PublicidadPage() {
             {refreshing ? (
               <div className="space-y-3" aria-busy="true">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-36 animate-pulse rounded-2xl border border-border-subtle bg-surface-alt" />
+                  <div key={i} className="h-24 animate-pulse rounded-2xl bg-origen-pastel/30" />
                 ))}
               </div>
             ) : visible.length === 0 ? (
-              <Card className="!rounded-2xl">
+              <Card>
                 <EmptyState
                   size="sm"
                   icon={<Megaphone className="h-6 w-6" />}
@@ -185,7 +135,7 @@ export default function PublicidadPage() {
                 />
               </Card>
             ) : (
-              <div className="space-y-3">
+              <div className="grid gap-3 lg:grid-cols-2">
                 {visible.map((c) => (
                   <CampaignCard key={c.id} campaign={c} onDelete={(id) => void handleDelete(id)} />
                 ))}
@@ -193,21 +143,8 @@ export default function PublicidadPage() {
             )}
           </section>
 
-          {/* Las facturas de publicidad viven en Finanzas */}
-          <Link
-            href="/dashboard/finanzas/facturacion?tab=comisiones"
-            className="flex items-center gap-3 rounded-2xl border border-border bg-surface-alt p-4 shadow-subtle transition-colors hover:border-origen-pradera"
-            data-testid="ad-invoices-link"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-origen-pastel">
-              <Receipt className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-origen-bosque">Facturas de publicidad</span>
-              <span className="block text-sm text-text-subtle">Las encuentras en Finanzas → Facturación → Comisiones y servicios, con sus rectificativas.</span>
-            </span>
-            <ChevronRight className="h-5 w-5 shrink-0 text-origen-pino" aria-hidden="true" />
-          </Link>
+          {/* Facturas de publicidad (y rectificativas) */}
+          <AdInvoicesSection />
         </div>
       </MobilePullRefresh>
     </div>

@@ -148,7 +148,7 @@ export function AiAssistBanner({ quota, onStart, onRecharge, className }: AiAssi
           >
             Empezar con el asistente
           </Button>
-          <Button type="button" variant="ghost" className={TINTED_BUTTON} onClick={() => setCollapsedPersisted(true)}>
+          <Button type="button" variant="ghost" onClick={() => setCollapsedPersisted(true)}>
             Prefiero rellenarlo a mano
           </Button>
         </div>
