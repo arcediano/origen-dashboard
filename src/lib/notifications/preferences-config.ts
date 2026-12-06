@@ -47,6 +47,7 @@ export const ALWAYS_ACTIVE_EVENTS = new Set([
   'PASSWORD_CHANGED',
   'WELCOME',
   'DOCUMENT_EXPIRED',
+  'ORDER_RETURN_REQUESTED',
 ]);
 
 // ─── Groups ───────────────────────────────────────
@@ -69,6 +70,13 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
         title:       'Pedido cancelado',
         description: 'Alerta cuando un pedido es cancelado por el cliente o el sistema.',
         icon:        ShoppingCart,
+      },
+      {
+        eventType:   'ORDER_RETURN_REQUESTED',
+        title:       'Devolución solicitada por el comprador',
+        description: 'Un comprador pide devolver un pedido. Tu cobro de ese pedido queda en espera hasta que se resuelva.',
+        icon:        ShoppingCart,
+        alwaysActive: true,
       },
       {
         eventType:   'ORDER_RETURN_SHIPPED',

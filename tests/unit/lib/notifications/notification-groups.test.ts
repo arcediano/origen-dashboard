@@ -50,9 +50,9 @@ describe('NOTIFICATION_GROUPS — P4/P5 nuevos eventos', () => {
     expect(promotionEvent?.title).toBe('Tu campaña está activa');
   });
 
-  it('debe contener exactamente 45 eventos en total (8 grupos)', () => {
+  it('debe contener exactamente 46 eventos en total (8 grupos)', () => {
     const totalEvents = NOTIFICATION_GROUPS.reduce((sum, g) => sum + g.events.length, 0);
-    expect(totalEvents).toBe(45);
+    expect(totalEvents).toBe(46);
     expect(NOTIFICATION_GROUPS.length).toBe(8);
   });
 
@@ -120,7 +120,7 @@ describe('NOTIFICATION_GROUPS — P4/P5 nuevos eventos', () => {
     expect(group?.events.map(e => e.eventType)).toContain(eventType);
   });
 
-  it.each(['ORDER_RETURN_SHIPPED', 'PRODUCT_AI_CORRECTION_NEEDED', 'PRODUCER_CHARGEBACK_LOST'])(
+  it.each(['ORDER_RETURN_REQUESTED', 'ORDER_RETURN_SHIPPED', 'PRODUCT_AI_CORRECTION_NEEDED', 'PRODUCER_CHARGEBACK_LOST'])(
     'incluye %s, que el productor recibe y antes no podía gestionar',
     (eventType) => {
       const event = NOTIFICATION_GROUPS.flatMap(g => g.events).find(e => e.eventType === eventType);
