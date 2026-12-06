@@ -195,6 +195,25 @@ describe('fetchSellerOrderById', () => {
     expect(result.data?.items[0].smallBasketPenalty).toBe(0.5);
   });
 
+  it('mapea la solicitud de cancelación pendiente (y null si no hay)', async () => {
+    server.use(
+      http.get(`${BASE}/orders/seller/:id`, () => {
+        const base = makeBackendOrder({ id: 'ord-cr', orderNumber: 'ORG-2026-00098', status: 'processing', total: 20 });
+        return HttpResponse.json({
+          ...base,
+          cancelRequest: { requestedAt: '2026-12-06T10:00:00.000Z', reason: 'Sin stock' },
+        });
+      }),
+    );
+    const withRequest = await fetchSellerOrderById('ord-cr');
+    expect(withRequest.data?.cancelRequest?.reason).toBe('Sin stock');
+    expect(withRequest.data?.cancelRequest?.requestedAt).toBeInstanceOf(Date);
+
+    server.resetHandlers();
+    const without = await fetchSellerOrderById('ord-sel-001');
+    expect(without.data?.cancelRequest).toBeNull();
+  });
+
   it('devuelve status 404 para ID inexistente', async () => {
     const result = await fetchSellerOrderById('no-existe');
     expect(result.status).toBe(404);
