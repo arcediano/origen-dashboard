@@ -36,7 +36,6 @@ import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { HideBottomTabBar } from '@/components/shared/mobile/HideBottomTabBar';
 import { fetchReturnWindowDays } from '@/lib/api/disputes';
 import { OrderDisputeLink } from '@/components/orders/OrderDisputeLink';
-import { ReturnReceiptCard } from '../components/ReturnReceiptCard';
 
 // Hooks y API
 import { fetchOrderById, fetchSellerOrderInvoice, updateOrderStatus } from '@/lib/api/orders';

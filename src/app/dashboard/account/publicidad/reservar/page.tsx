@@ -2,7 +2,7 @@
 
 /**
  * Reservar un punto de publicidad (CPD): el productor elige DÓNDE se verá su banner, QUÉ promociona (un producto o su perfil),
- * CUÁNDO (días desde mañana), escribe los textos del banner viendo cómo quedará y paga con tarjeta o con créditos. La foto no se sube ni se
+ * CUÁNDO (días desde mañana), escribe los textos del banner viendo cómo quedará y paga con tarjeta. La foto no se sube ni se
  * retoca: es la de su producto (o, en un perfil, el collage de sus más vendidos o una foto de su perfil). Los textos los escribe
  * él (sin asistente de IA); antes de pagar se corrige la ortografía y se bloquea lo no permitido. La campaña queda pendiente de
  * revisión; si se rechaza se devuelve todo el importe.
@@ -10,7 +10,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowLeft, Check, Eye, ImageIcon, Lightbulb, Megaphone, Monitor, Pencil, ShieldCheck, Smartphone } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ImageIcon, Lightbulb, Megaphone, Monitor, Pencil, Smartphone } from 'lucide-react';
 import {
   Alert,
   AlertDescription,
@@ -46,7 +46,6 @@ import {
   firstBookableDay,
   madridToday,
   formatDay,
-  formatCredits,
   formatEur,
   isReservable,
   targetsOf,
@@ -75,51 +74,14 @@ import { packSelection, toDayMap } from '@/lib/ad-calendar';
 import { PlacementExample } from './components/PlacementExample';
 import { AvailabilityCalendar } from './components/AvailabilityCalendar';
 import { ReservationPayment } from './components/ReservationPayment';
-import { CreditsReservationPayment } from './components/CreditsReservationPayment';
 
 type Step = 'punto' | 'destino' | 'fechas' | 'banner' | 'pago';
-/** `hint`: lo que se decide en el paso (cabecera compacta); `title`/`intro`/`needs`: la explicación completa de cada paso. */
-const STEPS: { id: Step; label: string; hint: string; title: string; intro: string; needs: string }[] = [
-  {
-    id: 'punto',
-    label: 'Dónde',
-    hint: 'Sitio de la web y la app',
-    title: 'Elige dónde se verá tu publicidad',
-    intro: 'Cada punto es un sitio distinto de Origen, en la web y en la app. Los de la portada y las cabeceras los ven más compradores; los de categoría llegan a quien ya busca algo parecido a lo tuyo.',
-    needs: 'Solo tienes que elegir un punto. El precio por día es orientativo: el total lo ves en el paso 3.',
-  },
-  {
-    id: 'destino',
-    label: 'Qué',
-    hint: 'Producto o tu perfil',
-    title: 'Elige qué quieres destacar',
-    intro: 'El banner llevará al comprador directamente a un producto o a tu perfil de productor. Si promocionas tu perfil, se le enseña quién eres y qué vendes.',
-    needs: 'Necesitas un producto activo con foto, o tu perfil publicado. Algunos puntos piden además una categoría o territorio.',
-  },
-  {
-    id: 'fechas',
-    label: 'Cuándo',
-    hint: 'Primer día y duración',
-    title: 'Elige cuántos días y desde cuándo',
-    intro: 'Contratas días seguidos, sin permanencia. Cuantos más días, menos pagas por cada uno. Solo se cobra lo que reservas, con el IVA incluido.',
-    needs: 'Elige un pack de días y pulsa el primer día en el calendario. Se reserva desde mañana; los días en rojo ya están completos.',
-  },
-  {
-    id: 'banner',
-    label: 'Banner',
-    hint: 'Textos y vista previa',
-    title: 'Escribe los textos y comprueba cómo se verá',
-    intro: 'La foto es la de tu producto o de tu perfil, sin retocar. Tú pones el titular, una frase y el botón; a la derecha ves el resultado en móvil y en escritorio.',
-    needs: 'Un titular claro y un botón con una acción («Pídelo», «Conócenos»). Revisamos la ortografía antes de pasar al pago.',
-  },
-  {
-    id: 'pago',
-    label: 'Pago',
-    hint: 'Revisión y tarjeta',
-    title: 'Revisa tu reserva y paga',
-    intro: 'Pagas una sola vez con tarjeta. Una persona del equipo revisa el banner antes de publicarlo; si no se aprueba, te devolvemos todo el importe.',
-    needs: 'Comprueba el resumen. No hay cuotas ni renovaciones: la campaña termina sola el último día.',
-  },
+const STEPS: { id: Step; label: string }[] = [
+  { id: 'punto', label: 'Dónde' },
+  { id: 'destino', label: 'Qué' },
+  { id: 'fechas', label: 'Cuándo' },
+  { id: 'banner', label: 'Banner' },
+  { id: 'pago', label: 'Pago' },
 ];
 
 interface ProductChoice {
@@ -149,16 +111,14 @@ function uniqueUrls(urls: Array<string | null | undefined>): string[] {
   return Array.from(new Set(urls.filter((u): u is string => typeof u === 'string' && u.startsWith('https://')))).slice(0, 24);
 }
 
-function StepHeader({ current, credits = false }: { current: Step; credits?: boolean }) {
+function StepHeader({ current }: { current: Step }) {
   const idx = STEPS.findIndex((s) => s.id === current);
-  const hintOf = (s: (typeof STEPS)[number]) => (credits && s.id === 'pago' ? 'Revisión y créditos' : s.hint);
   return (
     <nav aria-label="Pasos de la reserva">
-      {/* Móvil: «Paso 2 de 5 · Qué», lo que se decide y una barra de progreso (el listado completo no cabe en 360 px) */}
+      {/* Móvil: «Paso 2 de 5 · Qué» y una barra de progreso (el listado completo no cabe en 360 px) */}
       <div className="sm:hidden" data-testid="steps-compact">
         <p className="text-sm text-origen-oscuro">
           <strong className="text-origen-bosque">Paso {idx + 1} de {STEPS.length}</strong> · {STEPS[idx].label}
-          <span className="text-text-subtle"> — {hintOf(STEPS[idx])}</span>
         </p>
         <div className="mt-2 flex gap-1" aria-hidden="true">
           {STEPS.map((s, i) => (
@@ -166,51 +126,24 @@ function StepHeader({ current, credits = false }: { current: Step; credits?: boo
           ))}
         </div>
       </div>
-      {/* Escritorio: los cinco pasos con su estado y lo que se decide en cada uno */}
-      <ol className="hidden items-start gap-2 sm:flex">
+      {/* Escritorio: los cinco pasos con su estado */}
+      <ol className="hidden items-center gap-1 sm:flex">
         {STEPS.map((s, i) => (
-          <li key={s.id} className="flex min-w-0 flex-1 items-start gap-2.5" aria-current={i === idx ? 'step' : undefined}>
+          <li key={s.id} className="flex shrink-0 items-center gap-1" aria-current={i === idx ? 'step' : undefined}>
             <span
               className={cn(
-                'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                'flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold',
                 i < idx ? 'bg-origen-bosque text-white' : i === idx ? 'bg-origen-pradera/20 text-hoja-tinta ring-2 ring-origen-pradera' : 'bg-origen-pastel text-text-subtle',
               )}
             >
               {i < idx ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
             </span>
-            <span className="min-w-0">
-              <span className={cn('block text-sm font-semibold', i === idx ? 'text-origen-bosque' : 'text-text-subtle')}>{s.label}</span>
-              <span className="block truncate text-xs text-text-subtle">{hintOf(s)}</span>
-            </span>
-            {i < STEPS.length - 1 && <span className="mt-3.5 hidden h-px flex-1 bg-border lg:block" aria-hidden="true" />}
+            <span className={cn('text-sm font-medium', i === idx ? 'text-origen-bosque' : 'text-text-subtle')}>{s.label}</span>
+            {i < STEPS.length - 1 && <span className="mx-1 h-px w-6 bg-border" aria-hidden="true" />}
           </li>
         ))}
       </ol>
     </nav>
-  );
-}
-
-/** Qué se pide en el paso actual y por qué: un título, una explicación y qué hace falta tener a mano. */
-const CREDITS_STEP_TEXT: Partial<Record<Step, { title?: string; intro?: string }>> = {
-  fechas: { intro: 'Contratas días seguidos, sin permanencia. Cada día cuesta unos créditos según el punto, y el total lo ves aquí mismo.' },
-  pago: {
-    title: 'Revisa tu reserva y confírmala',
-    intro: 'Los créditos se descuentan al reservar, sin pasar por tu tarjeta. Una persona del equipo revisa el banner antes de publicarlo; si no se aprueba, te devolvemos los créditos.',
-  },
-};
-
-function StepIntro({ current, credits = false }: { current: Step; credits?: boolean }) {
-  const base = STEPS.find((x) => x.id === current)!;
-  const s = credits ? { ...base, ...CREDITS_STEP_TEXT[current] } : base;
-  return (
-    <div className="rounded-2xl border border-border-subtle border-l-4 border-l-origen-hoja bg-surface-alt px-4 py-4 shadow-subtle sm:px-5" data-testid="step-intro">
-      <h2 className="text-base font-bold text-origen-bosque sm:text-lg">{s.title}</h2>
-      <p className="mt-1 text-sm text-origen-oscuro">{s.intro}</p>
-      <p className="mt-2 flex items-start gap-1.5 text-xs text-text-subtle">
-        <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-hoja-tinta" aria-hidden="true" />
-        {s.needs}
-      </p>
-    </div>
   );
 }
 
@@ -233,16 +166,11 @@ function ChoiceCard({ selected, onClick, children, testId }: { selected: boolean
       aria-pressed={selected}
       data-testid={testId}
       className={cn(
-        'relative w-full rounded-2xl border-2 p-4 text-left transition-colors sm:p-5',
+        'w-full rounded-xl border-2 p-4 text-left transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
-        selected ? 'border-origen-bosque bg-origen-pastel/40 shadow-subtle' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60',
+        selected ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60',
       )}
     >
-      {selected && (
-        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-origen-bosque text-white" aria-hidden="true">
-          <Check className="h-3 w-3" />
-        </span>
-      )}
       {children}
     </button>
   );
@@ -253,8 +181,6 @@ export default function ReservarPuntoPage() {
   const [placements, setPlacements] = useState<AdPlacement[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [placement, setPlacement] = useState<AdPlacement | null>(null);
-  /** Las reservas se pagan con créditos (en vez de tarjeta): textos y precios en créditos. */
-  const creditsMode = placement ? !!placement.payWithCredits : !!placements?.some((p) => p.payWithCredits);
 
   // Destino
   const [targetType, setTargetType] = useState<AdTargetType | null>(null);
@@ -525,9 +451,9 @@ export default function ReservarPuntoPage() {
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-origen-pradera/10 text-hoja-tinta">
             <Check className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="mt-3 text-xl font-semibold text-origen-bosque">{creditsMode ? '¡Reserva confirmada!' : '¡Reserva pagada!'}</h1>
+          <h1 className="mt-3 text-xl font-semibold text-origen-bosque">¡Reserva pagada!</h1>
           <p className="mt-1 text-sm text-text-subtle">
-            Tu banner queda en revisión. Si lo aprobamos, se publicará el {formatDay(start)} y se verá hasta el {formatDay(end)}. Si no lo aprobamos, {creditsMode ? 'te devolvemos los créditos' : 'te devolvemos todo el importe'}.
+            Tu banner queda en revisión. Si lo aprobamos, se publicará el {formatDay(start)} y se verá hasta el {formatDay(end)}. Si no lo aprobamos, te devolvemos todo el importe.
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Link href="/dashboard/account/publicidad"><Button variant="primary" className="w-full sm:w-auto">Ver mis campañas</Button></Link>
@@ -543,45 +469,19 @@ export default function ReservarPuntoPage() {
         <header>
           <Link href="/dashboard/account/publicidad" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-hoja-tinta hover:underline">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Campañas y rendimiento
+            Publicidad
           </Link>
           <h1 className="text-xl font-semibold text-origen-bosque sm:text-2xl">Reservar publicidad</h1>
-          <p className="mt-0.5 text-sm text-text-subtle">Elige dónde se verá tu banner en la web y la app, {creditsMode ? 'escribe sus textos y resérvalo con tus créditos en 5 pasos.' : 'escribe sus textos y paga con tarjeta en 5 pasos.'}</p>
+          <p className="mt-0.5 text-sm text-text-subtle">Elige dónde se verá tu banner, escribe sus textos y paga con tarjeta.</p>
         </header>
-        <div className="rounded-2xl border border-border bg-surface-alt p-4 shadow-subtle">
-          <StepHeader current={step} credits={creditsMode} />
-          {placement && step !== 'punto' && step !== 'pago' && (
-            <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle pt-3 text-sm" data-testid="reservation-recap">
-              <div className="flex gap-1.5"><dt className="text-text-subtle">Punto:</dt><dd className="font-medium text-origen-bosque">{placement.label}</dd></div>
-              {subject && <div className="flex gap-1.5"><dt className="text-text-subtle">Promocionas:</dt><dd className="font-medium text-origen-bosque">{subject}</dd></div>}
-              {rangeChosen && <div className="flex gap-1.5"><dt className="text-text-subtle">Días:</dt><dd className="font-medium text-origen-bosque">{start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`}</dd></div>}
-              {quote?.available && <div className="flex gap-1.5"><dt className="text-text-subtle">Total:</dt><dd className="font-semibold text-origen-bosque">{quote.payWithCredits ? formatCredits(quote.totalCredits ?? 0) : `${formatEur(quote.totalCents)} (IVA incl.)`}</dd></div>}
-            </dl>
-          )}
-        </div>
-
-        <StepIntro current={step} credits={creditsMode} />
+        <StepHeader current={step} />
 
         {/* 1 · Dónde */}
         {step === 'punto' && (
           <section className="space-y-3" aria-label="Elige un punto">
-            <ul className="grid gap-2 sm:grid-cols-3" data-testid="reservation-guarantees">
-              {[
-                { icon: Eye, text: 'Tu producto o perfil, delante de quien compra en Origen' },
-                { icon: Check, text: creditsMode ? 'Sin permanencia: gastas créditos solo por los días que eliges' : 'Sin permanencia: pagas solo los días que eliges' },
-                { icon: ShieldCheck, text: creditsMode ? 'Si no aprobamos el banner, te devolvemos los créditos' : 'Si no aprobamos el banner, te devolvemos todo' },
-              ].map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-2.5                 rounded-2xl border border-border-subtle bg-surface-alt px-3.5 py-3 text-xs font-medium text-origen-oscuro shadow-subtle sm:text-sm">
-                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-origen-pastel">
-                                    <Icon className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
-                                  </span>
-                                  {text}
-                </li>
-              ))}
-            </ul>
             {placements === null ? (
               <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
-                {[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-2xl border border-border-subtle bg-surface-alt" />)}
+                {[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-xl bg-origen-pastel/40" />)}
               </div>
             ) : placements.length === 0 ? (
               <Card><EmptyState size="sm" icon={<Megaphone className="h-6 w-6" />} title="Sin puntos disponibles" description="Ahora mismo no hay puntos de publicidad abiertos a reserva. Vuelve a mirar más adelante." /></Card>
@@ -589,14 +489,14 @@ export default function ReservarPuntoPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 {placements.map((p) => (
                   <ChoiceCard key={p.key} selected={placement?.key === p.key} onClick={() => { setPlacement(p); setTargetType(targetsOf(p).length === 1 ? targetsOf(p)[0] : null); setProduct(null); setQuote(null); }} testId={`placement-${p.key}`}>
-                    <div className="flex items-start justify-between gap-2 pr-6">
+                    <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold text-origen-bosque">{p.label}</p>
                       <Badge variant="neutral" size="sm">{SURFACE_LABELS[p.surface]}</Badge>
                     </div>
                     <p className="mt-1 text-sm text-text-subtle">{p.description}</p>
                     <p className="mt-2 text-xs text-text-subtle">{FORMAT_INFO[p.format].label} · {FORMAT_INFO[p.format].size}</p>
                     <PlacementExample placementKey={p.key} format={p.format} className="mt-3" />
-                    <p className="mt-3 text-sm"><span className="text-text-subtle">Desde </span><strong className="text-origen-bosque">{p.payWithCredits && p.dailyPriceCredits ? formatCredits(p.dailyPriceCredits) : formatEur(Math.round(p.dailyRate * 100))}</strong> <span className="text-text-subtle">/ día{p.payWithCredits ? '' : ' (IVA incl.)'} · los días se eligen en el paso 3</span></p>
+                    <p className="mt-3 text-sm"><span className="text-text-subtle">Desde </span><strong className="text-origen-bosque">{formatEur(Math.round(p.dailyRate * 100))}</strong> <span className="text-text-subtle">/ día (IVA incl.) · los días se eligen en el paso 3</span></p>
                   </ChoiceCard>
                 ))}
               </div>
@@ -680,8 +580,7 @@ export default function ReservarPuntoPage() {
             <div role="radiogroup" aria-label="Duración" className="grid grid-cols-3 gap-2" data-testid="packs">
               {PACK_DAYS.map((d) => {
                 const total = packTotalCents(placement.dailyRate, d);
-                const off = creditsMode ? 0 : PACK_DISCOUNT_PERCENT[d];
-                const perDay = placement.dailyPriceCredits ?? 0;
+                const off = PACK_DISCOUNT_PERCENT[d];
                 return (
                   <button
                     key={d}
@@ -696,15 +595,15 @@ export default function ReservarPuntoPage() {
                     )}
                   >
                     <span className="block text-base font-semibold text-origen-bosque">{d} {d === 1 ? 'día' : 'días'}</span>
-                    <span className="block text-sm text-origen-oscuro">{creditsMode ? formatCredits(perDay * d) : formatEur(total)}</span>
-                    <span className="block text-[11px] text-text-subtle">{creditsMode ? `${formatCredits(perDay)}/día` : `${formatEur(Math.round(total / d))}/día`}</span>
+                    <span className="block text-sm text-origen-oscuro">{formatEur(total)}</span>
+                    <span className="block text-[11px] text-text-subtle">{formatEur(Math.round(total / d))}/día</span>
                     {off > 0 && <Badge variant="success" size="sm" className="mt-1">-{off} %</Badge>}
                   </button>
                 );
               })}
             </div>
             <p className="text-sm text-text-subtle">
-              Elige el primer día: tu publicidad ocupa {packDays} {packDays === 1 ? 'día' : 'días seguidos'} desde ahí. {creditsMode ? '' : 'Cuantos más días, mejor precio por día. '}Se reserva desde mañana; los días en rojo ya están completos en este punto.{creditsMode ? '' : ' Precios con IVA incluido.'}
+              Elige el primer día: tu publicidad ocupa {packDays} {packDays === 1 ? 'día' : 'días seguidos'} desde ahí. Cuantos más días, mejor precio por día. Se reserva desde mañana; los días en rojo ya están completos en este punto. Precios con IVA incluido.
             </p>
             {availabilityError && <Alert variant="error"><AlertDescription>{availabilityError}</AlertDescription></Alert>}
             {!availability && !availabilityError && <div className="h-72 animate-pulse rounded-2xl bg-origen-pastel/40" aria-busy="true" />}
@@ -728,8 +627,8 @@ export default function ReservarPuntoPage() {
             {quoteError && <Alert variant="error"><AlertDescription>{quoteError}</AlertDescription></Alert>}
             {quote && !dateError && (
               <Card padding="md" data-testid="quote">
-                <p className="text-sm text-text-subtle">{quote.days} {quote.days === 1 ? 'día' : 'días'} × {quote.payWithCredits ? formatCredits(quote.dailyPriceCredits ?? 0) : formatEur(Math.round(quote.dailyRate * 100))}{!quote.payWithCredits && quote.discountPercent > 0 && <> · <strong className="text-hoja-tinta">-{quote.discountPercent} % por el pack</strong></>}</p>
-                <p className="text-2xl font-semibold text-origen-bosque">{quote.payWithCredits ? formatCredits(quote.totalCredits ?? 0) : <>{formatEur(quote.totalCents)} <span className="text-sm font-normal text-text-subtle">IVA incluido</span></>}</p>
+                <p className="text-sm text-text-subtle">{quote.days} {quote.days === 1 ? 'día' : 'días'} × {formatEur(Math.round(quote.dailyRate * 100))}{quote.discountPercent > 0 && <> · <strong className="text-hoja-tinta">-{quote.discountPercent} % por el pack</strong></>}</p>
+                <p className="text-2xl font-semibold text-origen-bosque">{formatEur(quote.totalCents)} <span className="text-sm font-normal text-text-subtle">IVA incluido</span></p>
                 {!quote.available && (
                   <Alert variant="error" className="mt-3"><AlertDescription>Estos días ya están ocupados en este punto: {quote.fullDays.slice(0, 6).map(formatDay).join(', ')}{quote.fullDays.length > 6 ? '…' : ''}. Prueba con otras fechas.</AlertDescription></Alert>
                 )}
@@ -940,37 +839,17 @@ export default function ReservarPuntoPage() {
         {/* 5 · Pago */}
         {step === 'pago' && placement && reservationInput && quote && (
           <section className="mx-auto max-w-xl space-y-4" aria-label="Pago">
-            <Card padding="md" className="space-y-3" data-testid="payment-summary">
-              <h2 className="text-sm font-semibold text-origen-bosque">Resumen de tu reserva</h2>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+            <Card padding="md" className="space-y-2">
+              <h2 className="text-sm font-semibold text-origen-bosque">Resumen</h2>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                 <dt className="text-text-subtle">Punto</dt><dd className="text-right text-origen-oscuro">{placement.label}</dd>
-                <dt className="text-text-subtle">Dónde se verá</dt><dd className="text-right text-origen-oscuro">{SURFACE_LABELS[placement.surface]}</dd>
                 <dt className="text-text-subtle">Promocionas</dt><dd className="text-right text-origen-oscuro">{subject}</dd>
                 <dt className="text-text-subtle">Días</dt><dd className="text-right text-origen-oscuro">{formatDay(start)} – {formatDay(end)} ({quote.days})</dd>
-                <dt className="text-text-subtle">Precio</dt><dd className="text-right text-origen-oscuro">{quote.days} × {quote.payWithCredits ? formatCredits(quote.dailyPriceCredits ?? 0) : formatEur(Math.round(quote.dailyRate * 100))}{!quote.payWithCredits && quote.discountPercent > 0 ? ` · -${quote.discountPercent} % pack` : ''}</dd>
-                <dt className="border-t border-border-subtle pt-2 font-semibold text-origen-bosque">{quote.payWithCredits ? 'Total' : 'Total a pagar'}</dt>
-                <dd className="border-t border-border-subtle pt-2 text-right text-lg font-bold text-origen-bosque">{quote.payWithCredits ? formatCredits(quote.totalCredits ?? 0) : <>{formatEur(quote.totalCents)} <span className="text-xs font-normal text-text-subtle">IVA incl.</span></>}</dd>
+                <dt className="font-semibold text-origen-bosque">Total</dt><dd className="text-right font-semibold text-origen-bosque">{formatEur(quote.totalCents)} (IVA incl.)</dd>
               </dl>
+              <p className="text-xs text-text-subtle">Revisamos el banner antes de publicarlo. Si no lo aprobamos, te devolvemos todo el importe.</p>
             </Card>
-            <ol className="space-y-2 rounded-2xl bg-origen-pastel/40 p-4 text-sm text-origen-oscuro" data-testid="after-payment">
-              <li className="font-semibold text-origen-bosque">{quote.payWithCredits ? 'Qué pasa después de reservar' : 'Qué pasa después de pagar'}</li>
-              {[
-                'Revisamos tu banner (textos y foto) antes de publicarlo.',
-                `Si lo aprobamos, se publica el ${formatDay(start)} y se ve hasta el ${formatDay(end)}.`,
-                'Sigues las visitas y los clics en Campañas y rendimiento.',
-                quote.payWithCredits ? 'Los créditos se descuentan al reservar. Si no se aprueba o la cancelas antes, te los devolvemos todos.' : 'Tu factura estará en Finanzas → Facturación → Comisiones y servicios. Si no se aprueba, devolvemos todo el importe.',
-              ].map((t, i) => (
-                <li key={t} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-alt text-[11px] font-bold text-hoja-tinta">{i + 1}</span>
-                  {t}
-                </li>
-              ))}
-            </ol>
-            {quote.payWithCredits ? (
-              <CreditsReservationPayment input={reservationInput} totalCredits={quote.totalCredits ?? 0} onPaid={setPaid} onBack={() => setStep('banner')} />
-            ) : (
-              <ReservationPayment input={reservationInput} totalCents={quote.totalCents} onPaid={setPaid} onBack={() => setStep('banner')} />
-            )}
+            <ReservationPayment input={reservationInput} totalCents={quote.totalCents} onPaid={setPaid} onBack={() => setStep('banner')} />
           </section>
         )}
       </div>

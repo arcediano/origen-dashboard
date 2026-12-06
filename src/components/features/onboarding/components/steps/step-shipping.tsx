@@ -12,8 +12,6 @@
 'use client';
 
 import { SmallBasketNotice } from '@/components/shared/SmallBasketNotice';
-import { cn } from '@/lib/utils';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import * as React from 'react';
 import {
   Alert,
