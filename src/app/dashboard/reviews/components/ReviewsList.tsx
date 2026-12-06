@@ -20,7 +20,6 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { Card, Badge, Button, Avatar, AvatarFallback, AvatarImage, StarRating, Textarea, EmptyState } from '@arcediano/ux-library';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@arcediano/ux-library';
 import {
   ThumbsUp,
   ThumbsDown,
@@ -41,7 +40,8 @@ import type { Review } from '@/types/review';
 export interface ReviewsListProps {
   reviews: Review[];
   onRespond?: (reviewId: string, response: string) => void;
-  onFlag?: (reviewId: string, reason?: string) => void;
+  /** Abre el diálogo de reporte (motivo + confirmación) en el padre. */
+  onFlag?: (reviewId: string) => void;
   onHelpful?: (reviewId: string, helpful: boolean) => void;
   className?: string;
   /** Cuando true muestra filas skeleton en lugar de las reseñas */
@@ -129,8 +129,6 @@ export function ReviewsList({
   const [expandedId, setExpandedId]       = useState<string | null>(null);
   const [respondingTo, setRespondingTo]   = useState<string | null>(null);
   const [responseText, setResponseText]   = useState('');
-  const [showFlagDialog, setShowFlagDialog] = useState<string | null>(null);
-  const [flagReason, setFlagReason]       = useState('');
 
   // ── Estado de carga — skeleton ────────────────────────────────────────────
   if (isLoading) {
@@ -156,14 +154,6 @@ export function ReviewsList({
       onRespond(reviewId, responseText);
       setRespondingTo(null);
       setResponseText('');
-    }
-  };
-
-  const handleSubmitFlag = (reviewId: string) => {
-    if (onFlag) {
-      onFlag(reviewId, flagReason || undefined);
-      setShowFlagDialog(null);
-      setFlagReason('');
     }
   };
 
@@ -325,55 +315,6 @@ export function ReviewsList({
                 </div>
               )}
 
-              {/* ── Diálogo de reporte inline ── */}
-              {showFlagDialog === review.id && (
-                <div className="mt-3 p-3.5 bg-surface-alt rounded-xl border border-border-subtle">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-origen-cereza">Reportar reseña</span>
-                    <button
-                      type="button"
-                      onClick={() => { setShowFlagDialog(null); setFlagReason(''); }}
-                      className="h-6 w-6 rounded-lg flex items-center justify-center text-text-subtle hover:bg-surface-alt transition-colors"
-                      aria-label="Cerrar diálogo de reporte"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <p className="text-xs text-text-subtle mb-3">¿Por qué quieres reportar esta reseña?</p>
-                  <Select value={flagReason} onValueChange={setFlagReason}>
-                    <SelectTrigger className="mb-3 text-sm">
-                      <SelectValue placeholder="Selecciona un motivo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="inappropriate">Contenido inapropiado</SelectItem>
-                      <SelectItem value="spam">Spam</SelectItem>
-                      <SelectItem value="fake">Reseña falsa</SelectItem>
-                      <SelectItem value="offensive">Lenguaje ofensivo</SelectItem>
-                      <SelectItem value="other">Otro</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => { setShowFlagDialog(null); setFlagReason(''); }}
-                      className={TINTED_BUTTON}
-                    >
-                      Cancelar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => handleSubmitFlag(review.id)}
-                      disabled={!flagReason}
-                      leftIcon={<Flag className="w-4 h-4" />}
-                    >
-                      Reportar
-                    </Button>
-                  </div>
-                </div>
-              )}
-
               {/* ── Footer: votos + acciones ── */}
               <div className="flex items-center justify-between mt-4 pt-3 border-t border-border-subtle">
                 {/* Votos útil / no útil */}
@@ -401,17 +342,15 @@ export function ReviewsList({
                       Responder
                     </Button>
                   )}
-                  {showFlagDialog !== review.id && (
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => setShowFlagDialog(review.id)}
-                      leftIcon={<Flag className="w-3.5 h-3.5" />}
-                      aria-label="Reportar esta reseña"
-                    >
-                      Reportar
-                    </Button>
-                  )}
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => onFlag?.(review.id)}
+                    leftIcon={<Flag className="w-3.5 h-3.5" />}
+                    aria-label="Reportar esta reseña"
+                  >
+                    Reportar
+                  </Button>
                 </div>
               </div>
             </div>
