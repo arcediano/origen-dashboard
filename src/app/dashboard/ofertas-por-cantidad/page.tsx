@@ -24,7 +24,6 @@ import {
   SwipeableRow,
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
   Table,
@@ -40,6 +39,7 @@ import { fetchMyQuantityOffers, fetchProducts, deleteQuantityOffer, type Quantit
 import { QuantityOfferForm } from '../products/components/QuantityOfferForm';
 import { OfertasPorCantidadFilters } from './components/OfertasPorCantidadFilters';
 import type { Product } from '@/types/product';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 
 // ─── Status label ────────────────────────────────────────────────────────────
 
@@ -410,13 +410,13 @@ export default function OfertasPorCantidadPage() {
 
           {/* Modal crear/editar oferta */}
           <Dialog open={isModalOpen} onOpenChange={(open) => { if (!open) handleCloseModal(); }}>
-            <DialogContent className="max-w-lg">
-              <DialogHeader>
+            <DialogContent showCloseButton={false} className="max-w-lg">
+              <DialogHeaderWithClose>
                 <DialogTitle>{editingOffer ? 'Editar oferta por cantidad' : 'Crear nueva oferta por cantidad'}</DialogTitle>
                 {showProductSelector && (
                   <DialogDescription>Elige el producto al que quieres aplicar el descuento.</DialogDescription>
                 )}
-              </DialogHeader>
+              </DialogHeaderWithClose>
               <div className="px-6 py-4">
                 {showProductSelector ? (
                   <ProductSelector onSelect={handleCreateOffer} />

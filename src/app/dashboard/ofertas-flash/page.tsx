@@ -26,7 +26,6 @@ import {
   SwipeableRow,
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
   Table,
@@ -43,6 +42,7 @@ import { FlashDealForm } from '../products/components/FlashDealForm';
 import { OfertasFlashFilters } from './components/OfertasFlashFilters';
 import type { Product } from '@/types/product';
 import Link from 'next/link';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 
 // ─── Status label ────────────────────────────────────────────────────────────
 
@@ -487,13 +487,13 @@ export default function OfertasFlashPage() {
 
           {/* Modal crear/editar oferta */}
           <Dialog open={isModalOpen} onOpenChange={(open) => { if (!open) handleCloseModal(); }}>
-            <DialogContent className="max-w-lg">
-              <DialogHeader>
+            <DialogContent showCloseButton={false} className="max-w-lg">
+              <DialogHeaderWithClose>
                 <DialogTitle>{editingDeal ? 'Editar oferta flash' : 'Crear nueva oferta flash'}</DialogTitle>
                 {showProductSelector && (
                   <DialogDescription>Elige el producto al que quieres aplicar el descuento.</DialogDescription>
                 )}
-              </DialogHeader>
+              </DialogHeaderWithClose>
               <div className="px-6 py-4">
                 {showProductSelector ? (
                   <ProductSelector onSelect={handleCreateFlashDeal} />

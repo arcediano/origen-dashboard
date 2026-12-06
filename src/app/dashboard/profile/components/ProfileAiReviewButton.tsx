@@ -35,12 +35,12 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from '@arcediano/ux-library';
 import { AiAssistError, getAiAssistQuota, refineProfileText, reviewProfile } from '@/lib/api/ai-assist';
 import { ProfileBuyerPreview } from './ProfileBuyerPreview';
 import { BannerAiGenerator } from './BannerAiGenerator';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 import { PACKAGE_COST, ProfilePackageWizard, type ProfilePackageToSave } from './ProfilePackageWizard';
 import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/components/ai-onboarding/AiProgressSteps';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
@@ -92,6 +92,12 @@ export function ProfileAiReviewButton({
   const [wizardOpen, setWizardOpen] = useState(false);
   const [headerDirty, setHeaderDirty] = useState(false);
   const [headerLeaveSignal, setHeaderLeaveSignal] = useState(0);
+
+  // Cerrar el diálogo de la cabecera: con una imagen ya pagada sin usar no se cierra a la primera, el generador pide confirmación.
+  const requestCloseHeader = () => {
+    if (headerDirty) setHeaderLeaveSignal((n) => n + 1);
+    else setHeaderOpen(false);
+  };
   const [headerOpen, setHeaderOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<ProfileReviewSuggestion[]>([]);
   const [photoSuggestions, setPhotoSuggestions] = useState<ProfilePhotoSuggestion[]>([]);
@@ -408,19 +414,18 @@ export function ProfileAiReviewButton({
         open={headerOpen}
         onOpenChange={(next) => {
           if (next) setHeaderOpen(true);
-          // Con una imagen ya pagada sin usar no se cierra a la primera: el generador pide confirmación.
-          else if (headerDirty) setHeaderLeaveSignal((n) => n + 1);
-          else setHeaderOpen(false);
+          else requestCloseHeader();
         }}
       >
-        <DialogContent className="sm:max-w-2xl" data-testid="profile-ai-header-dialog">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-2xl" showCloseButton={false} data-testid="profile-ai-header-dialog">
+          <DialogHeaderWithClose onClose={requestCloseHeader}>
             <DialogTitle>Crear la cabecera con IA</DialogTitle>
             <DialogDescription>Se guarda como cabecera de tu tienda solo cuando la aceptas.</DialogDescription>
-          </DialogHeader>
-          <div className="px-6 pb-6">
+          </DialogHeaderWithClose>
+          <div className="px-6 py-5">
             {headerOpen && (
               <BannerAiGenerator
+                embedded
                 initialOpen
                 businessName={businessName}
                 onClose={() => setHeaderOpen(false)}
@@ -430,14 +435,19 @@ export function ProfileAiReviewButton({
               />
             )}
           </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={requestCloseHeader}>
+              Cerrar
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={open} onOpenChange={(next) => !next && close()}>
-        <DialogContent className={step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
+        <DialogContent showCloseButton={false} className={step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
           {step === 'confirm' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose>
                 <DialogTitle>Revisar con el asistente de IA</DialogTitle>
                 <DialogDescription>
                   Va a leer el eslogan, la historia, la filosofía de producción y el bienestar animal que ya
@@ -448,7 +458,7 @@ export function ProfileAiReviewButton({
                   . Nunca inventa datos ni genera fotos nuevas, ni cambia el significado de tus textos -- tú
                   decides, una a una, qué sugerencia aceptar. Cuesta {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} en total.
                 </DialogDescription>
-              </DialogHeader>
+              </DialogHeaderWithClose>
               <DialogFooter>
                 <Button type="button" variant="ghost" size="sm" className={TINTED_BUTTON} onClick={close}>
                   Cancelar
@@ -472,12 +482,12 @@ export function ProfileAiReviewButton({
 
           {step === 'empty' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose>
                 <DialogTitle>Tu perfil ya está bien</DialogTitle>
                 <DialogDescription>
                   El asistente no ha encontrado ninguna mejora real que proponer. No se han gastado créditos.
                 </DialogDescription>
-              </DialogHeader>
+              </DialogHeaderWithClose>
               <DialogFooter>
                 <Button type="button" variant="primary" size="sm" onClick={close}>
                   Entendido
@@ -488,9 +498,9 @@ export function ProfileAiReviewButton({
 
           {step === 'error' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose>
                 <DialogTitle>No se ha podido revisar tu perfil</DialogTitle>
-              </DialogHeader>
+              </DialogHeaderWithClose>
               <Alert variant="error">
                 <AlertDescription>{errorMessage}</AlertDescription>
               </Alert>
@@ -504,13 +514,13 @@ export function ProfileAiReviewButton({
 
           {step === 'review' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose>
                 <DialogTitle>Sugerencias del asistente</DialogTitle>
                 <DialogDescription>
                   Acepta cada sugerencia por separado para aplicarla -- recuerda pulsar &quot;Guardar&quot; al
                   terminar para que se guarde de verdad.
                 </DialogDescription>
-              </DialogHeader>
+              </DialogHeaderWithClose>
 
               <div className="space-y-4 px-3 pb-1">
                 {suggestions.length > 0 && (

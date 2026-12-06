@@ -12,6 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 import { CheckCircle2, Loader2, Plus, Sparkles } from 'lucide-react';
 import {
   Alert,
@@ -276,17 +277,17 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
   return (
     <>
       <Dialog open={open} onOpenChange={close}>
-        <DialogContent className="sm:max-w-2xl" data-testid="profile-package-wizard">
+        <DialogContent className="sm:max-w-2xl" showCloseButton={false} data-testid="profile-package-wizard">
           {step === 'form' && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose onClose={() => close(false)}>
                 <DialogTitle>Crea tu perfil con el asistente</DialogTitle>
                 <DialogDescription>
                   Cuéntale lo básico de tu negocio y sube una foto de cabecera horizontal. Te propone la foto lista y tu
                   eslogan, historia y cómo produces. Es un solo paquete de {creditsLabel(PACKAGE_COST)} y solo se gasta si te
                   entrega todo. Tú decides qué guardar.
                 </DialogDescription>
-              </DialogHeader>
+              </DialogHeaderWithClose>
 
               <div className="space-y-6 px-6 pb-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle" aria-live="polite">
@@ -415,12 +416,12 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
 
           {(step === 'review' || step === 'saving') && (
             <>
-              <DialogHeader>
+              <DialogHeaderWithClose onClose={() => close(false)} disabled={step === 'saving'}>
                 <DialogTitle>Tu perfil está listo para revisar</DialogTitle>
                 <DialogDescription>
                   Edita lo que quieras o quita lo que no te convenza. Al guardar, se publica en tu perfil al momento.
                 </DialogDescription>
-              </DialogHeader>
+              </DialogHeaderWithClose>
 
               <div className="relative space-y-5 px-6 pb-2">
                 <section aria-labelledby="pkg-review-photo" className="space-y-2">

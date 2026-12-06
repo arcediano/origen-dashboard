@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { type Product } from '@/types/product';
 import { updateProductStock } from '@/lib/api/products';
 import { formatProductQuantity } from '@/lib/products/quantity-format';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 
 // ============================================================================
 // TIPOS
@@ -130,14 +131,14 @@ export function AdjustStockDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent showCloseButton={false}>
+        <DialogHeaderWithClose>
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-hoja-tinta" />
             <DialogTitle>Ajustar stock</DialogTitle>
           </div>
           <DialogDescription>{`Modifica el stock de ${product.name}`}</DialogDescription>
-        </DialogHeader>
+        </DialogHeaderWithClose>
       <div className="px-6 py-4 space-y-4">
         {/* Información del producto */}
         <div className="p-4 bg-surface rounded-lg border border-border-subtle">

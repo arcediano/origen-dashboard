@@ -11,6 +11,7 @@ import { logoutUser } from '@/lib/api/auth';
 import { GatewayError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 
 // ─── TIPOS INTERNOS ───────────────────────────────────────────────────────────
 
@@ -524,13 +525,13 @@ export default function SecurityPage() {
                         </DialogTrigger>
 
                         {twoFa.step === 'disable-confirm' && (
-                          <DialogContent>
-                            <DialogHeader>
+                          <DialogContent showCloseButton={false}>
+                            <DialogHeaderWithClose>
                               <DialogTitle>Desactivar verificación en dos pasos</DialogTitle>
                               <DialogDescription>
                                 Ingresa tu código TOTP (de tu aplicación de autenticación) o tu contraseña actual para confirmar.
                               </DialogDescription>
-                            </DialogHeader>
+                            </DialogHeaderWithClose>
 
                             <div className="px-6 py-4 space-y-4">
                               {twoFa.error && (
@@ -597,8 +598,8 @@ export default function SecurityPage() {
 
                     {/* Paso 1 de 3: ¿ya tienes una app de autenticación? */}
                     {twoFa.step === 'setup-choose-app' && (
-                      <DialogContent>
-                        <DialogHeader>
+                      <DialogContent showCloseButton={false}>
+                        <DialogHeaderWithClose>
                           <div className="mb-3 flex gap-1.5">
                             <span className="h-1 flex-1 rounded-full bg-origen-pradera" />
                             <span className="h-1 flex-1 rounded-full bg-border-subtle" />
@@ -608,7 +609,7 @@ export default function SecurityPage() {
                           <DialogDescription>
                             La necesitas para generar el código de seguridad cada vez que inicies sesión.
                           </DialogDescription>
-                        </DialogHeader>
+                        </DialogHeaderWithClose>
 
                         <div className="px-6 py-4 space-y-3">
                           {twoFa.error && (
@@ -713,8 +714,8 @@ export default function SecurityPage() {
 
                     {/* Paso 2 de 3: escanear o copiar el código */}
                     {twoFa.step === 'setup-qr' && (
-                      <DialogContent>
-                        <DialogHeader>
+                      <DialogContent showCloseButton={false}>
+                        <DialogHeaderWithClose>
                           <div className="mb-3 flex gap-1.5">
                             <span className="h-1 flex-1 rounded-full bg-origen-pradera" />
                             <span className="h-1 flex-1 rounded-full bg-origen-pradera" />
@@ -724,7 +725,7 @@ export default function SecurityPage() {
                           <DialogDescription>
                             Escanea el código QR con tu aplicación de autenticación (Google Authenticator, Authy, Microsoft Authenticator, etc.).
                           </DialogDescription>
-                        </DialogHeader>
+                        </DialogHeaderWithClose>
 
                         <div className="px-6 py-4 space-y-4">
                           {twoFa.error && (
@@ -820,8 +821,8 @@ export default function SecurityPage() {
 
                     {/* Paso 3 de 3: confirmar el código generado */}
                     {twoFa.step === 'setup-verify' && (
-                      <DialogContent>
-                        <DialogHeader>
+                      <DialogContent showCloseButton={false}>
+                        <DialogHeaderWithClose>
                           <div className="mb-3 flex gap-1.5">
                             <span className="h-1 flex-1 rounded-full bg-origen-pradera" />
                             <span className="h-1 flex-1 rounded-full bg-origen-pradera" />
@@ -831,7 +832,7 @@ export default function SecurityPage() {
                           <DialogDescription>
                             Escribe el código de 6 dígitos que tu app de autenticación está mostrando ahora mismo.
                           </DialogDescription>
-                        </DialogHeader>
+                        </DialogHeaderWithClose>
 
                         <div className="px-6 py-4 space-y-4">
                           {twoFa.error && (
@@ -915,13 +916,13 @@ export default function SecurityPage() {
 
                     {/* Recovery Codes Step */}
                     {twoFa.step === 'recovery-codes' && (
-                      <DialogContent closeOnOutsideClick={false}>
-                        <DialogHeader>
+                      <DialogContent showCloseButton={false} closeOnOutsideClick={false}>
+                        <DialogHeaderWithClose>
                           <DialogTitle>Códigos de recuperación</DialogTitle>
                           <DialogDescription>
                             Guarda estos códigos en un lugar seguro. Úsalos si pierdes acceso a tu aplicación de autenticación.
                           </DialogDescription>
-                        </DialogHeader>
+                        </DialogHeaderWithClose>
 
                         <div className="px-6 py-4 space-y-4">
                           <Alert variant="warning">
