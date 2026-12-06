@@ -60,7 +60,7 @@ export function TrendChart<T extends Record<string, string | number>>({ data, xK
         <div className="h-full w-full" role="img" aria-label={ariaLabel}>
           {mounted && (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   {series.map((s) => (
                     <linearGradient key={s.key} id={`${uid}-${s.key}`} x1="0" y1="0" x2="0" y2="1">

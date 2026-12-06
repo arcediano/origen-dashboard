@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, EyeOff, Megaphone, Receipt, RefreshCw } from 'lucide-react';
 import {
+  Badge,
   Button,
   Card,
   EmptyState,
@@ -73,7 +74,6 @@ export default function PublicidadPage() {
 
   const active = campaigns.filter((c) => c.status === 'ACTIVE').length;
   const pending = campaigns.filter((c) => c.status === 'PENDING_REVIEW').length;
-  const summary = campaigns.length === 0 ? 'Aún no tienes campañas' : `${active} ${active === 1 ? 'activa' : 'activas'} · ${pending} en revisión · ${campaigns.length} en total`;
 
   // Sin perfil visible la publicidad no se emite (sigue pagada): se avisa aquí, donde el productor mira sus campañas.
   const visibilityAlert = buildVisibilityAlert(readiness);
@@ -93,7 +93,8 @@ export default function PublicidadPage() {
             tooltip="Publicidad"
             tooltipDetailed="Aquí ves cuántas veces se ha visto y pulsado tu publicidad y el estado de cada campaña. Las facturas de publicidad están en Finanzas → Facturación → Comisiones y servicios."
             actions={
-              <Link href="/dashboard/account/publicidad/reservar">
+              // En móvil el botón junto al título lo apretaba en tres líneas: allí va en su propia fila (abajo).
+              <Link href="/dashboard/account/publicidad/reservar" className="hidden sm:block">
                 <Button variant="primary" size="sm" data-testid="reserve-cta">
                   <Megaphone className="h-4 w-4" aria-hidden="true" />
                   Reservar publicidad
@@ -101,6 +102,13 @@ export default function PublicidadPage() {
               </Link>
             }
           />
+
+          <Link href="/dashboard/account/publicidad/reservar" className="-mt-2 block sm:hidden">
+            <Button variant="primary" size="lg" fullWidth data-testid="reserve-cta-mobile">
+              <Megaphone className="h-4 w-4" aria-hidden="true" />
+              Reservar publicidad
+            </Button>
+          </Link>
 
           {visibilityAlert && (
             <div
@@ -125,7 +133,7 @@ export default function PublicidadPage() {
           )}
 
           {/* Rendimiento: cifras, serie diaria y desglose */}
-          <CampaignPerformance placementLabels={PLACEMENT_LABELS} summary={summary} />
+          <CampaignPerformance placementLabels={PLACEMENT_LABELS} />
 
           {/* Mis campañas */}
           <section aria-labelledby="my-campaigns-heading" className="space-y-3">
@@ -134,7 +142,15 @@ export default function PublicidadPage() {
                 <h2 id="my-campaigns-heading" className="text-lg font-semibold text-origen-bosque">
                   Mis campañas
                 </h2>
-                <p className="text-sm text-text-subtle">Estado, fechas e importe de cada reserva.</p>
+                {campaigns.length === 0 ? (
+                  <p className="text-sm text-text-subtle">Aún no tienes campañas</p>
+                ) : (
+                  <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Resumen de campañas" data-testid="campaign-summary">
+                    <li><Badge variant="success" size="sm">{active} {active === 1 ? 'activa' : 'activas'}</Badge></li>
+                    <li><Badge variant="warning" size="sm">{pending} en revisión</Badge></li>
+                    <li><Badge variant="neutral" size="sm">{campaigns.length} en total</Badge></li>
+                  </ul>
+                )}
               </div>
               <Button variant="ghost" size="sm" className="!w-auto shrink-0" onClick={() => void load()} aria-label="Actualizar campañas">
                 <RefreshCw className={`h-4 w-4 ${loading || refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />

@@ -83,13 +83,14 @@ export function CampaignCard({ campaign: c, onDelete, deleting }: CampaignCardPr
   return (
     <Card padding="md" className="!rounded-2xl" data-testid="campaign-card">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch sm:gap-5">
-        {/* Miniatura del banner: lo que verá el comprador */}
-        <div className="h-32 w-full shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-origen-pastel sm:h-auto sm:min-h-28 sm:w-44 lg:w-52">
+        {/* Miniatura del banner: lo que verá el comprador. Con imagen, apaisada (3:1) a ancho completo en móvil; sin imagen no
+            se reserva un bloque vacío en móvil (solo un icono junto al título) y en escritorio queda el recuadro lateral. */}
+        <div className={`${c.imageUrl ? 'aspect-[3/1] sm:aspect-auto' : 'hidden sm:block'} w-full shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-origen-pastel sm:min-h-28 sm:w-44 lg:w-52`}>
           {c.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- imagen ya subida (URL de S3/CDN)
             <img src={c.imageUrl} alt={`Banner de ${title}`} className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full w-full items-center justify-center">
+            <span className="flex h-full min-h-28 w-full items-center justify-center">
               {cpd ? <CalendarDays className="h-8 w-8 text-hoja-tinta" aria-hidden="true" /> : <MousePointerClick className="h-8 w-8 text-hoja-tinta" aria-hidden="true" />}
             </span>
           )}
@@ -97,11 +98,18 @@ export function CampaignCard({ campaign: c, onDelete, deleting }: CampaignCardPr
 
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
+              {!c.imageUrl && (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pastel sm:hidden" aria-hidden="true">
+                  {cpd ? <CalendarDays className="h-5 w-5 text-hoja-tinta" /> : <MousePointerClick className="h-5 w-5 text-hoja-tinta" />}
+                </span>
+              )}
+              <div className="min-w-0">
               <h3 className="truncate text-base font-semibold text-origen-bosque sm:text-lg">{title}</h3>
               <p className="truncate text-sm text-text-subtle">
                 {cpd ? 'Por días' : 'Por clic'} · {PLACEMENT_LABELS[c.placement] ?? c.placement}
               </p>
+              </div>
             </div>
             <Badge variant={STATUS_BADGE[c.status]} size="sm" className="shrink-0">
               {STATUS_LABEL[c.status]}

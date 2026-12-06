@@ -19,7 +19,7 @@ const METRICS = {
   clicks: { key: 'clicks', label: 'Clics', color: CHART_COLORS.sol, format: formatCount },
 };
 
-export function CampaignPerformance({ placementLabels, summary }: { placementLabels: Record<string, string>; summary?: string }) {
+export function CampaignPerformance({ placementLabels }: { placementLabels: Record<string, string> }) {
   const [days, setDays] = useState<ReportPeriod>(30);
   const [metric, setMetric] = useState<'impressions' | 'clicks'>('impressions');
   const [report, setReport] = useState<CampaignReport | null>(null);
@@ -71,12 +71,6 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
         </ToggleGroup>
       </div>
 
-      {summary && (
-        <p className="rounded-xl border border-border-subtle border-l-4 border-l-origen-hoja bg-surface-alt px-4 py-2.5 text-sm font-medium text-origen-bosque shadow-subtle" data-testid="campaign-summary">
-          {summary}
-        </p>
-      )}
-
       {error && (
         <Alert variant="error">
           <AlertDescription>{error}</AlertDescription>
@@ -102,7 +96,24 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
 
           <div className="grid gap-4 lg:grid-cols-5">
             <Card padding="md" className={cn('!rounded-2xl', rows.length > 0 ? 'lg:col-span-3' : 'lg:col-span-5')}>
-              <CardIconHeader icon={<BarChart3 className="h-5 w-5 text-hoja-tinta" />} title="Evolución diaria" description={`Últimos ${days} días`} />
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <CardIconHeader icon={<BarChart3 className="h-5 w-5 text-hoja-tinta" />} title="Evolución diaria" description={`Últimos ${days} días`} />
+                {!(noData || series.length === 0) && (
+                  <div className="grid w-full grid-cols-2 rounded-xl border border-border-subtle bg-surface-alt p-1 sm:w-auto" role="group" aria-label="Métrica de la gráfica">
+                    {(['impressions', 'clicks'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={metric === m}
+                        onClick={() => setMetric(m)}
+                        className={cn('min-h-10 rounded-lg px-4 text-sm font-medium transition-colors', metric === m ? 'bg-origen-bosque text-white' : 'text-origen-bosque hover:bg-origen-pastel/60')}
+                      >
+                        {METRICS[m].label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               {noData || series.length === 0 ? (
                 <p className="rounded-xl bg-origen-pastel/40 px-4 py-6 text-center text-sm text-text-subtle">
                   Todavía no hay datos en este periodo. Aparecerán en cuanto tu publicidad se publique y empiece a verse.
@@ -117,19 +128,6 @@ export function CampaignPerformance({ placementLabels, summary }: { placementLab
                     height={220}
                     ariaLabel={`${metric === 'impressions' ? 'Impresiones diarias' : 'Clics diarios'} de los últimos ${report?.days} días: ${formatCount(metric === 'impressions' ? t?.impressions ?? 0 : t?.clicks ?? 0)} en total`}
                   />
-                  <div className="mt-3 inline-flex rounded-xl border border-border-subtle bg-surface-alt p-1" role="group" aria-label="Métrica de la gráfica">
-                    {(['impressions', 'clicks'] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        aria-pressed={metric === m}
-                        onClick={() => setMetric(m)}
-                        className={cn('min-h-10 rounded-lg px-4 text-sm font-medium transition-colors', metric === m ? 'bg-origen-bosque text-white' : 'text-origen-bosque hover:bg-origen-pastel/60')}
-                      >
-                        {METRICS[m].label}
-                      </button>
-                    ))}
-                  </div>
                 </>
               )}
             </Card>
