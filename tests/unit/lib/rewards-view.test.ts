@@ -40,7 +40,7 @@ describe('rewards-view', () => {
   });
 
   it('etiquetas y signos de los movimientos', () => {
-    expect(movementLabel('REWARD')).toBe('Premio de Origen Rewards');
+    expect(movementLabel('REWARD')).toBe('Premio de Origen');
     expect(movementLabel('XYZ')).toBe('Movimiento de créditos');
     expect(formatSigned(3)).toBe('+3');
     expect(formatSigned(-1)).toBe('−1');

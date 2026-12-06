@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * @page Finanzas - Créditos y Rewards
+ * @page Finanzas - Créditos y premios
  * @description Todo lo de los créditos en una pantalla: saldo y compra, dónut con el porcentaje hacia el próximo premio de
- * Origen Rewards, camino de premios, cómo funciona en tres pasos y últimos movimientos. Poco texto y esquemas visuales
+ * Premios Origen, camino de premios, cómo funciona en tres pasos y últimos movimientos. Poco texto y esquemas visuales
  * (propuesta A + dónut, elegida por el humano el 2026-12-04). Los datos salen de `GET /ai-assist/credits/wallet` y `/rewards`.
  */
 
@@ -49,12 +49,12 @@ export default function CreditosPage() {
   return (
     <div className="w-full">
       <PageHeader
-        title="Créditos y Rewards"
+        title="Créditos y premios"
         description="Tu saldo y los premios por vender"
         badgeIcon={Coins}
         badgeText="Finanzas"
-        tooltip="Créditos y Rewards"
-        tooltipDetailed="Los créditos sirven para el asistente de IA y para la publicidad. Origen Rewards te regala créditos a medida que vendes: cuando una venta supera el plazo de devolución, suma para el siguiente premio."
+        tooltip="Créditos y premios"
+        tooltipDetailed="Los créditos sirven para el asistente de IA y para la publicidad. Premios Origen te regala créditos a medida que vendes: cuando una venta supera el plazo de devolución, suma para el siguiente premio."
       />
 
       <div className={`container mx-auto space-y-4 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>

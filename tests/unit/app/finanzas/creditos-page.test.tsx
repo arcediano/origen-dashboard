@@ -33,7 +33,7 @@ const progress: RewardsProgress = {
   settleDays: 14,
 };
 
-describe('Página Créditos y Rewards', () => {
+describe('Página Créditos y premios', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getCreditsWallet.mockResolvedValue({
@@ -51,7 +51,7 @@ describe('Página Créditos y Rewards', () => {
     expect(screen.getByRole('img', { name: /62 % del camino/ })).toBeInTheDocument();
     expect(screen.getByTestId('rewards-path')).toBeInTheDocument();
     expect(screen.getByTestId('credits-how')).toHaveTextContent('14 días');
-    expect(screen.getByTestId('credits-movements')).toHaveTextContent('Premio de Origen Rewards');
+    expect(screen.getByTestId('credits-movements')).toHaveTextContent('Premio de Origen');
   });
 
   it('con Rewards apagado no enseña dónut ni camino, pero sí saldo, explicación y movimientos', async () => {

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Dónut con el porcentaje completado hacia el próximo premio de Origen Rewards. El importe que falta y el premio van al
+ * Dónut con el porcentaje completado hacia el próximo premio de Premios Origen. El importe que falta y el premio van al
  * lado en texto grande; el SVG lleva nombre accesible con el mismo dato.
  */
 import { Gift } from 'lucide-react';

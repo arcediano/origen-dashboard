@@ -47,7 +47,7 @@ describe('Cuenta (pestaña móvil)', () => {
       ['Resumen financiero', '/dashboard/finanzas'],
       ['Facturación', '/dashboard/finanzas/facturacion'],
     ]);
-    expect(links('creditos')).toEqual([['Créditos y Rewards', '/dashboard/finanzas/creditos']]);
+    expect(links('creditos')).toEqual([['Créditos y premios', '/dashboard/finanzas/creditos']]);
     expect(links('rendimiento')).toEqual([
       ['Oferta flash', '/dashboard/ofertas-flash'],
       ['Ofertas por cantidad', '/dashboard/ofertas-por-cantidad'],

@@ -93,7 +93,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/finanzas': 'Resumen financiero',
   '/dashboard/finanzas/facturacion': 'Facturación',
   '/dashboard/finanzas/facturas-origen': 'Facturación',
-  '/dashboard/finanzas/creditos': 'Créditos y Rewards',
+  '/dashboard/finanzas/creditos': 'Créditos y premios',
   '/dashboard/notifications': 'Notificaciones',
   '/dashboard/configuracion': 'Configuraciones',
   '/dashboard/configuracion/notificaciones': 'Notificaciones',
@@ -131,7 +131,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   finanzas: 'Finanzas',
   'facturas-origen': 'Facturación',
   facturacion: 'Facturación',
-  creditos: 'Créditos y Rewards',
+  creditos: 'Créditos y premios',
   cobro: 'Cuenta de cobro',
 };
 
@@ -259,12 +259,12 @@ const FINANCE_ITEMS: MenuItem[] = [
   },
 ];
 
-// Créditos y Rewards: recursos de Origen (asistente de IA, premios por vender); no son dinero del negocio, por eso van
+// Créditos y premios: recursos de Origen (asistente de IA, premios por vender); no son dinero del negocio, por eso van
 // fuera de Finanzas.
 const CREDITS_ITEMS: MenuItem[] = [
   {
     id: 'creditos-rewards',
-    label: 'Créditos y Rewards',
+    label: 'Créditos y premios',
     icon: Coins,
     href: '/dashboard/finanzas/creditos',
     matchPaths: ['/dashboard/finanzas/creditos*'],

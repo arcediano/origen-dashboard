@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Origen Rewards: créditos de regalo por vender. Muestra las ventas acumuladas, cuánto falta para el próximo premio y
+ * Premios Origen: créditos de regalo por vender. Muestra las ventas acumuladas, cuánto falta para el próximo premio y
  * los ya conseguidos. Solo aparece si Rewards está activo; sin datos, no muestra nada.
  */
 import { useEffect, useState } from 'react';
@@ -31,7 +31,7 @@ export function RewardsProgressCard({ compact = false }: { compact?: boolean }) 
     <section className="rounded-xl border border-border-subtle bg-surface-alt p-3" aria-labelledby="rewards-title" data-testid="rewards-card">
       <div className="flex items-center gap-2">
         <Gift className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
-        <h3 id="rewards-title" className="text-sm font-medium text-origen-oscuro">Origen Rewards</h3>
+        <h3 id="rewards-title" className="text-sm font-medium text-origen-oscuro">Premios Origen</h3>
       </div>
       <div className={compact ? 'mt-2 flex items-center gap-3' : 'mt-3 flex items-center gap-4'}>
         <RadialProgress value={pct} size={compact ? 56 : 84} stroke={compact ? 7 : 9} label="Progreso hasta el próximo premio">
