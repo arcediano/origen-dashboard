@@ -63,14 +63,14 @@ export default function CreditosPage() {
         ) : (
           <>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-              <section aria-label="Tu saldo" className="flex flex-col justify-center gap-1 rounded-3xl bg-origen-bosque p-6 text-white" data-testid="credits-balance">
-                <p className="text-sm font-semibold text-white/85">Tu saldo</p>
-                <p className="flex items-baseline gap-2">
+              <section aria-label="Tu saldo" className="flex flex-col justify-center gap-1 rounded-3xl border border-border bg-surface-alt p-6 shadow-subtle" data-testid="credits-balance">
+                <p className="text-sm font-semibold text-hoja-tinta">Tu saldo</p>
+                <p className="flex items-baseline gap-2 text-origen-bosque">
                   <span className="text-6xl font-extrabold leading-none tabular-nums" aria-live="polite">{loading ? '–' : balance}</span>
                   <span className="text-lg font-semibold">créditos</span>
                 </p>
-                <p className="text-sm text-white/85">No caducan</p>
-                <Button type="button" variant="secondary" size="lg" fullWidth className="mt-4 bg-origen-sol text-origen-bosque hover:bg-origen-sol/90" onClick={() => setBuying(true)} disabled={loading}>
+                <p className="text-sm text-muted-foreground">No caducan</p>
+                <Button type="button" variant="primary" size="lg" fullWidth className="mt-4" onClick={() => setBuying(true)} disabled={loading}>
                   Comprar créditos
                 </Button>
               </section>
