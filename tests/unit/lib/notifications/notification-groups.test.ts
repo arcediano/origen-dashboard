@@ -1,7 +1,7 @@
 /**
  * @file notification-groups.test.ts
  * @description Tests para verificar que NOTIFICATION_GROUPS contiene
- * exactamente 36 eventos (incluyendo los 3 nuevos de P4/P5, y tras eliminar
+ * los eventos del productor (incluyendo los 3 nuevos de P4/P5, y tras eliminar
  * ORDER_STATUS_CHANGED/ORDER_DELIVERED y añadir REVIEW_REQUEST,
  * PRODUCT_REVISION_APPROVED/REJECTED, PRODUCT_AUTO_UNPUBLISHED y
  * PRODUCER_DEBT_PENDING),
@@ -50,10 +50,10 @@ describe('NOTIFICATION_GROUPS — P4/P5 nuevos eventos', () => {
     expect(promotionEvent?.title).toBe('Tu campaña está activa');
   });
 
-  it('debe contener exactamente 37 eventos en total (7 grupos)', () => {
+  it('debe contener exactamente 45 eventos en total (8 grupos)', () => {
     const totalEvents = NOTIFICATION_GROUPS.reduce((sum, g) => sum + g.events.length, 0);
-    expect(totalEvents).toBe(37);
-    expect(NOTIFICATION_GROUPS.length).toBe(7);
+    expect(totalEvents).toBe(45);
+    expect(NOTIFICATION_GROUPS.length).toBe(8);
   });
 
   it('no debe contener ORDER_STATUS_CHANGED ni ORDER_DELIVERED (decisión del humano: el productor cambia el estado él mismo)', () => {
@@ -107,4 +107,24 @@ describe('NOTIFICATION_GROUPS — P4/P5 nuevos eventos', () => {
     expect(paymentRestrictedEvent?.icon).toBeDefined();
     expect(certEvent?.icon).toBeDefined();
   });
+
+  it.each([
+    'DISPUTE_OPENED',
+    'DISPUTE_ASSIGNED',
+    'DISPUTE_MESSAGE',
+    'DISPUTE_STATUS_CHANGED',
+    'DISPUTE_RESOLVED',
+  ])('el grupo "disputes" (Mediaciones) contiene %s', (eventType) => {
+    const group = NOTIFICATION_GROUPS.find(g => g.id === 'disputes');
+    expect(group?.label).toBe('Mediaciones');
+    expect(group?.events.map(e => e.eventType)).toContain(eventType);
+  });
+
+  it.each(['ORDER_RETURN_SHIPPED', 'PRODUCT_AI_CORRECTION_NEEDED', 'PRODUCER_CHARGEBACK_LOST'])(
+    'incluye %s, que el productor recibe y antes no podía gestionar',
+    (eventType) => {
+      const event = NOTIFICATION_GROUPS.flatMap(g => g.events).find(e => e.eventType === eventType);
+      expect(event).toBeDefined();
+    },
+  );
 });
