@@ -17,7 +17,6 @@ import { es } from 'date-fns/locale';
 import { ArrowLeft, ChevronRight, Scale } from 'lucide-react';
 import { Badge, Button, EmptyState, Table, type Column } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { fetchMyDisputes, type Dispute } from '@/lib/api/disputes';
 import { DISPUTE_REASON_LABEL, DISPUTE_STATUS_LABEL, isDisputeClosed } from '@/lib/dispute-labels';
 import { DisputeDetail } from './DisputeDetail';
@@ -92,14 +91,7 @@ export function DisputesInbox({
       <div className={`${CONTAINER} py-5 sm:py-6 lg:py-8`}>
         <div className="rounded-2xl border border-border bg-surface-alt p-4 shadow-subtle sm:rounded-[28px] sm:p-6 lg:p-8" data-testid="dispute-detail">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            {/* Fondo tintado: un botón blanco sobre la card blanca no se distingue (guía 1.3) */}
-            <Button
-              variant="ghost"
-              size="md"
-              className={cn(TINTED_BUTTON, 'w-auto')}
-              onClick={() => select(null)}
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-            >
+            <Button variant="ghost" size="md" className="w-auto" onClick={() => select(null)} leftIcon={<ArrowLeft className="h-4 w-4" />}>
               Todas las disputas
             </Button>
             <Link

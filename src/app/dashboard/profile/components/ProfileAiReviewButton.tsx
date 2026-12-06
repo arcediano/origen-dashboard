@@ -37,11 +37,9 @@ import {
   DialogFooter,
   DialogTitle,
 } from '@arcediano/ux-library';
-import { AiAssistError, getAiAssistQuota, refineProfileText, reviewProfile } from '@/lib/api/ai-assist';
+import { AiAssistError, draftProfile, getAiAssistQuota, refineProfileText, reviewProfile } from '@/lib/api/ai-assist';
 import { ProfileBuyerPreview } from './ProfileBuyerPreview';
-import { BannerAiGenerator } from './BannerAiGenerator';
-import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
-import { PACKAGE_COST, ProfilePackageWizard, type ProfilePackageToSave } from './ProfilePackageWizard';
+import { PROFILE_DRAFT_FORM_ID, ProfileDraftForm } from './ProfileDraftForm';
 import { AiProgressSteps, useStageProgress } from '@/app/dashboard/products/components/ai-onboarding/AiProgressSteps';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 import type { AiAssistQuota } from '@/lib/ai-assist/label-proposal';
@@ -52,15 +50,13 @@ import {
   type ProfilePhotoCollection,
   type ProfilePhotoSuggestion,
   REFINE_OPTIONS,
+  type ProfileDraftInput,
   type RefineInstruction,
   type ProfileReviewFieldKey,
   type ProfileReviewFields,
   type ProfileReviewSuggestion,
 } from '@/lib/ai-assist/profile-review';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
-import { cn } from '@/lib/utils';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
-import { dataUrlToFile } from '@/lib/profile/data-url';
 
 type Step = 'idle' | 'confirm' | 'loading' | 'review' | 'empty' | 'error';
 
@@ -78,6 +74,13 @@ interface ProfileAiReviewButtonProps {
   businessName?: string;
 }
 
+/** Convierte la data URL que devuelve el backend en un `File` para aplicarla como foto sustituida. */
+async function dataUrlToFile(dataUrl: string, filename: string): Promise<File> {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  return new File([blob], filename, { type: blob.type || 'image/jpeg' });
+}
+
 export function ProfileAiReviewButton({
   fields,
   onApply,
@@ -89,16 +92,7 @@ export function ProfileAiReviewButton({
   businessName,
 }: ProfileAiReviewButtonProps) {
   const [step, setStep] = useState<Step>('idle');
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const [headerDirty, setHeaderDirty] = useState(false);
-  const [headerLeaveSignal, setHeaderLeaveSignal] = useState(0);
-
-  // Cerrar el diálogo de la cabecera: con una imagen ya pagada sin usar no se cierra a la primera, el generador pide confirmación.
-  const requestCloseHeader = () => {
-    if (headerDirty) setHeaderLeaveSignal((n) => n + 1);
-    else setHeaderOpen(false);
-  };
-  const [headerOpen, setHeaderOpen] = useState(false);
+  const [mode, setMode] = useState<Mode>('review');
   const [suggestions, setSuggestions] = useState<ProfileReviewSuggestion[]>([]);
   const [photoSuggestions, setPhotoSuggestions] = useState<ProfilePhotoSuggestion[]>([]);
   const [decided, setDecided] = useState<Record<string, 'accepted' | 'discarded'>>({});
@@ -133,12 +127,8 @@ export function ProfileAiReviewButton({
     };
   }, [variant]);
 
-  /** «Crear mi perfil con IA»: el asistente de pasos comprueba él mismo los créditos. */
-  function handleCreate() {
-    setWizardOpen(true);
-  }
-
-  async function handleOpen() {
+  async function handleOpen(next: Mode = 'review') {
+    setMode(next);
     setErrorMessage('');
     try {
       const q = await getAiAssistQuota();
@@ -182,6 +172,34 @@ export function ProfileAiReviewButton({
     } catch (error) {
       setErrorMessage(
         error instanceof AiAssistError ? error.message : 'El asistente de IA no ha podido revisar tu perfil.',
+      );
+      setStep('error');
+    }
+  }
+
+  async function handleDraftSubmit(input: ProfileDraftInput) {
+    setStep('loading');
+    try {
+      const result = await draftProfile(input);
+      const drafted = result.suggestions ?? [];
+      if (drafted.length === 0) {
+        setStep('empty');
+        return;
+      }
+      setSuggestions(drafted);
+      setPhotoSuggestions([]);
+      setDecided({});
+      setPhotoDecided({} as Record<ProfilePhotoCollection, 'accepted' | 'discarded'>);
+      setStep('review');
+      void getAiAssistQuota().then(setQuota).catch(() => undefined);
+    } catch (error) {
+      if (error instanceof AiAssistError && error.code === 'AI_PRODUCER_QUOTA_EXCEEDED') {
+        setStep('idle');
+        setShowAddCredits(true);
+        return;
+      }
+      setErrorMessage(
+        error instanceof AiAssistError ? error.message : 'El asistente de IA no ha podido redactar tu perfil.',
       );
       setStep('error');
     }
@@ -255,12 +273,15 @@ export function ProfileAiReviewButton({
 
   const anyAccepted =
     Object.values(decided).includes('accepted') || Object.values(photoDecided).includes('accepted');
-  const loadingStages = [
-    'Leyendo tus textos',
-    'Proponiendo mejoras',
-    ...(photos.length > 0 ? ['Mejorando la luz de tus fotos'] : []),
-    'Comprobando que no cambia el significado',
-  ];
+  const loadingStages =
+    mode === 'draft'
+      ? ['Leyendo lo que nos has contado', 'Redactando eslogan, historia y producción', 'Comprobando que no inventa nada']
+      : [
+          'Leyendo tus textos',
+          'Proponiendo mejoras',
+          ...(photos.length > 0 ? ['Mejorando la luz de tus fotos'] : []),
+          'Comprobando que no cambia el significado',
+        ];
   const stageIndex = useStageProgress(loadingStages.length, 7000, step === 'loading');
   const previewValues: Partial<Record<ProfileReviewFieldKey, string>> = { ...fields };
   for (const s of suggestions) {
@@ -285,7 +306,10 @@ export function ProfileAiReviewButton({
               <h2 id="profile-ai-review-banner-title" className="text-lg font-semibold text-origen-bosque sm:text-xl">
                 Asistente de IA para tu perfil
               </h2>
-              <p className="text-sm text-text-subtle">Elige qué quieres que haga. Tú decides qué aceptar y nada se publica sin tu confirmación.</p>
+              <p className="mt-1 text-sm text-text-subtle">
+                Un perfil cuidado transmite confianza y ayuda a que más clientes compren tus productos. Cuéntale lo
+                básico de tu negocio y el asistente lo redacta, o mejora lo que ya tienes. Tú decides qué aceptar.
+              </p>
             </div>
           </div>
           <p className="shrink-0 text-sm text-text-subtle sm:text-right" data-testid="profile-ai-review-banner-credits">
@@ -318,55 +342,41 @@ export function ProfileAiReviewButton({
             <Button
               type="button"
               variant="primary"
-              className="mt-auto"
+              size="lg"
               disabled={disabled}
               leftIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
-              onClick={handleCreate}
-              data-testid={canReview ? 'profile-ai-draft-secondary' : 'profile-ai-create-primary'}
-            >
-              Crear mi perfil con IA
-            </Button>
-          </article>
-
-          <article className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-base font-semibold text-origen-bosque">
-                <FileText className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
-                Mejorar lo que ya tienes
-              </h3>
-              <Badge variant="leaf" size="xs">{creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)}</Badge>
-            </div>
-            <p className="text-sm text-text-subtle">
-              Pule la redacción de tus textos y la luz de hasta 3 fotos de tus galerías, sin cambiar su significado.
-            </p>
-            <p className="text-sm font-medium text-origen-bosque">
-              {canReview
-                ? `${textCount} ${textCount === 1 ? 'texto' : 'textos'} · ${photos.length} ${photos.length === 1 ? 'foto' : 'fotos'} listos para revisar`
-                : 'Escribe algún texto o sube fotos a tus galerías para poder mejorarlos.'}
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              className={cn(TINTED_BUTTON, 'mt-auto')}
-              disabled={disabled || !canReview}
-              leftIcon={<ImageIcon className="h-4 w-4" aria-hidden="true" />}
-              onClick={() => void handleOpen()}
-              data-testid="profile-ai-review-primary"
+              onClick={() => handleOpen(canReview ? 'review' : 'draft')}
             >
               Mejorar con IA
             </Button>
-          </article>
-
-          <article className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-base font-semibold text-origen-bosque">
-                <ImageIcon className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
-                Generar solo la cabecera
-              </h3>
-              <Badge variant="leaf" size="xs">{creditsLabel(AI_CREDIT_COST.PHOTO)}</Badge>
-            </div>
-            <p className="text-sm text-text-subtle">
-              Una foto panorámica creada con IA a partir de lo que haces. Se marca como «creada con IA» y no lleva texto ni logos.
+            {canReview && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={disabled}
+                onClick={() => handleOpen('draft')}
+                data-testid="profile-ai-draft-secondary"
+              >
+                Redactar de nuevo desde cero
+              </Button>
+            )}
+            {!canReview && (
+              <p
+                data-testid="profile-ai-review-start-hint"
+                className="rounded-xl bg-origen-pradera/10 px-3 py-2 text-sm font-medium text-origen-bosque lg:max-w-xs lg:text-right"
+              >
+                Aún no tienes textos escritos: cuéntale al asistente lo básico (unas preguntas, un texto o fotos) y
+                lo redacta por ti.
+              </p>
+            )}
+            <p className="text-sm text-text-subtle lg:text-right" data-testid="profile-ai-review-banner-credits">
+              {remaining !== null ? (
+                <>
+                  Te {remaining === 1 ? 'queda' : 'quedan'}{' '}
+                  <strong className="text-origen-bosque">{creditsLabel(remaining)}</strong> ·{' '}
+                </>
+              ) : null}
+              Redactar o revisar tu perfil cuesta {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)}
             </p>
             <Button
               type="button"
@@ -382,12 +392,54 @@ export function ProfileAiReviewButton({
           </article>
         </div>
 
-        <p className="mt-4 flex items-start gap-2 text-xs text-text-subtle">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-          <span>
-            ¿Prefieres hacerlo tú? Usa «Editar información del negocio» más abajo. La IA nunca inventa datos y solo se
-            gastan créditos si te entrega algo.
-          </span>
+        {canReview ? (
+        <ul className="relative mt-5 grid gap-3 sm:grid-cols-3">
+            <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
+              <FileText className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+              <span className="text-sm text-text-subtle">
+                <strong className="block text-base font-semibold text-origen-bosque">Textos más claros</strong>
+                Pule la redacción de tu eslogan, historia, filosofía y bienestar animal sin cambiar su
+                significado.
+                {textCount > 0 && <span className="mt-1 block font-medium text-origen-bosque">{textCount} {textCount === 1 ? 'texto' : 'textos'} listos para revisar</span>}
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
+              <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+              <span className="text-sm text-text-subtle">
+                <strong className="block text-base font-semibold text-origen-bosque">Fotos con mejor calidad</strong>
+                Mejora la luz y la nitidez de hasta 3 fotos de tus galerías (equipo, entorno y proceso).
+                {photos.length > 0 ? (
+                  <span className="mt-1 block font-medium text-origen-bosque">{photos.length} {photos.length === 1 ? 'foto' : 'fotos'} listas para revisar</span>
+                ) : (
+                  <span className="mt-1 block">Sube fotos a tus galerías para poder mejorarlas.</span>
+                )}
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+              <span className="text-sm text-text-subtle">
+                <strong className="block text-base font-semibold text-origen-bosque">Tú tienes el control</strong>
+                Nunca inventa datos ni crea fotos nuevas. Aceptas o descartas cada sugerencia y solo se
+                guarda al pulsar Guardar.
+              </span>
+            </li>
+          </ul>
+        ) : (
+          <ol className="relative mt-5 grid gap-3 sm:grid-cols-3" data-testid="profile-ai-draft-steps">
+            {[
+              ['1 · Cuéntale tu negocio', 'Responde a unas preguntas, pega un texto o sube fotos. Con una o dos respuestas basta.'],
+              ['2 · Revisa lo que propone', 'Te escribe el eslogan, la historia y cómo produces, solo con lo que has contado.'],
+              ['3 · Acepta y guarda', 'Aceptas o descartas cada texto; nada se publica hasta que pulses Guardar.'],
+            ].map(([title, text]) => (
+              <li key={title} className="rounded-2xl border border-border-subtle bg-surface p-3">
+                <strong className="block text-base font-semibold text-origen-bosque">{title}</strong>
+                <span className="text-sm text-text-subtle">{text}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="relative mt-3 text-xs text-text-subtle">
+          Solo se gastan los créditos si el asistente encuentra alguna mejora real.
         </p>
       </section>
     ) : (
@@ -395,12 +447,11 @@ export function ProfileAiReviewButton({
         type="button"
         variant="outline"
         size="sm"
-        className={TINTED_BUTTON}
         disabled={disabled}
         leftIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
-        onClick={() => (canReview ? void handleOpen() : handleCreate())}
+        onClick={() => handleOpen(canReview ? 'review' : 'draft')}
       >
-        {canReview ? 'Mejorar con IA' : 'Crear perfil con IA'}
+        {canReview ? 'Mejorar con IA' : 'Redactar con IA'}
       </Button>
     );
 
@@ -444,7 +495,29 @@ export function ProfileAiReviewButton({
       </Dialog>
 
       <Dialog open={open} onOpenChange={(next) => !next && close()}>
-        <DialogContent showCloseButton={false} className={step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
+        <DialogContent className="sm:max-w-xl">
+          {step === 'draft' && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Redacta tu perfil con IA</DialogTitle>
+                <DialogDescription>
+                  Cuéntale al asistente lo básico de tu negocio y propondrá tu eslogan, tu historia y cómo produces.
+                  Cuesta {creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)} y solo se gastan si te entrega textos. Tú decides
+                  qué aceptar.
+                </DialogDescription>
+              </DialogHeader>
+              <ProfileDraftForm onSubmit={(input) => void handleDraftSubmit(input)} />
+              <DialogFooter>
+                <Button type="button" variant="ghost" size="sm" onClick={close}>
+                  Cancelar
+                </Button>
+                <Button type="submit" form={PROFILE_DRAFT_FORM_ID} variant="primary" size="sm" className="whitespace-nowrap">
+                  Redactar ({creditsLabel(AI_CREDIT_COST.PROFILE_REVIEW)})
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+
           {step === 'confirm' && (
             <>
               <DialogHeaderWithClose>
@@ -473,7 +546,7 @@ export function ProfileAiReviewButton({
           {step === 'loading' && (
             <div className="flex flex-col items-center gap-4 py-8 text-center">
               <DialogTitle className="text-base">
-                Revisando tu perfil…
+                {mode === 'draft' ? 'Redactando tu perfil…' : 'Revisando tu perfil…'}
               </DialogTitle>
               <AiProgressSteps stages={loadingStages} current={stageIndex} className="mx-auto max-w-xs" />
               <p className="text-sm text-text-subtle">Puede tardar hasta un minuto. No cierres esta ventana.</p>
@@ -482,10 +555,12 @@ export function ProfileAiReviewButton({
 
           {step === 'empty' && (
             <>
-              <DialogHeaderWithClose>
-                <DialogTitle>Tu perfil ya está bien</DialogTitle>
+              <DialogHeader>
+                <DialogTitle>{mode === 'draft' ? 'Necesitamos algo más de información' : 'Tu perfil ya está bien'}</DialogTitle>
                 <DialogDescription>
-                  El asistente no ha encontrado ninguna mejora real que proponer. No se han gastado créditos.
+                  {mode === 'draft'
+                    ? 'Con lo que nos has contado no hemos podido redactar nada fiable (no inventamos datos). Añade algún detalle más y vuelve a intentarlo. No se han gastado créditos.'
+                    : 'El asistente no ha encontrado ninguna mejora real que proponer. No se han gastado créditos.'}
                 </DialogDescription>
               </DialogHeaderWithClose>
               <DialogFooter>
@@ -514,15 +589,15 @@ export function ProfileAiReviewButton({
 
           {step === 'review' && (
             <>
-              <DialogHeaderWithClose>
-                <DialogTitle>Sugerencias del asistente</DialogTitle>
+              <DialogHeader>
+                <DialogTitle>{mode === 'draft' ? 'Tu perfil, redactado' : 'Sugerencias del asistente'}</DialogTitle>
                 <DialogDescription>
                   Acepta cada sugerencia por separado para aplicarla -- recuerda pulsar &quot;Guardar&quot; al
                   terminar para que se guarde de verdad.
                 </DialogDescription>
               </DialogHeaderWithClose>
 
-              <div className="space-y-4 px-3 pb-1">
+              <div className="max-h-[60vh] space-y-4 overflow-y-auto px-3 pb-1">
                 {suggestions.length > 0 && (
                   <div className="space-y-3">
                     <button
@@ -530,7 +605,7 @@ export function ProfileAiReviewButton({
                       aria-expanded={showPreview}
                       onClick={() => setShowPreview((v) => !v)}
                       data-testid="toggle-buyer-preview"
-                className={cn(TINTED_BUTTON, 'inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera')}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-subtle bg-white px-4 text-sm font-semibold text-origen-bosque hover:bg-origen-pradera/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
                     >
                       {showPreview ? 'Ocultar la vista del comprador' : 'Ver cómo lo verá el comprador'}
                     </button>
@@ -587,7 +662,7 @@ export function ProfileAiReviewButton({
                                 type="button"
                                 disabled={refining !== null}
                                 onClick={() => void handleRefine(suggestion, value)}
-                                className={cn(TINTED_BUTTON, 'min-h-11 px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50')}
+                                className="min-h-11 rounded-full border border-border-subtle bg-white px-4 text-sm font-medium text-origen-bosque hover:bg-origen-pradera/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50"
                               >
                                 {refining === suggestion.field ? '…' : label}
                               </button>
