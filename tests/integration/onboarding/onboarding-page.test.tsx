@@ -1,7 +1,7 @@
 /**
  * Página de onboarding de 5 pasos: ?step=N, rehidratación y pasos vigentes.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { waitFor } from '@testing-library/react';
 import { render, screen } from '../../helpers/render';
 
@@ -12,6 +12,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/onboarding',
 }));
+
+// Sin red: ni los scripts de Stripe (se inyectan al importar estos módulos) ni el gateway.
+vi.mock('@stripe/connect-js', () => ({ loadConnectAndInitialize: vi.fn() }));
+vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn().mockResolvedValue(null) }));
 
 const loadOnboardingData = vi.fn();
 const getShippingCoverage = vi.fn();
@@ -43,10 +47,13 @@ function setUrl(search: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, data: {} }), { status: 200 })));
   loadOnboardingData.mockResolvedValue(saved);
   getShippingCoverage.mockResolvedValue({ status: 'COVERED', postalCode: '41001', canDelegate: true, pickupRoute: { id: 'r', name: 'Ruta Sevilla', warehouseName: null }, currentChoice: null });
   setUrl('');
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('OnboardingPage', () => {
   it('abre en el currentStep guardado (3 → Envíos) y consulta la cobertura', async () => {
