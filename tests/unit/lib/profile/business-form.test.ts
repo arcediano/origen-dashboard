@@ -10,6 +10,7 @@ import {
   mapTeamSizeFromApi,
   resolveVisualUrl,
   summarizeCompleteness,
+  hasReturnAddress,
   validateBusinessForm,
   type BusinessFormState,
 } from '@/lib/profile/business-form';
@@ -177,18 +178,17 @@ describe('dirección de devoluciones', () => {
     notes: 'L-V 9-14 h',
   };
 
-  it('se carga del perfil y la casilla refleja si existe', () => {
+  it('se carga del perfil', () => {
     const withAddress = mapProfileToForm(profile({ location: { ...profile().location!, returnAddress: ret } }));
-    expect(withAddress.returnAddressEnabled).toBe(true);
+    expect(hasReturnAddress(withAddress)).toBe(true);
     expect(withAddress.returnContactName).toBe('María Pérez');
     expect(withAddress.returnStreetComplement).toBe('Nave 3');
-    expect(mapProfileToForm(profile()).returnAddressEnabled).toBe(false);
+    expect(hasReturnAddress(mapProfileToForm(profile()))).toBe(false);
   });
 
-  it('con la casilla activa se envía entera (y limpia); sin ella y sin haberla tenido, no se envía nada', () => {
+  it('con datos se envía entera (y limpia); vacía no se envía nada', () => {
     const initial = mapProfileToForm(profile());
     const on = form({
-      returnAddressEnabled: true,
       returnContactName: ' María Pérez ',
       returnStreet: 'Calle Mayor',
       returnStreetNumber: '1',
@@ -201,15 +201,18 @@ describe('dirección de devoluciones', () => {
     expect('returnAddress' in buildProfilePayload(form(), initial)).toBe(false);
   });
 
-  it('desactivar la casilla cuando ya existía la borra (null)', () => {
+  it('es obligatoria: vaciarla cuando ya existía no la borra (no se envía null) y se exige completa', () => {
     const initial = mapProfileToForm(profile({ location: { ...profile().location!, returnAddress: ret } }));
-    const payload = buildProfilePayload({ ...initial, returnAddressEnabled: false }, initial);
-    expect(payload.returnAddress).toBeNull();
+    const emptied = { ...initial, returnContactName: '', returnStreet: '', returnStreetNumber: '', returnCity: '', returnProvince: '', returnPostalCode: '' };
+    expect(buildProfilePayload(emptied, initial).returnAddress).not.toBeNull();
+    expect(Object.keys(validateBusinessForm({ ...emptied, businessName: 'Quesos' }, initial))).toEqual(
+      expect.arrayContaining(['returnContactName', 'returnStreet', 'returnCity', 'returnPostalCode']),
+    );
   });
 
-  it('valida los obligatorios solo si está activada', () => {
+  it('no bloquea otros cambios a quien aún no la tiene, pero si empieza a rellenarla la exige completa', () => {
     expect(validateBusinessForm(form({ businessName: 'Quesos' }), EMPTY_FORM)).not.toHaveProperty('returnStreet');
-    const errors = validateBusinessForm(form({ businessName: 'Quesos', returnAddressEnabled: true, returnPostalCode: '123' }), EMPTY_FORM);
+    const errors = validateBusinessForm(form({ businessName: 'Quesos', returnPostalCode: '123' }), EMPTY_FORM);
     expect(Object.keys(errors)).toEqual(
       expect.arrayContaining(['returnContactName', 'returnStreet', 'returnStreetNumber', 'returnCity', 'returnProvince', 'returnPostalCode']),
     );
