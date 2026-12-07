@@ -131,6 +131,8 @@ export interface Order {
   returnReceipt?: ReturnReceipt | null;
   /** Solicitud de cancelación de un pedido pagado, pendiente de que Origen la apruebe (reembolso total) o la rechace. */
   cancelRequest?: { requestedAt: Date; reason: string | null } | null;
+  /** Prueba de envío (transportista y seguimiento); null/ausente si aún no se ha enviado. */
+  shipment?: { shippedAt: Date | null; carrier: string; trackingNumber: string | null } | null;
   id: string;
   orderNumber: string;
   customerId: string;

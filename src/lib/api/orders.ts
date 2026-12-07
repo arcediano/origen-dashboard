@@ -76,6 +76,7 @@ interface BackendOrder {
   payoutOutlook?: PayoutOutlook;
   returnReceipt?: Order['returnReceipt'];
   cancelRequest?: { requestedAt: string; reason: string | null } | null;
+  shipment?: { shippedAt: string | null; carrier: string; trackingNumber: string | null } | null;
   estimatedDelivery?: string;
   createdAt: string;
   updatedAt: string;
@@ -243,6 +244,9 @@ function mapBackendOrder(o: BackendOrder): Order {
     returnReceipt: o.returnReceipt ?? null,
     cancelRequest: o.cancelRequest
       ? { requestedAt: new Date(o.cancelRequest.requestedAt), reason: o.cancelRequest.reason ?? null }
+      : null,
+    shipment: o.shipment
+      ? { shippedAt: o.shipment.shippedAt ? new Date(o.shipment.shippedAt) : null, carrier: o.shipment.carrier, trackingNumber: o.shipment.trackingNumber ?? null }
       : null,
     couponCode: o.couponCode,
 
@@ -546,11 +550,17 @@ export async function updateOrderStatus(
   status: Order['status'],
   comment?: string,
   items?: OrderReturnItemInput[],
+  shipment?: { carrier: string; trackingNumber?: string },
 ): Promise<ApiResponse<Order>> {
   try {
     const res = await gatewayClient.patch<BackendOrder>(
       `/orders/seller/${id}/status`,
-      { status, ...(comment ? { comment } : {}), ...(items ? { items } : {}) },
+      {
+        status,
+        ...(comment ? { comment } : {}),
+        ...(items ? { items } : {}),
+        ...(shipment ? { carrier: shipment.carrier, ...(shipment.trackingNumber ? { trackingNumber: shipment.trackingNumber } : {}) } : {}),
+      },
     );
     return { data: mapBackendOrder(res), status: 200 };
   } catch (err) {
