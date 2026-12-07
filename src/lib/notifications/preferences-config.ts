@@ -290,7 +290,7 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
       {
         eventType:   'PRODUCER_STRIPE_FEE_CHARGED',
         title:       'Tasa de Stripe repercutida por una disputa',
-        description: 'Una disputa se resolvió a favor del comprador por un fallo en tu pedido y la tasa de Stripe del reembolso corre a tu cargo: se cobra del saldo de tu cuenta de Stripe. Siempre te avisamos.',
+        description: 'Una disputa se resolvió a favor del comprador por un fallo en tu pedido y la tasa de Stripe del reembolso corre a tu cargo: se descuenta de tus próximos cobros. Siempre te avisamos.',
         icon:        UserCheck,
       },
       {
