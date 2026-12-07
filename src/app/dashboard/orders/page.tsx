@@ -21,6 +21,7 @@ import { OrderCard, OrderCardSkeleton } from './components/OrderCard';
 
 // Hooks y API
 import { fetchOrders } from '@/lib/api/orders';
+import { ReturnAddressNotice } from '@/components/features/dashboard/components/return-address-notice';
 import type { Order, OrderFilters as OrderFiltersType } from '@/types/order';
 
 // ============================================================================
@@ -185,6 +186,8 @@ export default function OrdersPage() {
         tooltip="Pedidos"
         tooltipDetailed="Gestiona todos los pedidos, su estado y seguimiento."
       />
+
+      <ReturnAddressNotice className="mb-4" />
 
       {/* Acceso a facturas de venta — antes solo visible en móvil (el ítem
           "Facturas" del sidebar de escritorio cubría el mismo acceso); ahora
