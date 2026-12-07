@@ -23,6 +23,13 @@ import {
   ProductImage,
   Sheet, SheetContent, SheetHeader, SheetTitle,
   Textarea,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   CheckboxWithLabel,
   QuantitySelector,
   MobilePullRefresh,
@@ -40,6 +47,7 @@ import { ReturnReceiptCard } from '../components/ReturnReceiptCard';
 
 // Hooks y API
 import { fetchOrderById, fetchSellerOrderInvoice, updateOrderStatus } from '@/lib/api/orders';
+import { CARRIER_OPTIONS, checkShipment } from '@/lib/orders/shipment';
 import type { Order } from '@/types/order';
 
 /**
@@ -254,6 +262,10 @@ export default function OrderDetailPage() {
   const [showReturnSheet, setShowReturnSheet]   = useState(false);
   const [returnReason, setReturnReason] = useState('');
   const [cancelReason, setCancelReason] = useState('');
+  const [carrierChoice, setCarrierChoice] = useState('');
+  const [otherCarrier, setOtherCarrier] = useState('');
+  const [trackingNumber, setTrackingNumber] = useState('');
+  const [shipErrors, setShipErrors] = useState<{ carrier?: string; trackingNumber?: string }>({});
   // orderItemId -> cantidad a devolver (0/ausente = no seleccionado). El
   // backend exige al menos un ítem con cantidad > 0 cuando status === 'returned'.
   const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
@@ -326,9 +338,21 @@ export default function OrderDetailPage() {
   const handleUpdateStatus = async (newStatus: Order['status']) => {
     if (!order) return;
 
+    // «Enviado» exige la prueba de envío: transportista y nº de seguimiento (o reparto propio).
+    let shipment: { carrier: string; trackingNumber?: string } | undefined;
+    if (newStatus === 'shipped') {
+      const checked = checkShipment({ carrierChoice, otherCarrier, trackingNumber });
+      if (!checked.ok) {
+        setShipErrors(checked.errors);
+        return;
+      }
+      setShipErrors({});
+      shipment = { carrier: checked.carrier, trackingNumber: checked.trackingNumber };
+    }
+
     setUpdating(true);
     try {
-      const response = await updateOrderStatus(order.id, newStatus);
+      const response = await updateOrderStatus(order.id, newStatus, undefined, undefined, shipment);
       if (response.data) {
         setOrder(response.data);
         setShowStatusSheet(false);
@@ -583,6 +607,22 @@ export default function OrderDetailPage() {
                 </div>
               </motion.div>
 
+              {order.shipment && (
+                <motion.div custom={1} variants={cardVariants}>
+                  <div className={cn(NATIVE_CARD_RADIUS, 'flex items-start gap-3 border border-border bg-surface-alt shadow-subtle p-4')} data-testid="shipment-info">
+                    <Truck className="w-4 h-4 text-origen-pino shrink-0 mt-0.5" aria-hidden />
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold text-origen-bosque">Envío</p>
+                      <p className="text-xs text-text-subtle">
+                        {order.shipment.carrier}
+                        {order.shipment.trackingNumber ? ` · Seguimiento ${order.shipment.trackingNumber}` : ''}
+                        {order.shipment.shippedAt ? ` · Enviado el ${format(order.shipment.shippedAt, 'dd MMM yyyy', { locale: es })}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
               {/* ── Solicitud de cancelación pendiente (visible también en móvil, donde la tarjeta de gestión se oculta) ── */}
               {cancelRequested && order.cancelRequest && (
                 <motion.div custom={1} variants={cardVariants}>
@@ -641,7 +681,7 @@ export default function OrderDetailPage() {
                               variant="primary"
                               size="sm"
                               leftIcon={<nextAction.icon className="w-4 h-4" />}
-                              onClick={() => handleUpdateStatus(nextAction.next)}
+                              onClick={() => (nextAction.next === 'shipped' ? setShowStatusSheet(true) : handleUpdateStatus(nextAction.next))}
                               loading={updating}
                               loadingText="Actualizando..."
                             >
@@ -1198,6 +1238,40 @@ export default function OrderDetailPage() {
                   <p className={cn('text-sm font-bold', status.color)}>{status.label}</p>
                 </div>
               </div>
+              {nextAction?.next === 'shipped' && (
+                <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-4" data-testid="shipment-form">
+                  <p className="text-xs text-text-subtle leading-relaxed">
+                    Indica con quién lo envías: el comprador recibirá el aviso con el seguimiento y queda como prueba de envío.
+                  </p>
+                  <div className="space-y-2">
+                    <Label htmlFor="shipCarrier">Transportista</Label>
+                    <Select value={carrierChoice} onValueChange={(v) => { setCarrierChoice(v); setShipErrors({}); }} disabled={updating}>
+                      <SelectTrigger id="shipCarrier" className="w-full">
+                        <SelectValue placeholder="Selecciona el transportista" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CARRIER_OPTIONS.map((carrier) => (
+                          <SelectItem key={carrier} value={carrier}>{carrier}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {shipErrors.carrier && <p className="text-xs text-feedback-danger">{shipErrors.carrier}</p>}
+                  </div>
+                  {carrierChoice === 'Otro' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="shipOtherCarrier">¿Cuál?</Label>
+                      <Input id="shipOtherCarrier" value={otherCarrier} onChange={(e) => setOtherCarrier(e.target.value)} maxLength={60} disabled={updating} />
+                    </div>
+                  )}
+                  {carrierChoice !== 'Reparto propio' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="shipTracking">Nº de seguimiento</Label>
+                      <Input id="shipTracking" value={trackingNumber} onChange={(e) => { setTrackingNumber(e.target.value); setShipErrors({}); }} maxLength={60} placeholder="Ej.: PQ1234567890" disabled={updating} />
+                      {shipErrors.trackingNumber && <p className="text-xs text-feedback-danger">{shipErrors.trackingNumber}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
               {nextAction && (
                 <Button
                   variant="primary"

@@ -488,6 +488,18 @@ describe('updateOrderStatus', () => {
     expect(result.data?.status).toBe('processing');
   });
 
+  it('envía transportista y seguimiento al marcar como enviado', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.patch(`${BASE}/orders/seller/:id/status`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(makeBackendOrder({ id: 'ord-sel-001', orderNumber: 'ORG-1', status: 'shipped', total: 10 }));
+      }),
+    );
+    await updateOrderStatus('ord-sel-001', 'shipped', undefined, undefined, { carrier: 'SEUR', trackingNumber: 'PQ123456' });
+    expect(body).toMatchObject({ status: 'shipped', carrier: 'SEUR', trackingNumber: 'PQ123456' });
+  });
+
   it('devuelve status 404 para pedido inexistente', async () => {
     const result = await updateOrderStatus('no-existe', 'delivered');
     expect(result.status).toBe(404);
