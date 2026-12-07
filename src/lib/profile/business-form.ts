@@ -43,8 +43,6 @@ export type BusinessFormState = {
   billingCity: string;
   billingProvince: string;
   billingPostalCode: string;
-  /** ¿Indica una dirección propia para las devoluciones? Si no, Origen coordina cada devolución. */
-  returnAddressEnabled: boolean;
   returnContactName: string;
   returnPhone: string;
   returnStreet: string;
@@ -95,7 +93,6 @@ export const EMPTY_FORM: BusinessFormState = {
   billingCity: '',
   billingProvince: '',
   billingPostalCode: '',
-  returnAddressEnabled: false,
   returnContactName: '',
   returnPhone: '',
   returnStreet: '',
@@ -226,7 +223,6 @@ export function mapProfileToForm(data: ProducerProfileData): BusinessFormState {
     billingCity: data.fiscal?.billingAddress?.city ?? '',
     billingProvince: data.fiscal?.billingAddress?.province ?? '',
     billingPostalCode: data.fiscal?.billingAddress?.postalCode ?? '',
-    returnAddressEnabled: Boolean(data.location?.returnAddress),
     returnContactName: data.location?.returnAddress?.contactName ?? '',
     returnPhone: data.location?.returnAddress?.phone ?? '',
     returnStreet: data.location?.returnAddress?.street ?? '',
@@ -274,9 +270,8 @@ export function buildProfilePayload(form: BusinessFormState, initial: BusinessFo
         postalCode: form.billingPostalCode.trim(),
       },
     }),
-    // Dirección de devoluciones: con la casilla activa se envía entera; al desactivarla se borra (null) solo si
-    // antes existía; si nunca la tuvo no se envía nada.
-    ...(form.returnAddressEnabled
+    // Dirección de devoluciones (obligatoria, nunca se borra): si hay datos se envía entera; si está vacía no se envía nada.
+    ...(hasReturnAddress(form)
       ? {
           returnAddress: {
             street: form.returnStreet.trim(),
@@ -290,9 +285,7 @@ export function buildProfilePayload(form: BusinessFormState, initial: BusinessFo
             notes: form.returnNotes.trim() || undefined,
           },
         }
-      : initial.returnAddressEnabled
-        ? { returnAddress: null }
-        : {}),
+      : {}),
     tagline: clearableText(form.tagline, initial.tagline),
     description: clearableText(form.description, initial.description),
     animalWelfare: clearableText(form.animalWelfare, initial.animalWelfare),
@@ -305,6 +298,11 @@ export function buildProfilePayload(form: BusinessFormState, initial: BusinessFo
     ...(form.logoKey && { logoKey: form.logoKey }),
     ...(form.bannerKey && { bannerKey: form.bannerKey }),
   };
+}
+
+/** ¿Hay algún dato de la dirección de devoluciones? */
+export function hasReturnAddress(f: BusinessFormState): boolean {
+  return [f.returnContactName, f.returnStreet, f.returnStreetNumber, f.returnCity, f.returnProvince, f.returnPostalCode].some((v) => v.trim() !== '');
 }
 
 /** Errores por campo; vacío si todo es válido. */
@@ -327,7 +325,8 @@ export function validateBusinessForm(form: BusinessFormState, initial: BusinessF
   if (video && video !== initial.introVideoUrl.trim() && !isValidVideoUrl(video)) {
     errors.introVideoUrl = 'Introduce un enlace válido de YouTube o Vimeo.';
   }
-  if (form.returnAddressEnabled) {
+  // Obligatoria, pero sin bloquear otros cambios a quien aún no la ha indicado: se exige completa si ya la tenía o ha empezado a rellenarla.
+  if (hasReturnAddress(form) || hasReturnAddress(initial)) {
     if (form.returnContactName.trim().length < 2) errors.returnContactName = 'Indica la persona o el nombre que figurará en el paquete';
     if (!form.returnStreet.trim()) errors.returnStreet = 'Indica la calle';
     if (!form.returnStreetNumber.trim()) errors.returnStreetNumber = 'Indica el número';

@@ -97,6 +97,7 @@ import {
   isFormDirty,
   mapProfileToForm,
   summarizeCompleteness,
+  hasReturnAddress,
   validateBusinessForm,
   type BusinessFormState,
 } from '@/lib/profile/business-form';
@@ -968,22 +969,15 @@ export default function BusinessInfoPage() {
               </Card>
 
               <Card id="devoluciones" className={cn('scroll-mt-24', tabCls('direcciones'))} data-testid="return-address-card">
-                <SectionHeader icon={Undo2} title="Dirección de devoluciones" trailing={<Badge variant="outline" size="xs" className="w-fit">Opcional</Badge>} />
+                <SectionHeader icon={Undo2} title="Dirección de devoluciones" trailing={<Badge variant={hasReturnAddress(form) ? 'outline' : 'warning'} size="xs" className="w-fit">{hasReturnAddress(form) ? 'Obligatoria' : 'Obligatoria · pendiente'}</Badge>} />
                 <CardContent>
                   <div className="space-y-4">
                     <p className="text-sm text-text-subtle leading-relaxed">
-                      Cuando un comprador devuelve un pedido, se le indica esta dirección para que te envíe el producto directamente.
-                      Solo se muestra al comprador que ha pedido una devolución. Si no la indicas, Origen coordina cada devolución contigo.
+                      Es obligatoria para poder marcar pedidos como enviados. Cuando un comprador devuelve un pedido, se le indica esta dirección para que te envíe el producto directamente.
+                      Solo se muestra al comprador que ha pedido una devolución.
                     </p>
-                    <CheckboxWithLabel
-                      id="returnAddressEnabled"
-                      label="Quiero indicar una dirección de devoluciones"
-                      checked={form.returnAddressEnabled}
-                      onCheckedChange={(checked) => setForm((prev) => ({ ...prev, returnAddressEnabled: checked === true }))}
-                      disabled={!isEditing}
-                    />
 
-                    {form.returnAddressEnabled && (
+                    {(
                       <div className="space-y-4">
                         {isEditing && (
                           <Button
