@@ -137,6 +137,16 @@ export default function BusinessInfoPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<BusinessTab>('datos');
   const tabCls = (tab: BusinessTab) => (activeTab === tab ? undefined : 'hidden');
+  // Enlaces directos (p. ej. desde el aviso de dirección de devolución): ?tab=direcciones#devoluciones
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const wanted = params.get('tab');
+    if (wanted === 'datos' || wanted === 'direcciones' || wanted === 'tienda') setActiveTab(wanted);
+    if (window.location.hash) {
+      const id = window.location.hash.slice(1);
+      window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 300);
+    }
+  }, []);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
