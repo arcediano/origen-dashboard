@@ -97,6 +97,8 @@ export interface ProducerProfileData {
     postalCode?: string;
     foundedYear?: number | null;
     teamSize?: string | null;
+    /** Dirección a la que el comprador envía una devolución; null si el productor no la ha indicado. */
+    returnAddress?: ReturnAddress | null;
   } | null;
   story: {
     businessName?: string;
@@ -115,6 +117,19 @@ export interface ProducerProfileData {
     stripeAccountId?: string | null;
     acceptedTermsAt?: string | null;
   } | null;
+}
+
+/** Dirección de devolución del productor (opcional, propia: no se deriva de la del negocio). */
+export interface ReturnAddress {
+  street: string;
+  streetNumber: string;
+  streetComplement?: string | null;
+  city: string;
+  province: string;
+  postalCode: string;
+  contactName: string;
+  phone?: string | null;
+  notes?: string | null;
 }
 
 export interface ProducerProfileResponse {
@@ -146,6 +161,18 @@ export interface UpdateProducerProfilePayload {
     province: string;
     postalCode: string;
   };
+  /** Omitida = no se toca; `null` = la borra. */
+  returnAddress?: {
+    street: string;
+    streetNumber: string;
+    streetComplement?: string;
+    city: string;
+    province: string;
+    postalCode: string;
+    contactName: string;
+    phone?: string;
+    notes?: string;
+  } | null;
   tagline?: string;
   description?: string;
   animalWelfare?: string;

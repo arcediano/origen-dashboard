@@ -163,3 +163,56 @@ describe('completitud', () => {
     expect(r.totalPercent).toBe(Math.round((100 + 100) / 6));
   });
 });
+
+describe('dirección de devoluciones', () => {
+  const ret = {
+    street: 'Calle Mayor',
+    streetNumber: '1',
+    streetComplement: 'Nave 3',
+    city: 'Sevilla',
+    province: 'Sevilla',
+    postalCode: '41001',
+    contactName: 'María Pérez',
+    phone: '600123123',
+    notes: 'L-V 9-14 h',
+  };
+
+  it('se carga del perfil y la casilla refleja si existe', () => {
+    const withAddress = mapProfileToForm(profile({ location: { ...profile().location!, returnAddress: ret } }));
+    expect(withAddress.returnAddressEnabled).toBe(true);
+    expect(withAddress.returnContactName).toBe('María Pérez');
+    expect(withAddress.returnStreetComplement).toBe('Nave 3');
+    expect(mapProfileToForm(profile()).returnAddressEnabled).toBe(false);
+  });
+
+  it('con la casilla activa se envía entera (y limpia); sin ella y sin haberla tenido, no se envía nada', () => {
+    const initial = mapProfileToForm(profile());
+    const on = form({
+      returnAddressEnabled: true,
+      returnContactName: ' María Pérez ',
+      returnStreet: 'Calle Mayor',
+      returnStreetNumber: '1',
+      returnCity: 'Sevilla',
+      returnProvince: 'Sevilla',
+      returnPostalCode: '41001',
+    });
+    const payload = buildProfilePayload(on, initial);
+    expect(payload.returnAddress).toMatchObject({ contactName: 'María Pérez', postalCode: '41001', phone: undefined, notes: undefined });
+    expect('returnAddress' in buildProfilePayload(form(), initial)).toBe(false);
+  });
+
+  it('desactivar la casilla cuando ya existía la borra (null)', () => {
+    const initial = mapProfileToForm(profile({ location: { ...profile().location!, returnAddress: ret } }));
+    const payload = buildProfilePayload({ ...initial, returnAddressEnabled: false }, initial);
+    expect(payload.returnAddress).toBeNull();
+  });
+
+  it('valida los obligatorios solo si está activada', () => {
+    expect(validateBusinessForm(form({ businessName: 'Quesos' }), EMPTY_FORM)).not.toHaveProperty('returnStreet');
+    const errors = validateBusinessForm(form({ businessName: 'Quesos', returnAddressEnabled: true, returnPostalCode: '123' }), EMPTY_FORM);
+    expect(Object.keys(errors)).toEqual(
+      expect.arrayContaining(['returnContactName', 'returnStreet', 'returnStreetNumber', 'returnCity', 'returnProvince', 'returnPostalCode']),
+    );
+  });
+});
+

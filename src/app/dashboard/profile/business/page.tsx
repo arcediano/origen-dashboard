@@ -16,6 +16,7 @@ import {
   Building2,
   Tags,
   Images,
+  Undo2,
 } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
@@ -959,6 +960,105 @@ export default function BusinessInfoPage() {
                         <div className="space-y-2">
                           <Label htmlFor="billingPostalCode">Código postal</Label>
                           <Input id="billingPostalCode" value={form.billingPostalCode} onChange={(e) => setForm((prev) => ({ ...prev, billingPostalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))} disabled={!isEditing} />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card id="devoluciones" className={cn('scroll-mt-24', tabCls('direcciones'))} data-testid="return-address-card">
+                <SectionHeader icon={Undo2} title="Dirección de devoluciones" trailing={<Badge variant="outline" size="xs" className="w-fit">Opcional</Badge>} />
+                <CardContent>
+                  <div className="space-y-4">
+                    <p className="text-sm text-text-subtle leading-relaxed">
+                      Cuando un comprador devuelve un pedido, se le indica esta dirección para que te envíe el producto directamente.
+                      Solo se muestra al comprador que ha pedido una devolución. Si no la indicas, Origen coordina cada devolución contigo.
+                    </p>
+                    <CheckboxWithLabel
+                      id="returnAddressEnabled"
+                      label="Quiero indicar una dirección de devoluciones"
+                      checked={form.returnAddressEnabled}
+                      onCheckedChange={(checked) => setForm((prev) => ({ ...prev, returnAddressEnabled: checked === true }))}
+                      disabled={!isEditing}
+                    />
+
+                    {form.returnAddressEnabled && (
+                      <div className="space-y-4">
+                        {isEditing && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className={TINTED_BUTTON}
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                returnContactName: prev.returnContactName || prev.legalRepresentativeName || prev.businessName,
+                                returnStreet: prev.street,
+                                returnStreetNumber: prev.streetNumber,
+                                returnStreetComplement: prev.streetComplement,
+                                returnCity: prev.city,
+                                returnProvince: prev.province,
+                                returnPostalCode: prev.postalCode,
+                              }))
+                            }
+                          >
+                            Usar la dirección de mi negocio
+                          </Button>
+                        )}
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div className="space-y-2">
+                            <Label htmlFor="returnContactName">Persona o nombre en el paquete</Label>
+                            <Input id="returnContactName" value={form.returnContactName} onChange={(e) => setForm((prev) => ({ ...prev, returnContactName: e.target.value }))} disabled={!isEditing} />
+                            {errors.returnContactName && <p className="text-xs text-feedback-danger">{errors.returnContactName}</p>}
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="returnPhone">Teléfono (opcional)</Label>
+                            <Input id="returnPhone" type="tel" value={form.returnPhone} onChange={(e) => setForm((prev) => ({ ...prev, returnPhone: e.target.value }))} disabled={!isEditing} />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="returnStreet">Calle</Label>
+                            <Input id="returnStreet" value={form.returnStreet} onChange={(e) => setForm((prev) => ({ ...prev, returnStreet: e.target.value }))} disabled={!isEditing} />
+                            {errors.returnStreet && <p className="text-xs text-feedback-danger">{errors.returnStreet}</p>}
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="returnStreetNumber">Número</Label>
+                            <Input id="returnStreetNumber" value={form.returnStreetNumber} onChange={(e) => setForm((prev) => ({ ...prev, returnStreetNumber: e.target.value }))} disabled={!isEditing} />
+                            {errors.returnStreetNumber && <p className="text-xs text-feedback-danger">{errors.returnStreetNumber}</p>}
+                          </div>
+                          <div className="space-y-2 sm:col-span-2">
+                            <Label htmlFor="returnStreetComplement">Complemento (nave, piso…)</Label>
+                            <Input id="returnStreetComplement" value={form.returnStreetComplement} onChange={(e) => setForm((prev) => ({ ...prev, returnStreetComplement: e.target.value }))} disabled={!isEditing} />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="returnCity">Ciudad</Label>
+                            <Input id="returnCity" value={form.returnCity} onChange={(e) => setForm((prev) => ({ ...prev, returnCity: e.target.value }))} disabled={!isEditing} />
+                            {errors.returnCity && <p className="text-xs text-feedback-danger">{errors.returnCity}</p>}
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="returnProvince">Provincia</Label>
+                            <Select value={form.returnProvince} onValueChange={(v) => setForm((prev) => ({ ...prev, returnProvince: v }))} disabled={!isEditing}>
+                              <SelectTrigger id="returnProvince" className="w-full">
+                                <SelectValue placeholder="Selecciona una provincia" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {PROVINCIAS_ESPANA.map((province) => (
+                                  <SelectItem key={province} value={province}>{province}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {errors.returnProvince && <p className="text-xs text-feedback-danger">{errors.returnProvince}</p>}
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="returnPostalCode">Código postal</Label>
+                            <Input id="returnPostalCode" value={form.returnPostalCode} onChange={(e) => setForm((prev) => ({ ...prev, returnPostalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))} disabled={!isEditing} />
+                            {errors.returnPostalCode && <p className="text-xs text-feedback-danger">{errors.returnPostalCode}</p>}
+                          </div>
+                          <div className="space-y-2 sm:col-span-2">
+                            <Label htmlFor="returnNotes">Horario e indicaciones de entrega (opcional)</Label>
+                            <Textarea id="returnNotes" rows={2} maxLength={300} placeholder="Ej.: lunes a viernes de 9 a 14 h, llamar al timbre de la nave" value={form.returnNotes} onChange={(e) => setForm((prev) => ({ ...prev, returnNotes: e.target.value }))} disabled={!isEditing} />
+                          </div>
                         </div>
                       </div>
                     )}

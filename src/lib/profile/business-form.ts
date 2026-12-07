@@ -43,6 +43,17 @@ export type BusinessFormState = {
   billingCity: string;
   billingProvince: string;
   billingPostalCode: string;
+  /** ¿Indica una dirección propia para las devoluciones? Si no, Origen coordina cada devolución. */
+  returnAddressEnabled: boolean;
+  returnContactName: string;
+  returnPhone: string;
+  returnStreet: string;
+  returnStreetNumber: string;
+  returnStreetComplement: string;
+  returnCity: string;
+  returnProvince: string;
+  returnPostalCode: string;
+  returnNotes: string;
   logo: string | null;
   banner: string | null;
   logoKey: string | null;
@@ -84,6 +95,16 @@ export const EMPTY_FORM: BusinessFormState = {
   billingCity: '',
   billingProvince: '',
   billingPostalCode: '',
+  returnAddressEnabled: false,
+  returnContactName: '',
+  returnPhone: '',
+  returnStreet: '',
+  returnStreetNumber: '',
+  returnStreetComplement: '',
+  returnCity: '',
+  returnProvince: '',
+  returnPostalCode: '',
+  returnNotes: '',
   logo: null,
   banner: null,
   logoKey: null,
@@ -205,6 +226,16 @@ export function mapProfileToForm(data: ProducerProfileData): BusinessFormState {
     billingCity: data.fiscal?.billingAddress?.city ?? '',
     billingProvince: data.fiscal?.billingAddress?.province ?? '',
     billingPostalCode: data.fiscal?.billingAddress?.postalCode ?? '',
+    returnAddressEnabled: Boolean(data.location?.returnAddress),
+    returnContactName: data.location?.returnAddress?.contactName ?? '',
+    returnPhone: data.location?.returnAddress?.phone ?? '',
+    returnStreet: data.location?.returnAddress?.street ?? '',
+    returnStreetNumber: data.location?.returnAddress?.streetNumber ?? '',
+    returnStreetComplement: data.location?.returnAddress?.streetComplement ?? '',
+    returnCity: data.location?.returnAddress?.city ?? '',
+    returnProvince: data.location?.returnAddress?.province ?? '',
+    returnPostalCode: data.location?.returnAddress?.postalCode ?? '',
+    returnNotes: data.location?.returnAddress?.notes ?? '',
     logo: logoUrl,
     banner: bannerUrl,
     logoKey: data.visual?.logoKey ?? null,
@@ -243,6 +274,25 @@ export function buildProfilePayload(form: BusinessFormState, initial: BusinessFo
         postalCode: form.billingPostalCode.trim(),
       },
     }),
+    // Dirección de devoluciones: con la casilla activa se envía entera; al desactivarla se borra (null) solo si
+    // antes existía; si nunca la tuvo no se envía nada.
+    ...(form.returnAddressEnabled
+      ? {
+          returnAddress: {
+            street: form.returnStreet.trim(),
+            streetNumber: form.returnStreetNumber.trim(),
+            streetComplement: form.returnStreetComplement.trim() || undefined,
+            city: form.returnCity.trim(),
+            province: form.returnProvince,
+            postalCode: form.returnPostalCode.trim(),
+            contactName: form.returnContactName.trim(),
+            phone: form.returnPhone.trim() || undefined,
+            notes: form.returnNotes.trim() || undefined,
+          },
+        }
+      : initial.returnAddressEnabled
+        ? { returnAddress: null }
+        : {}),
     tagline: clearableText(form.tagline, initial.tagline),
     description: clearableText(form.description, initial.description),
     animalWelfare: clearableText(form.animalWelfare, initial.animalWelfare),
@@ -276,6 +326,14 @@ export function validateBusinessForm(form: BusinessFormState, initial: BusinessF
   const video = form.introVideoUrl.trim();
   if (video && video !== initial.introVideoUrl.trim() && !isValidVideoUrl(video)) {
     errors.introVideoUrl = 'Introduce un enlace válido de YouTube o Vimeo.';
+  }
+  if (form.returnAddressEnabled) {
+    if (form.returnContactName.trim().length < 2) errors.returnContactName = 'Indica la persona o el nombre que figurará en el paquete';
+    if (!form.returnStreet.trim()) errors.returnStreet = 'Indica la calle';
+    if (!form.returnStreetNumber.trim()) errors.returnStreetNumber = 'Indica el número';
+    if (form.returnCity.trim().length < 2) errors.returnCity = 'Indica la ciudad';
+    if (!form.returnProvince) errors.returnProvince = 'Selecciona la provincia';
+    if (!/^\d{5}$/.test(form.returnPostalCode.trim())) errors.returnPostalCode = 'El código postal debe tener 5 dígitos';
   }
   return errors;
 }
