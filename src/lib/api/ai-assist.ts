@@ -24,10 +24,8 @@ import type {
 import type {
   ProfileDraftAnswers,
   RefineInstruction,
-  ProfilePhotoCollection,
   ProfileReviewFieldKey,
   ProfileReviewFields,
-  ProfileReviewResult,
   ProfileReviewSuggestion,
 } from '@/lib/ai-assist/profile-review';
 
@@ -163,38 +161,6 @@ export async function suggestProductFix(productId: string, field: string): Promi
       { field },
       { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
     );
-  } catch (error) {
-    throw toAiAssistError(error);
-  }
-}
-
-/** Una foto a revisar: la URL ya resuelta (CDN) de la primera foto activa de una galería. */
-export interface ProfileReviewPhotoInput {
-  collection: ProfilePhotoCollection;
-  key: string;
-  url: string;
-}
-
-/**
- * "Mejorar con IA" del perfil comercial ("Mi negocio", petición del humano,
- * 2026-11-08, ampliado a fotos 2026-11-09): revisa los textos actuales campo
- * a campo y, si se envían, hasta 3 fotos (una por galería) -- nunca
- * sobrescribe/sube nada, el productor acepta o descarta cada sugerencia.
- * Cobra 1 crédito en total de la misma bolsa que la creación de producto
- * asistida, cubra texto, fotos o ambos.
- */
-export async function reviewProfile(
-  fields: ProfileReviewFields,
-  photos?: ProfileReviewPhotoInput[],
-): Promise<ProfileReviewResult> {
-  try {
-    const result = await gatewayClient.post<ProfileReviewResult>(
-      '/ai-assist/profile-review',
-      { ...fields, ...(photos && photos.length > 0 ? { photos } : {}) },
-      { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
-    );
-    notifyAiCreditsChanged();
-    return result;
   } catch (error) {
     throw toAiAssistError(error);
   }
