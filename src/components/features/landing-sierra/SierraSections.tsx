@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import { Reveal } from './Reveal';
 import { AppPhones } from './AppPhones';
-import { MUNICIPALITIES, PHONE_DISPLAY, REGISTER_URL, WHATSAPP_NUMBER, WHATSAPP_URL } from './constants';
+import { MUNICIPALITIES, PHONE_DISPLAY, WHATSAPP_NUMBER, WHATSAPP_URL } from './constants';
+import { SierraLeadForm } from './SierraLeadForm';
 
 function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
@@ -23,7 +24,7 @@ export function SierraWhy() {
   const items: { icon: ElementType; title: string; text: string }[] = [
     { icon: Store, title: 'Un escaparate propio', text: 'Tu perfil con tu historia, tu pueblo y tus productos, a la vista de compradores de toda España.' },
     { icon: ShoppingBasket, title: 'Ventas extra, sin complicaciones', text: 'Un canal más para vender, aparte de las ferias y el boca a boca. Sin web propia ni tienda online que mantener.' },
-    { icon: HeartHandshake, title: 'Alguien a tu lado', text: 'Me tienes por WhatsApp para lo que necesites: crear tu cuenta, subir los productos, resolver cualquier duda.' },
+    { icon: HeartHandshake, title: 'Alguien a tu lado', text: 'Me tienes por WhatsApp para lo que necesites: preparar tu tienda, subir los productos, resolver cualquier duda.' },
   ];
   return (
     <section className="py-16 sm:py-24" aria-labelledby="sierra-why">
@@ -200,8 +201,8 @@ export function SierraIncludes() {
 /* ── Cómo empezamos ──────────────────────────────────────────────────────── */
 export function SierraSteps() {
   const steps = [
-    { title: 'Me escribes', text: 'Por WhatsApp, sin compromiso. Me cuentas qué produces y resolvemos tus dudas.' },
-    { title: 'Te damos de alta', text: 'Un registro de unos 5 minutos. Si quieres, lo hacemos juntos. Una persona revisa tu perfil en 24-48 h.' },
+    { title: 'Me dejas tus datos', text: 'Tu nombre, tu teléfono y qué produces, sin compromiso. También puedes escribirme por WhatsApp.' },
+    { title: 'Te contacto yo', text: 'Te llamo en 1-2 días laborables, resolvemos tus dudas y, si quieres seguir, me encargo de darte de alta contigo.' },
     { title: 'Preparamos tu tienda', text: 'Subimos tus productos con ayuda del asistente de IA y cuidamos tu historia y tus fotos.' },
     { title: 'Llega tu primera venta', text: 'Recibes el pedido, lo preparas y lo envías tú, a tu manera. Origen se encarga del cobro.' },
   ];
@@ -273,7 +274,7 @@ export function SierraFaq() {
 /* ── Contacto final ──────────────────────────────────────────────────────── */
 export function SierraContact() {
   return (
-    <section className="relative isolate overflow-hidden bg-origen-bosque py-16 text-white sm:py-24" aria-labelledby="sierra-contact">
+    <section id="contacto" className="relative isolate scroll-mt-4 overflow-hidden bg-origen-bosque py-16 text-white sm:py-24" aria-labelledby="sierra-contact">
       {/* Fondo: mesa de productos locales en la plaza de un pueblo (imagen ilustrativa), bajo un velo verde para que el texto se lea bien */}
       <Image src="/sierra-del-rincon/plaza.webp" alt="" fill sizes="100vw" className="-z-20 object-cover object-[35%_center]" aria-hidden="true" />
       <div className="absolute inset-0 -z-10 bg-linear-to-br from-origen-bosque/85 via-origen-pino/70 to-origen-hoja/55" aria-hidden="true" />
@@ -284,26 +285,21 @@ export function SierraContact() {
           Hablemos. Sin compromiso.
         </h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/90">
-          Escríbeme un mensaje y te cuento cómo podemos mostrar tus productos al público. Te respondo yo.
+          Déjame tus datos y qué produces, y te contacto yo para contarte cómo podemos mostrar tus productos al público.
         </p>
-        <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <div className="mx-auto mt-9 max-w-2xl">
+          <SierraLeadForm />
+        </div>
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="contact-whatsapp"
-            className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-white px-8 text-base font-bold text-origen-bosque shadow-xl transition hover:-translate-y-0.5 hover:shadow-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
+            className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border border-white/40 px-8 text-base font-semibold text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
           >
             <MessageCircle className="h-5 w-5" aria-hidden="true" />
-            WhatsApp {PHONE_DISPLAY}
-          </a>
-          <a
-            href={REGISTER_URL}
-            data-testid="contact-register"
-            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-white/40 px-7 text-base font-semibold text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
-          >
-            Prefiero abrir mi tienda yo mismo
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            O escríbeme por WhatsApp {PHONE_DISPLAY}
           </a>
         </div>
         <p className="mt-6 text-sm text-white/80">

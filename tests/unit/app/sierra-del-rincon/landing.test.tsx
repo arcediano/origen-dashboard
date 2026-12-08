@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 vi.mock('framer-motion', () => ({
   motion: new Proxy({}, { get: () => ({ children, initial: _i, whileInView: _w, viewport: _v, transition: _t, ...rest }: any) => <div {...rest}>{children}</div> }),
@@ -7,7 +8,14 @@ vi.mock('framer-motion', () => ({
 }));
 
 import SierraDelRinconPage, { metadata } from '@/app/sierra-del-rincon/page';
-import { WHATSAPP_URL, REGISTER_URL } from '@/components/features/landing-sierra/constants';
+import { WHATSAPP_URL } from '@/components/features/landing-sierra/constants';
+import { validateLead } from '@/components/features/landing-sierra/SierraLeadForm';
+
+const postMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/client', async (orig) => ({
+  ...(await orig<typeof import('@/lib/api/client')>()),
+  gatewayClient: { post: postMock },
+}));
 
 describe('Landing /sierra-del-rincon', () => {
   it('enlaza a WhatsApp con el teléfono de contacto y un mensaje ya escrito', () => {
@@ -24,10 +32,13 @@ describe('Landing /sierra-del-rincon', () => {
     expect(screen.getByTestId('float-whatsapp').className).not.toMatch(/(^|\s)(lg:|sm:|md:)?hidden(\s|$)/);
   });
 
-  it('el alta propia sigue siendo /auth/register, solo marcada con el origen', () => {
-    render(<SierraDelRinconPage />);
-    expect(REGISTER_URL).toBe('/auth/register?origen=sierra-del-rincon');
-    expect(screen.getByTestId('contact-register')).toHaveAttribute('href', REGISTER_URL);
+  it('no tiene ningún enlace al alta (/auth/register) ni al login', () => {
+    const { container } = render(<SierraDelRinconPage />);
+    const hrefs = Array.from(container.querySelectorAll('a[href]')).map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs.filter((h) => /auth\/(register|login)/.test(h))).toEqual([]);
+    expect(screen.queryByTestId('contact-register')).toBeNull();
+    expect(screen.queryByText(/abrir mi tienda yo mismo/i)).toBeNull();
+    expect(screen.getByTestId('hero-contact')).toHaveAttribute('href', '#contacto');
   });
 
   it('tiene una sola cabecera principal y las secciones clave', () => {
@@ -49,3 +60,64 @@ describe('Landing /sierra-del-rincon', () => {
     expect(String(metadata.description)).toMatch(/WhatsApp/);
   });
 });
+
+describe('Formulario de contacto de la landing', () => {
+  const fill = async (over: { consent?: boolean; website?: string } = {}) => {
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Tu nombre'), 'Ana Pérez');
+    await user.type(screen.getByLabelText('Teléfono'), '658 60 35 06');
+    await user.selectOptions(screen.getByLabelText(/Pueblo/), 'La Hiruela');
+    await user.type(screen.getByLabelText('¿Qué produces?'), 'Miel y queso de cabra');
+    if (over.website) await user.type(document.getElementById('lead-website') as HTMLInputElement, over.website);
+    if (over.consent !== false) await user.click(screen.getByRole('checkbox'));
+    return user;
+  };
+
+  it('valida los obligatorios y exige el consentimiento antes de enviar', async () => {
+    postMock.mockReset();
+    render(<SierraDelRinconPage />);
+    await userEvent.click(screen.getByTestId('lead-submit'));
+    expect(await screen.findByText('Dinos tu nombre')).toBeInTheDocument();
+    expect(screen.getByText(/teléfono válido/)).toBeInTheDocument();
+    expect(screen.getByText('Cuéntame qué produces')).toBeInTheDocument();
+    expect(screen.getByText('Necesito tu permiso para contactarte')).toBeInTheDocument();
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it('envía solo los datos de contacto a /producers/leads con el origen de la landing y confirma', async () => {
+    postMock.mockReset().mockResolvedValue({ success: true });
+    render(<SierraDelRinconPage />);
+    const user = await fill();
+    await user.click(screen.getByTestId('lead-submit'));
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    expect(postMock.mock.calls[0][0]).toBe('/producers/leads');
+    expect(postMock.mock.calls[0][1]).toEqual({
+      name: 'Ana Pérez',
+      phone: '658 60 35 06',
+      email: undefined,
+      municipality: 'La Hiruela',
+      produces: 'Miel y queso de cabra',
+      source: 'sierra-del-rincon',
+      consent: true,
+      website: '',
+    });
+    expect(await screen.findByTestId('lead-sent')).toHaveTextContent('Ya tengo tus datos');
+  });
+
+  it('si falla el envío avisa y conserva lo escrito para reintentar', async () => {
+    postMock.mockReset().mockRejectedValue(new Error('red'));
+    render(<SierraDelRinconPage />);
+    const user = await fill();
+    await user.click(screen.getByTestId('lead-submit'));
+    expect(await screen.findByTestId('lead-error')).toHaveTextContent('No hemos podido enviar tus datos');
+    expect(screen.getByLabelText('Tu nombre')).toHaveValue('Ana Pérez');
+  });
+
+  it('validateLead: email opcional pero, si se pone, debe ser válido', () => {
+    const ok = { name: 'Ana', phone: '658603506', email: '', municipality: '', produces: 'miel', consent: true, website: '' };
+    expect(validateLead(ok)).toEqual({});
+    expect(validateLead({ ...ok, email: 'no-es-email' }).email).toBeTruthy();
+    expect(validateLead({ ...ok, phone: '123' }).phone).toBeTruthy();
+  });
+});
+

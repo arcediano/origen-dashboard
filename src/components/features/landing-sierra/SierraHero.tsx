@@ -31,21 +31,22 @@ export function SierraHero() {
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
             <a
+              href="#contacto"
+              data-testid="hero-contact"
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-origen-sol px-7 text-base font-bold text-origen-bosque shadow-xl transition hover:-translate-y-0.5 hover:shadow-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-white"
+            >
+              Quiero que me contactéis
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <a
               href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               data-testid="hero-whatsapp"
-              className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-white px-7 text-base font-bold text-origen-bosque shadow-xl transition hover:-translate-y-0.5 hover:shadow-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
+              className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border border-white/40 px-7 text-base font-semibold text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               Escríbeme por WhatsApp
-            </a>
-            <a
-              href="#como"
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-white/40 px-6 text-base font-semibold text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
-            >
-              Ver cómo funciona
-              <ArrowDown className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
 
