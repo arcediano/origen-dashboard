@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Lo esencial de un vistazo para el productor: cuatro tarjetas con un icono grande cada una (alta, registro, revisión y envíos), con el dato
+ * Lo esencial de un vistazo para el productor: cuatro tarjetas con un icono grande cada una (alta, contacto, respuesta y envíos), con el dato
  * clave en el título. Los iconos aparecen con un pequeño rebote al entrar en pantalla y quedan quietos con «reducir movimiento».
  */
 

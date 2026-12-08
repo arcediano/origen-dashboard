@@ -1,6 +1,6 @@
 /**
  * Landing de captación de productores de la Sierra del Rincón (/sierra-del-rincon).
- * Página independiente de /auth/register: no comparte ni modifica sus secciones; solo enlaza a ese alta (con `?origen=`).
+ * Página independiente de /auth/register: NO enlaza al alta. Solo recoge datos básicos de contacto y lo que produce el productor para contactarle.
  */
 
 import type { Metadata } from 'next';

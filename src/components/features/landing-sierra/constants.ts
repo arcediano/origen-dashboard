@@ -7,8 +7,8 @@ const MESSAGE =
 
 export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(MESSAGE)}`;
 
-/** El alta es la misma de siempre (`/auth/register`); `origen` solo marca de dónde viene el productor. */
-export const REGISTER_URL = '/auth/register?origen=sierra-del-rincon';
+/** Landing de origen de los contactos que deja el formulario (la landing NO enlaza al alta). */
+export const LEAD_SOURCE = 'sierra-del-rincon';
 
 export const MUNICIPALITIES = ['Montejo de la Sierra', 'Prádena del Rincón', 'La Hiruela', 'Horcajuelo de la Sierra', 'Puebla de la Sierra'];
 
