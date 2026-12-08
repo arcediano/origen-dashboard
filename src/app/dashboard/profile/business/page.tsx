@@ -22,7 +22,6 @@ import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
 import { ProfileImageManager } from '@/app/dashboard/profile/components/ProfileImageManager';
 import { ProfileAiReviewButton } from '@/app/dashboard/profile/components/ProfileAiReviewButton';
-import type { ProfilePhotoCandidate, ProfilePhotoCollection } from '@/lib/ai-assist/profile-review';
 import { HideBottomTabBar } from '@/components/shared/mobile/HideBottomTabBar';
 import {
   Alert,
@@ -70,11 +69,8 @@ import { BannerFormatAssist } from '@/app/dashboard/profile/components/BannerFor
 import type { ProfilePackageToSave } from '@/app/dashboard/profile/components/ProfilePackageWizard';
 import {
   PROFILE_IMAGE_COLLECTIONS,
-  activeItems,
   hasImageChanges,
-  isPending,
   releasePendingUrls,
-  replaceWithFile,
   toKeys,
   uploadPendingItems,
   type ProfileImageCollection,
@@ -191,24 +187,6 @@ export default function BusinessInfoPage() {
 
   const isDirty = useMemo(() => isFormDirty(form, initialForm), [form, initialForm]);
   const isUploadingImages = uploadingImageIds.size > 0;
-
-  // "Mejorar con IA" (petición del humano, 2026-11-09): solo la primera foto
-  // activa Y YA GUARDADA de cada galería no vacía -- una pendiente de subir
-  // (blob:, sin key) no es alcanzable desde el backend, así que se omite.
-  const photoCandidates = useMemo(() => {
-    const candidates: ProfilePhotoCandidate[] = [];
-    (['teamPhotos', 'locationImages', 'galleryImages'] as const).forEach((collection) => {
-      const first = activeItems(form[collection]).find((item) => !isPending(item) && item.key);
-      if (first?.key) {
-        candidates.push({ collection, itemId: first.id, key: first.key, url: first.url });
-      }
-    });
-    return candidates;
-  }, [form]);
-
-  const handleApplyAiPhoto = (collection: ProfilePhotoCollection, itemId: string, file: File) => {
-    setForm((prev) => ({ ...prev, [collection]: replaceWithFile(prev[collection], itemId, file) }));
-  };
 
   // Avisa antes de abandonar la página con cambios sin guardar.
   useEffect(() => {
@@ -676,13 +654,11 @@ export default function BusinessInfoPage() {
             </Card>
           </div>
 
-          {/* "Mejorar textos e imágenes con IA" (petición del humano, 2026-11-18):
-              siempre visible en la página principal, no solo al pulsar Editar.
-              Al aceptar una sugerencia se entra en modo edición para que el
-              cambio quede pendiente de «Guardar cambios». */}
+          {/* Asistente de IA del perfil: siempre visible en la página principal, no solo al pulsar Editar.
+              «Crear el perfil completo» y «Generar solo la cabecera» guardan sin pasar por el modo edición.
+              (La opción «Mejorar lo que ya tienes» se retiró por petición del humano, 2026-12-08.) */}
           <div className="mb-6">
             <ProfileAiReviewButton
-              variant="banner"
               businessName={form.businessName}
               fields={{
                 tagline: form.tagline,
@@ -690,16 +666,7 @@ export default function BusinessInfoPage() {
                 productionPhilosophy: form.productionPhilosophy,
                 animalWelfare: form.animalWelfare,
               }}
-              onApply={(field, value) => {
-                setIsEditing(true);
-                setForm((prev) => ({ ...prev, [field]: value }));
-              }}
               onSavePackage={handleSavePackage}
-              photos={photoCandidates}
-              onApplyPhoto={(collection, itemId, file) => {
-                setIsEditing(true);
-                handleApplyAiPhoto(collection, itemId, file);
-              }}
             />
           </div>
 

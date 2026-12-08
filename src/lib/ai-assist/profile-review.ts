@@ -29,40 +29,11 @@ export interface ProfileReviewSuggestion {
   reason: string;
 }
 
-export type ProfilePhotoCollection = 'galleryImages' | 'locationImages' | 'teamPhotos';
-
-/** Una foto candidata a mejorar: la primera foto activa y ya guardada de una galería no vacía. */
-export interface ProfilePhotoCandidate {
-  collection: ProfilePhotoCollection;
-  /** Id de la imagen en la galería del formulario (para aplicar la sugerencia con `replaceWithFile`). */
-  itemId: string;
-  key: string;
-  url: string;
-}
-
-export interface ProfilePhotoSuggestion {
-  collection: ProfilePhotoCollection;
-  key: string;
-  /** Foto mejorada, como data URL lista para previsualizar y, si se acepta, convertir a `File`. */
-  after: string;
-}
-
-export interface ProfileReviewResult {
-  suggestions: ProfileReviewSuggestion[];
-  photoSuggestions: ProfilePhotoSuggestion[];
-}
-
 export const PROFILE_REVIEW_FIELD_LABELS: Record<ProfileReviewFieldKey, string> = {
   tagline: 'Eslogan',
   description: 'Historia',
   productionPhilosophy: 'Filosofía de producción',
   animalWelfare: 'Bienestar animal',
-};
-
-export const PROFILE_PHOTO_COLLECTION_LABELS: Record<ProfilePhotoCollection, string> = {
-  galleryImages: 'Proceso de elaboración',
-  locationImages: 'Entorno y obrador',
-  teamPhotos: 'Equipo',
 };
 
 /** Entrada de "Redactar mi perfil con IA" (desde cero): lo que el productor cuenta al asistente. */
