@@ -43,6 +43,22 @@ describe('CampaignPerformance', () => {
     expect(screen.getByRole('img', { name: /Impresiones diarias/ })).toBeInTheDocument();
   });
 
+  it('muestra datos propios de cada modalidad: periodo contratado en CPD; gasto, clics facturables y restante en CPC', async () => {
+    fetchReport.mockResolvedValue(
+      report({
+        campaigns: [
+          { id: 'c1', type: 'CPD', status: 'ACTIVE', placement: 'catalog-hero-banner', headline: 'Queso', productSlug: 'queso', impressions: 1200, clicks: 36, ctr: 0.03, impressionsEstimated: false, startsAt: '2026-12-01T00:00:00.000Z', endsAt: '2026-12-05T00:00:00.000Z' },
+          { id: 'c2', type: 'CPC', status: 'ACTIVE', placement: 'catalog-inline', headline: 'Miel', productSlug: 'miel', impressions: 500, clicks: 5, ctr: 0.01, impressionsEstimated: false, spend: 0, billableClicks: 0, remainingBudget: 10 },
+        ],
+      }),
+    );
+    render(<CampaignPerformance placementLabels={labels} />);
+    expect(await screen.findByTestId('cpd-period-c1')).toHaveTextContent('Periodo contratado');
+    expect(screen.getByTestId('cpc-spend-c2')).toHaveTextContent(/Gasto.*0.*0 clics facturables.*Restante hoy.*10/);
+    expect(screen.queryByTestId('cpc-spend-c1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cpd-period-c2')).not.toBeInTheDocument();
+  });
+
   it('cambiar de periodo vuelve a pedir el informe', async () => {
     fetchReport.mockResolvedValue(report());
     render(<CampaignPerformance placementLabels={labels} />);

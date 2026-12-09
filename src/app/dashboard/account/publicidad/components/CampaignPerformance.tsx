@@ -12,6 +12,7 @@ import { Alert, AlertDescription, Card, CardIconHeader, ToggleGroup, ToggleGroup
 import { cn } from '@/lib/utils';
 import { fetchCampaignReport, type CampaignReport } from '@/lib/api/campaigns';
 import { REPORT_PERIODS, formatCount, formatCtr, shortDay, type ReportPeriod } from '@/lib/ad-report';
+import { formatDay, formatEur } from '@/lib/ad-reservation-flow';
 import { CHART_COLORS, TrendChart } from '@/components/charts';
 
 const METRICS = {
@@ -156,6 +157,17 @@ export function CampaignPerformance({ placementLabels }: { placementLabels: Reco
                       <p className="mt-1 text-xs text-text-subtle">
                         {formatCount(c.clicks)} clics · CTR {formatCtr(c.ctr, c.impressions)}
                       </p>
+                      {c.type === 'CPD' && c.startsAt && c.endsAt && (
+                        <p className="text-xs text-text-subtle" data-testid={`cpd-period-${c.id}`}>
+                          Periodo contratado: {formatDay(c.startsAt.slice(0, 10))} – {formatDay(c.endsAt.slice(0, 10))}
+                        </p>
+                      )}
+                      {c.type === 'CPC' && (
+                        <p className="text-xs text-text-subtle" data-testid={`cpc-spend-${c.id}`}>
+                          Gasto {formatEur(Math.round((c.spend ?? 0) * 100))} · {formatCount(c.billableClicks ?? 0)} clics facturables
+                          {c.remainingBudget != null ? ` · Restante hoy ${formatEur(Math.round(c.remainingBudget * 100))}` : ''}
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>
