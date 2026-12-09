@@ -11,7 +11,8 @@ import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import { gatewayClient, GatewayError } from '@/lib/api/client';
 import { LEAD_SOURCE, MUNICIPALITIES } from './constants';
 
-const OTHER = 'Otro pueblo';
+/** Opción del desplegable que pide escribir el nombre del pueblo. */
+export const OTHER = 'Otro pueblo';
 const PHONE_RE = /^\+?[0-9][0-9 .-]{7,18}[0-9]$/;
 
 interface Values {
@@ -19,12 +20,14 @@ interface Values {
   phone: string;
   email: string;
   municipality: string;
+  /** Nombre del pueblo cuando se elige «Otro pueblo». */
+  otherMunicipality: string;
   produces: string;
   consent: boolean;
   website: string;
 }
 
-const EMPTY: Values = { name: '', phone: '', email: '', municipality: '', produces: '', consent: false, website: '' };
+const EMPTY: Values = { name: '', phone: '', email: '', municipality: '', otherMunicipality: '', produces: '', consent: false, website: '' };
 
 type Errors = Partial<Record<keyof Values, string>>;
 
@@ -34,6 +37,7 @@ export function validateLead(v: Values): Errors {
   if (v.name.trim().length < 2) e.name = 'Dinos tu nombre';
   if (!PHONE_RE.test(v.phone.trim())) e.phone = 'Indica un teléfono válido para poder llamarte';
   if (v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = 'Revisa el correo (es opcional)';
+  if (v.municipality === OTHER && v.otherMunicipality.trim().length < 2) e.otherMunicipality = 'Escribe el nombre de tu pueblo';
   if (v.produces.trim().length < 3) e.produces = 'Cuéntame qué produces';
   if (!v.consent) e.consent = 'Necesito tu permiso para contactarte';
   return e;
@@ -80,7 +84,7 @@ export function SierraLeadForm() {
         name: values.name.trim(),
         phone: values.phone.trim(),
         email: values.email.trim() || undefined,
-        municipality: values.municipality || undefined,
+        municipality: (values.municipality === OTHER ? values.otherMunicipality.trim() : values.municipality) || undefined,
         produces: values.produces.trim(),
         source: LEAD_SOURCE,
         consent: values.consent,
@@ -138,6 +142,21 @@ export function SierraLeadForm() {
             ))}
           </select>
         </Field>
+        {values.municipality === OTHER && (
+          <Field id="lead-other-municipality" label="¿Cuál es tu pueblo?" error={errors.otherMunicipality}>
+            <input
+              id="lead-other-municipality"
+              name="otherMunicipality"
+              autoComplete="address-level2"
+              className={FIELD}
+              value={values.otherMunicipality}
+              onChange={(e) => set('otherMunicipality', e.target.value)}
+              aria-invalid={invalid('otherMunicipality')}
+              aria-describedby={errors.otherMunicipality ? 'lead-other-municipality-error' : undefined}
+              maxLength={80}
+            />
+          </Field>
+        )}
       </div>
 
       <Field id="lead-produces" label="¿Qué produces?" error={errors.produces}>
