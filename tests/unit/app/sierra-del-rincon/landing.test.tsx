@@ -113,8 +113,38 @@ describe('Formulario de contacto de la landing', () => {
     expect(screen.getByLabelText('Tu nombre')).toHaveValue('Ana Pérez');
   });
 
+  it('al elegir «Otro pueblo» aparece un campo para escribir su nombre, es obligatorio y es lo que se envía', async () => {
+    postMock.mockReset().mockResolvedValue({ success: true });
+    render(<SierraDelRinconPage />);
+    expect(screen.queryByLabelText('¿Cuál es tu pueblo?')).toBeNull();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Tu nombre'), 'Ana Pérez');
+    await user.type(screen.getByLabelText('Teléfono'), '658 60 35 06');
+    await user.type(screen.getByLabelText('¿Qué produces?'), 'Miel');
+    await user.click(screen.getByRole('checkbox'));
+    await user.selectOptions(screen.getByLabelText(/Pueblo/), 'Otro pueblo');
+    // Sin escribir el nombre no se envía.
+    await user.click(screen.getByTestId('lead-submit'));
+    expect(await screen.findByText('Escribe el nombre de tu pueblo')).toBeInTheDocument();
+    expect(postMock).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText('¿Cuál es tu pueblo?'), 'Cabanillas de la Sierra');
+    await user.click(screen.getByTestId('lead-submit'));
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    expect(postMock.mock.calls[0][1].municipality).toBe('Cabanillas de la Sierra');
+    // Al volver a un pueblo de la lista el campo desaparece.
+  });
+
+  it('al cambiar de «Otro pueblo» a uno de la lista, el campo extra desaparece', async () => {
+    render(<SierraDelRinconPage />);
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText(/Pueblo/), 'Otro pueblo');
+    expect(screen.getByLabelText('¿Cuál es tu pueblo?')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/Pueblo/), 'La Hiruela');
+    expect(screen.queryByLabelText('¿Cuál es tu pueblo?')).toBeNull();
+  });
+
   it('validateLead: email opcional pero, si se pone, debe ser válido', () => {
-    const ok = { name: 'Ana', phone: '658603506', email: '', municipality: '', produces: 'miel', consent: true, website: '' };
+    const ok = { name: 'Ana', phone: '658603506', email: '', municipality: '', otherMunicipality: '', produces: 'miel', consent: true, website: '' };
     expect(validateLead(ok)).toEqual({});
     expect(validateLead({ ...ok, email: 'no-es-email' }).email).toBeTruthy();
     expect(validateLead({ ...ok, phone: '123' }).phone).toBeTruthy();
