@@ -471,7 +471,10 @@ export default function OrderDetailPage() {
   const canRequestReturn = order.status === 'delivered' && !returnWindowExpired;
 
   // Acción principal según estado
+  // M3: con una solicitud de cancelación abierta el pedido queda bloqueado hasta que Origen la resuelva (el backend
+  // también lo rechaza): no se ofrece avanzar el estado.
   const nextAction: { label: string; next: Order['status']; icon: React.ElementType } | null =
+    cancelRequested ? null :
     order.status === 'pending'    ? { label: 'Marcar como procesando', next: 'processing', icon: Package } :
     order.status === 'processing' ? { label: 'Marcar como enviado',    next: 'shipped',    icon: Truck   } :
     order.status === 'shipped'    ? { label: 'Marcar como entregado',  next: 'delivered',  icon: CheckCircle } :
@@ -635,11 +638,14 @@ export default function OrderDetailPage() {
                   >
                     <Info className="w-4 h-4 text-origen-pino shrink-0 mt-0.5" aria-hidden />
                     <div className="space-y-1">
-                      <p className="text-sm font-semibold text-origen-bosque">Cancelación solicitada</p>
+                      <p className="text-sm font-semibold text-origen-bosque">
+                        {order.cancelRequest.by === 'BUYER' ? 'El comprador ha solicitado cancelar este pedido' : 'Cancelación solicitada'}
+                      </p>
                       <p className="text-xs text-text-subtle leading-relaxed">
                         {order.cancelRequest.reason ? <>Motivo: «{order.cancelRequest.reason}». </> : null}
-                        Origen la está revisando: si la aprueba, se reembolsa al comprador y el pedido queda cancelado; si no,
-                        deberás prepararlo y enviarlo.
+                        {order.cancelRequest.by === 'BUYER'
+                          ? 'No lo envíes ni cambies su estado: Origen lo está gestionando. Si lo aprueba, se reembolsa al comprador y el pedido queda cancelado; si no, te avisaremos para que lo prepares y lo envíes.'
+                          : 'Origen la está revisando: si la aprueba, se reembolsa al comprador y el pedido queda cancelado; si no, deberás prepararlo y enviarlo.'}
                       </p>
                     </div>
                   </div>

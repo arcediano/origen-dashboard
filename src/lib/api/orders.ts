@@ -75,7 +75,7 @@ interface BackendOrder {
   payoutFreeze?: PayoutFreeze;
   payoutOutlook?: PayoutOutlook;
   returnReceipt?: Order['returnReceipt'];
-  cancelRequest?: { requestedAt: string; reason: string | null } | null;
+  cancelRequest?: { requestedAt: string; reason: string | null; by?: 'BUYER' | 'SELLER' } | null;
   shipment?: { shippedAt: string | null; carrier: string; trackingNumber: string | null } | null;
   estimatedDelivery?: string;
   createdAt: string;
@@ -243,7 +243,7 @@ function mapBackendOrder(o: BackendOrder): Order {
     payoutOutlook: o.payoutOutlook,
     returnReceipt: o.returnReceipt ?? null,
     cancelRequest: o.cancelRequest
-      ? { requestedAt: new Date(o.cancelRequest.requestedAt), reason: o.cancelRequest.reason ?? null }
+      ? { requestedAt: new Date(o.cancelRequest.requestedAt), reason: o.cancelRequest.reason ?? null, by: o.cancelRequest.by ?? 'SELLER' }
       : null,
     shipment: o.shipment
       ? { shippedAt: o.shipment.shippedAt ? new Date(o.shipment.shippedAt) : null, carrier: o.shipment.carrier, trackingNumber: o.shipment.trackingNumber ?? null }
