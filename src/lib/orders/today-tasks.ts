@@ -8,7 +8,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type TodayTone = 'danger' | 'warning' | 'info';
 
 export interface TodayTask {
-  id: 'ship' | 'returns' | 'disputes';
+  id: 'ship' | 'cancel' | 'returns' | 'disputes';
   title: string;
   detail: string;
   tone: TodayTone;
@@ -18,7 +18,7 @@ export interface TodayTask {
 
 export interface TodayInput {
   /** Pedidos pagados pendientes de enviar (estado «processing»), con la fecha desde la que esperan. */
-  toShip: Array<{ createdAt: Date | string; paidAt?: Date | string | null }>;
+  toShip: Array<{ createdAt: Date | string; paidAt?: Date | string | null; cancelRequest?: { by?: 'BUYER' | 'SELLER' } | null }>;
   /** Devoluciones del comprador (estado «returned») con su seguimiento. */
   returns: Array<{
     returnReceipt?: { step: string; confirmDeadlineAt: string | null } | null;
@@ -34,8 +34,25 @@ function daysSince(from: Date | string, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - new Date(from).getTime()) / DAY_MS));
 }
 
-export function buildTodayTasks({ toShip, returns, disputes, now = new Date() }: TodayInput): TodayTask[] {
+export function buildTodayTasks({ toShip: processing, returns, disputes, now = new Date() }: TodayInput): TodayTask[] {
   const tasks: TodayTask[] = [];
+  // M3: un pedido con solicitud de cancelación abierta NO se debe enviar; se separa de los pendientes de envío.
+  const blocked = processing.filter((o) => Boolean(o.cancelRequest));
+  const toShip = processing.filter((o) => !o.cancelRequest);
+
+  if (blocked.length > 0) {
+    const byBuyer = blocked.some((o) => o.cancelRequest?.by === 'BUYER');
+    tasks.push({
+      id: 'cancel',
+      title: `${plural(blocked.length, 'pedido con cancelación en gestión', 'pedidos con cancelación en gestión')}`,
+      detail: byBuyer
+        ? 'El comprador ha pedido cancelar: no lo envíes. Origen lo está gestionando y te avisará de la decisión.'
+        : 'Has pedido cancelarlo: Origen lo está revisando y hasta entonces no puede avanzar.',
+      tone: 'warning',
+      href: '/dashboard/orders',
+      count: blocked.length,
+    });
+  }
 
   if (toShip.length > 0) {
     const oldest = Math.max(...toShip.map((o) => daysSince(o.paidAt ?? o.createdAt, now)));
