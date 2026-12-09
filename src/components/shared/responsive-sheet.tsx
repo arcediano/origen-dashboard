@@ -10,7 +10,6 @@ import type { ReactNode } from 'react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   Sheet,
   SheetContent,
@@ -19,6 +18,7 @@ import {
   useIsMobile,
 } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
+import { DialogHeaderWithClose } from './DialogHeaderWithClose';
 
 interface ResponsiveSheetProps {
   open: boolean;
@@ -47,10 +47,10 @@ export function ResponsiveSheet({ open, onOpenChange, title, titleClassName, chi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto" data-testid="responsive-sheet-dialog">
-        <DialogHeader>
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] max-w-2xl overflow-y-auto" data-testid="responsive-sheet-dialog">
+        <DialogHeaderWithClose>
           <DialogTitle className={cn('text-origen-bosque', titleClassName)}>{title}</DialogTitle>
-        </DialogHeader>
+        </DialogHeaderWithClose>
         <div className="px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>
       </DialogContent>
     </Dialog>
