@@ -40,6 +40,7 @@ import {
   toast,
 } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
+import { ReturnAddressNotice } from '@/components/features/dashboard/components/return-address-notice';
 import { HideBottomTabBar } from '@/components/shared/mobile/HideBottomTabBar';
 import { fetchReturnWindowDays } from '@/lib/api/disputes';
 import { OrderDisputeLink } from '@/components/orders/OrderDisputeLink';
@@ -561,6 +562,7 @@ export default function OrderDetailPage() {
           )}
         >
           <OrderDisputeLink orderId={orderId} />
+          {order.status === 'processing' && <ReturnAddressNotice className="mb-4" />}
 
           <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-6">
 
