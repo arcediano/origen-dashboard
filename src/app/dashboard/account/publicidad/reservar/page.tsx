@@ -74,6 +74,7 @@ import { fetchCategories, type CategoryOption } from '@/lib/api/categories';
 import { getProducerProfile } from '@/lib/api/producers';
 import { reviewAdBannerText, type AdTextReview } from '@/lib/api/ai-assist';
 import { AdBannerPreview, type PreviewDevice } from './components/AdBannerPreview';
+import { EDITORIAL_PLACEMENTS, PRODUCER_CARD_PLACEMENTS, SponsoredPreview } from './components/SponsoredPreview';
 import { packSelection, toDayMap } from '@/lib/ad-calendar';
 import { PlacementExample } from './components/PlacementExample';
 import { AvailabilityCalendar } from './components/AvailabilityCalendar';
@@ -809,7 +810,11 @@ export default function ReservarPuntoPage() {
                         aria-checked={o.on ? showcase : !showcase}
                         disabled={o.disabled}
                         data-testid={`showcase-${o.id}`}
-                        onClick={() => setUseShowcase(o.on)}
+                        onClick={() => {
+                          setUseShowcase(o.on);
+                          // Al pasar a «una foto de mi perfil» la vista previa debe enseñar una foto del perfil, no la del producto que quedó del collage.
+                          if (!o.on && (!imageUrl || !profilePhotos.includes(imageUrl))) setImageUrl(profilePhotos[0] ?? null);
+                        }}
                         className={cn('min-h-11 rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:cursor-not-allowed disabled:opacity-60', (o.on ? showcase : !showcase) ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60')}
                       >
                         <span className="block text-sm font-semibold text-origen-bosque">{o.label}</span>
@@ -911,8 +916,14 @@ export default function ReservarPuntoPage() {
                   ))}
                 </div>
               </div>
+              {targetType === 'PRODUCER' && producer && (PRODUCER_CARD_PLACEMENTS as readonly string[]).includes(placement.key) ? (
+                <SponsoredPreview kind="card" wide={placement.key === 'producers-directory-banner'} device={device} imageUrl={imageUrl} collage={showcase ? topProducts.map((p) => p.image as string) : null} headline={headline} tagline={tagline} ctaText={ctaText} producer={{ name: producer.name, logoUrl: producer.logoUrl, city: producer.city }} />
+              ) : targetType === 'PRODUCER' && producer && (EDITORIAL_PLACEMENTS as readonly string[]).includes(placement.key) ? (
+                <SponsoredPreview kind="editorial" device={device} imageUrl={imageUrl} collage={showcase ? topProducts.map((p) => p.image as string) : null} headline={headline} tagline={tagline} ctaText={ctaText} producer={{ name: producer.name, logoUrl: producer.logoUrl, city: producer.city }} />
+              ) : (
               <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} layout="SPLIT" collage={showcase ? topProducts.map((p) => p.image as string) : null} producer={targetType === 'PRODUCER' && producer ? { name: producer.name, logoUrl: producer.logoUrl, city: producer.city } : null} priceFrom={targetType === 'PRODUCT' && product?.price ? formatEur(Math.round(product.price * 100)) : null} />
-              <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
+                           )}
+                           <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
             </div>
 
             {textBlock && (
