@@ -72,6 +72,14 @@ export function SalesInvoicesPanel({ onTotalChange }: SalesInvoicesPanelProps) {
     }
   };
 
+  const handleDownloadCreditNote = (orderId: string, creditNoteNumber: string) => {
+    try {
+      window.open(`/api/v1/orders/seller/${orderId}/credit-notes/${encodeURIComponent(creditNoteNumber)}/download`, '_blank');
+    } catch {
+      toast({ title: 'Error al descargar la rectificativa', description: 'Inténtalo de nuevo en unos segundos.', variant: 'error' });
+    }
+  };
+
   const handleFilterChange = (next: InvoiceFilterParams) => {
     setFilters({ ...filters, ...next });
     setCurrentPage(1);
@@ -137,7 +145,7 @@ export function SalesInvoicesPanel({ onTotalChange }: SalesInvoicesPanelProps) {
               {isListLoading
                 ? Array.from({ length: 5 }).map((_, i) => <InvoiceRowSkeleton key={i} />)
                 : sortedInvoices.map((invoice) => (
-                    <InvoiceRow key={invoice.orderId} invoice={invoice} onOpenOrder={(id) => router.push(`/dashboard/orders/${id}`)} onDownload={handleDownload} />
+                    <InvoiceRow key={invoice.orderId} invoice={invoice} onOpenOrder={(id) => router.push(`/dashboard/orders/${id}`)} onDownload={handleDownload} onDownloadCreditNote={handleDownloadCreditNote} />
                   ))}
             </ul>
             {totalPages > 1 && <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} className="mt-6" />}

@@ -21,7 +21,7 @@ import {
   Button, Badge,
   ActionBar,
   ProductImage,
-  Sheet, SheetContent, SheetHeader, SheetTitle,
+  Alert,
   Textarea,
   Input,
   Label,
@@ -40,7 +40,8 @@ import {
   toast,
 } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { ReturnAddressNotice } from '@/components/features/dashboard/components/return-address-notice';
+import { ResponsiveSheet } from '@/components/shared/responsive-sheet';
+import { ReturnAddressNotice, RETURN_ADDRESS_HREF } from '@/components/features/dashboard/components/return-address-notice';
 import { HideBottomTabBar } from '@/components/shared/mobile/HideBottomTabBar';
 import { fetchReturnWindowDays } from '@/lib/api/disputes';
 import { OrderDisputeLink } from '@/components/orders/OrderDisputeLink';
@@ -259,6 +260,8 @@ export default function OrderDetailPage() {
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const [showStatusSheet, setShowStatusSheet] = useState(false);
+  // Error del servidor al cambiar el estado: se muestra DENTRO de la hoja (un aviso flotante quedaba tapado por ella).
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [showCancelSheet, setShowCancelSheet]   = useState(false);
   const [showReturnSheet, setShowReturnSheet]   = useState(false);
   const [returnReason, setReturnReason] = useState('');
@@ -352,6 +355,7 @@ export default function OrderDetailPage() {
     }
 
     setUpdating(true);
+    setStatusError(null);
     try {
       const response = await updateOrderStatus(order.id, newStatus, undefined, undefined, shipment);
       if (response.data) {
@@ -363,10 +367,12 @@ export default function OrderDetailPage() {
         // El backend rechaza el avance de estado (p.ej. pago aún no confirmado,
         // ver gate de pago en changeStatusBySeller). Antes este error se
         // tragaba silenciosamente; ahora se muestra al vendedor.
+        setStatusError(response.error);
         toast({ title: 'No se pudo actualizar el pedido', description: response.error, variant: 'error' });
       }
     } catch (err) {
       console.error('Error actualizando estado:', err);
+      setStatusError('Error al actualizar el pedido. Inténtalo de nuevo en unos segundos.');
       toast({ title: 'No se pudo actualizar el pedido', description: 'Error al actualizar el pedido', variant: 'error' });
     } finally {
       setUpdating(false);
@@ -1233,11 +1239,7 @@ export default function OrderDetailPage() {
         )}
 
         {/* ── Sheet de confirmación de estado (móvil) ── */}
-        <Sheet open={showStatusSheet} onOpenChange={setShowStatusSheet}>
-          <SheetContent side="bottom" className="rounded-t-[28px] px-5 pb-8">
-            <SheetHeader className="mb-5">
-              <SheetTitle className="text-left text-origen-bosque">Actualizar estado</SheetTitle>
-            </SheetHeader>
+        <ResponsiveSheet open={showStatusSheet} onOpenChange={(o) => { setShowStatusSheet(o); if (!o) setStatusError(null); }} title="Actualizar estado">
             <div className="space-y-4">
               <div className={cn('rounded-2xl p-4 flex items-center gap-3 border', status.bandBg, status.heroBorder)}>
                 <status.icon className={cn('w-5 h-5 shrink-0', status.color)} />
@@ -1280,6 +1282,16 @@ export default function OrderDetailPage() {
                   )}
                 </div>
               )}
+              {statusError && (
+                <Alert variant="error" data-testid="status-error">
+                  <p>{statusError}</p>
+                  {/dirección de devolución/i.test(statusError) && (
+                    <Link href={RETURN_ADDRESS_HREF} className="mt-1 inline-block font-semibold underline underline-offset-2">
+                      Añadir la dirección de devolución
+                    </Link>
+                  )}
+                </Alert>
+              )}
               {nextAction && (
                 <Button
                   variant="primary"
@@ -1294,17 +1306,10 @@ export default function OrderDetailPage() {
                 </Button>
               )}
             </div>
-          </SheetContent>
-        </Sheet>
+          </ResponsiveSheet>
 
         {/* ── Sheet de cancelación: directa si el pedido no está cobrado; solicitud a Origen si ya lo está ── */}
-        <Sheet open={showCancelSheet} onOpenChange={setShowCancelSheet}>
-          <SheetContent side="bottom" className="rounded-t-[28px] px-5 pb-8">
-            <SheetHeader className="mb-5">
-              <SheetTitle className="text-left text-feedback-danger">
-                {isPaidOrder ? 'Solicitar cancelación' : 'Cancelar pedido'}
-              </SheetTitle>
-            </SheetHeader>
+        <ResponsiveSheet open={showCancelSheet} onOpenChange={setShowCancelSheet} title={isPaidOrder ? 'Solicitar cancelación' : 'Cancelar pedido'} titleClassName="text-feedback-danger">
             <div className="space-y-3">
               {isPaidOrder ? (
                 <>
@@ -1351,8 +1356,7 @@ export default function OrderDetailPage() {
                 {isPaidOrder ? 'Enviar solicitud de cancelación' : 'Sí, cancelar pedido'}
               </Button>
             </div>
-          </SheetContent>
-        </Sheet>
+          </ResponsiveSheet>
 
         {/* ── Sheet de solicitud de devolución ──
             Selección de ítems/cantidades (decisión del humano, 2026-08-29):
@@ -1360,8 +1364,9 @@ export default function OrderDetailPage() {
             cuando status === 'returned' — ver SellerChangeStatusDto en
             origen-master-microservices. Sin esto la solicitud se rechaza
             con 400 (bug real reportado: el botón "no enviaba la solicitud"). */}
-        <Sheet
+        <ResponsiveSheet
           open={showReturnSheet}
+          title="Solicitar devolución"
           onOpenChange={(open) => {
             setShowReturnSheet(open);
             if (!open) {
@@ -1370,10 +1375,6 @@ export default function OrderDetailPage() {
             }
           }}
         >
-          <SheetContent side="bottom" className="rounded-t-[28px] px-5 pb-8">
-            <SheetHeader className="mb-5">
-              <SheetTitle className="text-left text-origen-bosque">Solicitar devolución</SheetTitle>
-            </SheetHeader>
             <div className="space-y-3">
               <p className="text-sm text-text-subtle leading-relaxed">
                 Selecciona qué productos del pedido{' '}
@@ -1456,8 +1457,7 @@ export default function OrderDetailPage() {
                 Cancelar
               </Button>
             </div>
-          </SheetContent>
-        </Sheet>
+          </ResponsiveSheet>
       </>
     </MobilePullRefresh>
   );
