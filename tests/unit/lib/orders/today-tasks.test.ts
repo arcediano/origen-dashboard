@@ -46,4 +46,21 @@ describe('buildTodayTasks', () => {
     expect(tasks[0].title).toBe('2 disputas que esperan tu respuesta');
     expect(tasks[0].href).toBe('/dashboard/disputas');
   });
+
+  it('M3: un pedido con cancelación abierta no cuenta como pendiente de enviar y se avisa aparte', () => {
+    const tasks = buildTodayTasks({
+      toShip: [
+        { createdAt: now, paidAt: now },
+        { createdAt: now, paidAt: now, cancelRequest: { by: 'BUYER' } },
+      ],
+      returns: [],
+      disputes: [],
+      now,
+    });
+    const ship = tasks.find((t) => t.id === 'ship');
+    const cancel = tasks.find((t) => t.id === 'cancel');
+    expect(ship?.count).toBe(1);
+    expect(cancel?.count).toBe(1);
+    expect(cancel?.detail).toContain('no lo envíes');
+  });
 });
