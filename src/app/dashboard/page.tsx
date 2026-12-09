@@ -24,6 +24,7 @@ import {
 import type { DashboardAlert } from '@/components/features/dashboard';
 import { buildVisibilityAlert } from '@/lib/readiness-blockers';
 import { ReturnAddressNotice } from '@/components/features/dashboard/components/return-address-notice';
+import { TodayTasksCard } from '@/components/features/dashboard/components/today-tasks-card';
 import { fetchMyCampaigns } from '@/lib/api/campaigns';
 
 // Hooks
@@ -241,6 +242,7 @@ export default function ProducerDashboard() {
       {/* Contenido principal */}
       <DashboardShell>
         <ReturnAddressNotice />
+        <TodayTasksCard />
         {alerts.length > 0 && <AlertList alerts={alerts} />}
 
         <StatsGrid
