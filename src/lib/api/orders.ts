@@ -616,6 +616,16 @@ interface BackendInvoiceListItem {
   issuedAt: string;
   hasPdf: boolean;
   total: number;
+  refundedAmountCents?: number | null;
+  creditNotes?: InvoiceCreditNote[];
+}
+
+/** Factura rectificativa de un reembolso (importe negativo en céntimos). */
+export interface InvoiceCreditNote {
+  creditNoteNumber: string;
+  amountCents: number;
+  issuedAt?: string;
+  hasPdf: boolean;
 }
 
 interface BackendInvoiceListResponse {
@@ -633,6 +643,10 @@ export interface InvoiceListItem {
   issuedAt?: string;
   hasPdf: boolean;
   total: number;
+  /** Importe reembolsado del pedido en céntimos (null/ausente si no hay reembolso). */
+  refundedAmountCents?: number | null;
+  /** Rectificativas emitidas por reembolsos de este pedido. */
+  creditNotes?: InvoiceCreditNote[];
 }
 
 /**
@@ -666,6 +680,8 @@ export async function fetchSellerInvoices(
       issuedAt: item.issuedAt,
       hasPdf: item.hasPdf,
       total: item.total,
+      refundedAmountCents: item.refundedAmountCents ?? null,
+      creditNotes: item.creditNotes ?? [],
     }));
 
     return {
