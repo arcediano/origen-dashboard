@@ -4,6 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Alert, Button, Card, CardIconHeader } from '@arcediano/ux-library';
 import { buildPublishChecklist, isPendingReview, type ChecklistItem } from '@/lib/onboarding/publish-checklist';
+import { ProfileVisibilityCard } from '@/app/dashboard/profile/components/ProfileVisibilityCard';
+import { getProducerProfile, type ProducerProfileData } from '@/lib/api/producers';
 import { getMyVerification, type ProducerReadinessReport, type SellerVerificationView } from '@/lib/api/onboarding';
 import { ArrowRight, BookOpen, CheckCircle2, PackagePlus, PartyPopper, Rocket } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -40,6 +42,14 @@ export function OnboardingDone({ readiness, businessName, stripeConnected }: Onb
   React.useEffect(() => {
     let active = true;
     getMyVerification().then((v) => active && setVerification(v)).catch(() => active && setVerification(null));
+    return () => { active = false; };
+  }, []);
+
+  // Perfil real para marcar qué ya está hecho en «Cómo destacar en Productores».
+  const [profile, setProfile] = React.useState<ProducerProfileData | null | undefined>(undefined);
+  React.useEffect(() => {
+    let active = true;
+    getProducerProfile().then((res) => active && setProfile(res.data ?? null)).catch(() => active && setProfile(null));
     return () => { active = false; };
   }, []);
 
@@ -116,6 +126,8 @@ export function OnboardingDone({ readiness, businessName, stripeConnected }: Onb
           </Alert>
         )}
       </Card>
+
+      <ProfileVisibilityCard profile={profile} />
 
       <Card variant="section" padding="md" className="rounded-2xl">
         <CardIconHeader icon={<PackagePlus className="h-5 w-5" />} title="Siguientes pasos" />
