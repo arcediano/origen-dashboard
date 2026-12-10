@@ -7,6 +7,8 @@
 
 export interface CompanyInfo {
   businessName: string;
+  /** INDIVIDUAL (autónomo) | COMPANY (sociedad); vacío si no llega (se deduce del formato del NIF/CIF). */
+  entityType?: string;
   taxId: string;
   address: string;
   email: string;
@@ -24,6 +26,7 @@ export function parseCompanyInfo(raw: unknown): CompanyInfo | null {
   const d = data as Record<string, unknown>;
   const info: CompanyInfo = {
     businessName: asText(d.businessName),
+    entityType: asText(d.entityType),
     taxId: asText(d.taxId),
     address: asText(d.address),
     email: asText(d.email),
@@ -64,7 +67,7 @@ export const TRADE_NAME = 'Origen Marketplace';
 /** Líneas de identificación del titular (art. 10 LSSI): persona física → «Titular / NIF», persona jurídica → «Denominación social / CIF». */
 export function companyIdentityItems(company: CompanyInfo | null): string[] {
   if (!company) return [];
-  const natural = isNaturalPersonTaxId(company.taxId);
+  const natural = company.entityType ? company.entityType === 'INDIVIDUAL' : isNaturalPersonTaxId(company.taxId);
   return [
     natural ? `Titular: ${company.businessName} (empresario individual)` : `Denominación social: ${company.businessName}`,
     natural && `Nombre comercial: ${TRADE_NAME}`,
