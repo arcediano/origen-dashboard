@@ -52,12 +52,23 @@ export async function fetchCompanyInfo(): Promise<CompanyInfo | null> {
   }
 }
 
-/** Líneas «Denominación social / CIF / Domicilio / Email» (solo las disponibles). */
+/** Persona física (DNI, NIE, K/L/M): un autónomo se identifica con NIF y como «Titular», no con «CIF» ni «Denominación social». */
+export function isNaturalPersonTaxId(taxId: string): boolean {
+  const id = (taxId ?? '').trim().toUpperCase().replace(/[\s-]/g, '');
+  return /^\d{8}[A-Z]$/.test(id) || /^[XYZKLM]\d{7}[A-Z]$/.test(id);
+}
+
+/** Nombre comercial con el que opera el titular (la marca): se muestra junto al nombre legal, nunca en su lugar. */
+export const TRADE_NAME = 'Origen Marketplace';
+
+/** Líneas de identificación del titular (art. 10 LSSI): persona física → «Titular / NIF», persona jurídica → «Denominación social / CIF». */
 export function companyIdentityItems(company: CompanyInfo | null): string[] {
   if (!company) return [];
+  const natural = isNaturalPersonTaxId(company.taxId);
   return [
-    `Denominación social: ${company.businessName}`,
-    company.taxId && `CIF: ${company.taxId}`,
+    natural ? `Titular: ${company.businessName} (empresario individual)` : `Denominación social: ${company.businessName}`,
+    natural && `Nombre comercial: ${TRADE_NAME}`,
+    company.taxId && `${natural ? 'NIF' : 'CIF'}: ${company.taxId}`,
     company.address && `Domicilio: ${company.address}`,
     company.email && `Email: ${company.email}`,
   ].filter((line): line is string => Boolean(line));
