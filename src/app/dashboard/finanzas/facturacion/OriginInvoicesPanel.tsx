@@ -2,7 +2,7 @@
 
 /**
  * @description Pestaña «Comisiones y servicios» de Facturación: todo lo que Origen le factura al productor (comisión mensual,
- * rectificativas, publicidad y compras de créditos de IA) en una sola lista. Antes era /dashboard/finanzas/facturas-origen
+ * rectificativas, publicidad y compras de créditos) en una sola lista. Antes era /dashboard/finanzas/facturas-origen
  * («Facturas de Origen»); la carga, filtros y descarga no cambian.
  */
 

@@ -1,6 +1,6 @@
 /**
  * @component AiCreditsPanel
- * @description Estado de los créditos del asistente de IA, mostrado por `AiAssistBanner`
+ * @description Estado de los créditos, mostrado por `AiAssistBanner`
  * al principio de `/dashboard/products/create` cuando no quedan créditos.
  * Es visual, no textual: una ficha por cada crédito que
  * le queda (sin desglose gratis/comprados ni créditos gastados) y la equivalencia
@@ -65,7 +65,7 @@ export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCre
           </span>
           <div className="min-w-0 flex-1 space-y-1">
             <h2 id="ai-credits-title" className="text-base font-semibold text-origen-bosque">
-              {remaining === 0 ? 'No te quedan créditos del asistente' : 'No tienes créditos suficientes para crear un producto'}
+              {remaining === 0 ? 'No te quedan créditos' : 'No tienes créditos suficientes para crear un producto'}
             </h2>
             <p className="text-sm text-text-subtle" data-testid="ai-credits-shortfall">
               {remaining === 0 ? (

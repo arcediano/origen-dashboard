@@ -220,7 +220,7 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.click(await screen.findByRole('button', { name: 'Crear mi producto con IA' }));
 
-    const alert = await screen.findByText('Sin créditos del asistente');
+    const alert = await screen.findByText('Sin créditos');
     expect(alert).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Recargar créditos' }));
     expect(onRecharge).toHaveBeenCalled();

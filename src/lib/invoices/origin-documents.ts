@@ -1,7 +1,7 @@
 /**
  * @file origin-documents.ts
  * @description Documentos que Origen emite (o emitirá) al productor, unificados en una sola lista para «Facturas de Origen»:
- * comisión mensual, rectificativas de comisión, publicidad y compras de créditos de IA. Sin React ni red.
+ * comisión mensual, rectificativas de comisión, publicidad y compras de créditos. Sin React ni red.
  */
 
 import type { AdInvoiceItem, AiCreditInvoiceItem, CommissionCreditNoteItem, CommissionInvoiceItem } from '@/lib/api/orders';
@@ -13,13 +13,13 @@ export const ORIGIN_DOC_TYPE_LABEL: Record<OriginDocType, string> = {
   commission: 'Comisión',
   'credit-note': 'Rectificativa',
   advertising: 'Publicidad',
-  'ai-credits': 'Créditos de IA',
+  'ai-credits': 'Créditos',
 };
 
 export interface OriginDocument {
   key: string;
   type: OriginDocType;
-  /** Nº de factura; las compras de créditos de IA aún no tienen */
+  /** Nº de factura; las compras de créditos aún no tienen */
   number: string | null;
   title: string;
   detail: string;
