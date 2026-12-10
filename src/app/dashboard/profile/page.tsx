@@ -13,6 +13,7 @@ import { motion } from 'framer-motion';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle, PageLoader } from '@arcediano/ux-library';
 import { Badge, Button } from '@arcediano/ux-library';
+import { ProfileVisibilityCard } from './components/ProfileVisibilityCard';
 import { ProfileHubHero } from './components/ProfileHubHero';
 import { useProducerProfile } from '@/components/features/dashboard/hooks';
 import { useAuth } from '@/contexts/AuthContext';
@@ -40,14 +41,16 @@ export default function ProfilePage() {
 
   // Identidad visible del negocio (logo, nombre, eslogan): el mismo dato que ve el cliente en la tienda.
   const [business, setBusiness] = React.useState<ProducerProfileData | null>(null);
+  const [businessLoaded, setBusinessLoaded] = React.useState(false);
   React.useEffect(() => {
     let cancelled = false;
     getProducerProfile()
       .then((res) => {
-        if (!cancelled) setBusiness(res.data ?? null);
+        if (!cancelled) { setBusiness(res.data ?? null); setBusinessLoaded(true); }
       })
       .catch(() => {
         // Degradación silenciosa: sin identidad, el resto del perfil sigue funcionando.
+        if (!cancelled) setBusinessLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -118,6 +121,9 @@ export default function ProfilePage() {
         pendingItems={pendingItems}
       />
       <div className="mb-5 sm:mb-6" />
+
+      {/* ── Cómo destacar en la sección Productores y en «Historias que merece la pena conocer» ── */}
+      <ProfileVisibilityCard profile={business ?? (businessLoaded ? null : undefined)} className="mb-5 sm:mb-6" />
 
       {/* ── Móvil: lista de navegación nativa ── */}
       <div className="lg:hidden rounded-2xl border border-border-subtle overflow-hidden bg-surface-alt divide-y divide-border-subtle">

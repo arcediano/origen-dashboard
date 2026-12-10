@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 const api = vi.hoisted(() => ({ declare: vi.fn(), verification: vi.fn() }));
 vi.mock('@/lib/api/onboarding', () => ({ declareFoodRegistry: api.declare, getMyVerification: api.verification }));
+vi.mock('@/lib/api/producers', () => ({ getProducerProfile: vi.fn().mockResolvedValue({ data: null }) }));
 vi.mock('next/link', () => ({ default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 
 import { FoodRegistryForm, describeSubmission, lastSubmissionDate } from '@/app/dashboard/profile/verification/FoodRegistryForm';
@@ -91,7 +92,8 @@ describe('Fin del onboarding', () => {
     render(<OnboardingDone readiness={readiness(['VERIFICATION_NOT_COMPLETE:FOOD_PENDING'])} />);
     expect(screen.queryByText(/Tu tienda cumple todos los requisitos/)).not.toBeInTheDocument();
     await screen.findByTestId('not-visible-warning');
-    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    // La primera lista es «Qué falta para vender»; la de «Cómo destacar en Productores» va después.
+    const items = within(screen.getAllByRole('list')[0]).getAllByRole('listitem');
     expect(items.filter((li) => /registro sanitario/i.test(li.textContent ?? ''))).toHaveLength(1);
   });
 
