@@ -14,7 +14,8 @@ import { BannerFormatAssist } from '@/app/dashboard/profile/components/BannerFor
 import { getVideoEmbedUrl, isValidVideoUrl } from '@/lib/onboarding/video';
 import type { VisualData } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
-import { Camera, ChevronDown, Image as ImageIcon, Users, Video } from 'lucide-react';
+import { Camera, ChevronDown, Image as ImageIcon, Sparkles, Users, Video } from 'lucide-react';
+import { STORIES_SECTION_NAME } from '@/lib/profile/visibility';
 import { FieldError, FileRow, OptionalBadge } from '../FormBits';
 import { StepSection } from '../StepSection';
 
@@ -54,6 +55,14 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
 
   return (
     <div className="space-y-4">
+      <div className="flex items-start gap-3 rounded-2xl bg-origen-pastel/60 p-4 text-sm text-origen-oscuro" data-testid="visibility-tip">
+        <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-hoja-tinta" aria-hidden="true" />
+        <p>
+          <strong>Quien tiene una buena cabecera y una frase que le define se ve más</strong> en la sección Productores y puede salir en «{STORIES_SECTION_NAME}».
+          Ahora sube el logo y la cabecera; la frase, tus valores y tu historia los completas después en tu perfil.
+        </p>
+      </div>
+
       {/* ── Logo (obligatorio) ──────────────────────────────────────────── */}
       <StepSection
         icon={<ImageIcon className="h-5 w-5" />}
@@ -92,7 +101,7 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
       <StepSection
         icon={<Camera className="h-5 w-5" />}
         title="Imagen de cabecera"
-        description="Una foto panorámica (horizontal) y nítida para la parte superior de tu tienda. No sirve una imagen cuadrada."
+        description="Una foto panorámica (horizontal) y nítida para la parte superior de tu tienda. No sirve una imagen cuadrada. Sin ella no podrás salir en «Historias que merece la pena conocer», la zona destacada de la sección Productores."
         badge={<OptionalBadge />}
       >
         {data.banner ? (
