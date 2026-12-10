@@ -4,7 +4,7 @@
  * @page Finanzas → Facturación
  * @description Único acceso a todas las facturas del productor, con dos pestañas:
  *  - «Mis ventas»: las facturas que tú emites a tus compradores.
- *  - «Comisiones y servicios»: las facturas que Origen te emite a ti (comisión mensual, rectificativas, publicidad y créditos de IA).
+ *  - «Comisiones y servicios»: las facturas que Origen te emite a ti (comisión mensual, rectificativas, publicidad y créditos).
  * Sustituye a «Facturas de venta» (/dashboard/facturas) y «Facturas de Origen» (/dashboard/finanzas/facturas-origen), que ahora
  * redirigen aquí (2026-12-04, petición del humano). La pestaña activa viaja en `?tab=ventas|comisiones`.
  */
@@ -23,7 +23,7 @@ type BillingTab = 'ventas' | 'comisiones';
 
 const TABS: { id: BillingTab; label: string; hint: string; icon: typeof FileText }[] = [
   { id: 'ventas', label: 'Mis ventas', hint: 'Facturas que emites a tus compradores, una por pedido.', icon: FileText },
-  { id: 'comisiones', label: 'Comisiones y servicios', hint: 'Facturas que Origen te emite: comisión mensual, publicidad y créditos de IA.', icon: Receipt },
+  { id: 'comisiones', label: 'Comisiones y servicios', hint: 'Facturas que Origen te emite: comisión mensual, publicidad y créditos.', icon: Receipt },
 ];
 
 function parseTab(value: string | null): BillingTab {
@@ -59,7 +59,7 @@ function BillingContent() {
         badgeIcon={Receipt}
         badgeText="Finanzas"
         tooltip="Facturación"
-        tooltipDetailed="Aquí están las facturas que tú emites a tus compradores (Mis ventas) y las que Origen te emite a ti por la comisión, la publicidad y los créditos de IA (Comisiones y servicios)."
+        tooltipDetailed="Aquí están las facturas que tú emites a tus compradores (Mis ventas) y las que Origen te emite a ti por la comisión, la publicidad y los créditos (Comisiones y servicios)."
       />
 
       <div className={cn('container mx-auto space-y-4 px-4 py-4 sm:px-6 lg:px-8 lg:py-6', appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0), 'sm:pb-8')}>

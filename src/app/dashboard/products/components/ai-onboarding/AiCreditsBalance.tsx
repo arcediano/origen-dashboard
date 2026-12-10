@@ -1,6 +1,6 @@
 /**
  * @file AiCreditsBalance.tsx
- * @description Línea única de saldo de créditos del asistente de IA, igual en
+ * @description Línea única de saldo de créditos, igual en
  * todas las pantallas (banner de crear producto, revisión de perfil, subida de
  * fotos…): cuántos quedan, qué se puede hacer con ellos y cómo recargar. Texto
  * de 14 px o más (no 12 px) y botón de recarga con área táctil de 44 px.

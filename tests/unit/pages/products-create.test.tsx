@@ -181,7 +181,7 @@ describe('/dashboard/products/create', () => {
     render(<CreateProductPage />);
 
     const panel = await screen.findByTestId('ai-credits-panel');
-    expect(panel.textContent).toMatch(/No te quedan créditos del asistente/);
+    expect(panel.textContent).toMatch(/No te quedan créditos/);
   });
 
   it('con el asistente desactivado, no se ve ni el aviso ni el panel de créditos', async () => {

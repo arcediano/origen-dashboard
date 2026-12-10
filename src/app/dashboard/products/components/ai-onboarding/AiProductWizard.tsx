@@ -335,7 +335,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
 
           {quotaExhausted && (
             <Alert variant="warning" className="mt-4">
-              <AlertTitle>Sin créditos del asistente</AlertTitle>
+              <AlertTitle>Sin créditos</AlertTitle>
               <AlertDescription>
                 <p>Recarga créditos para usar el asistente, o crea el producto a mano.</p>
               </AlertDescription>
@@ -345,7 +345,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
           {submitError && (
             <Alert variant={quotaExceeded ? 'warning' : 'error'} className="mt-4">
               <AlertTitle>
-                {quotaExceeded ? 'Sin créditos del asistente' : 'No se ha podido crear el producto'}
+                {quotaExceeded ? 'Sin créditos' : 'No se ha podido crear el producto'}
               </AlertTitle>
               <AlertDescription>
                 <p>{submitError}</p>
