@@ -124,6 +124,21 @@ describe('Reservar un punto de publicidad', () => {
     return screen.findByTestId('availability-calendar');
   };
 
+  it('un producto de una subcategoría se anuncia sobre su categoría principal, y se avisa de que se ve en todas sus subcategorías', async () => {
+    api.placements.mockResolvedValue({ status: 200, data: [placement({ key: 'category-hero-banner', label: 'Cabecera de categoría', scope: 'CATEGORY' })] });
+    api.categories.mockResolvedValue([
+      { id: 'c0', name: 'Panadería y Pastelería', slug: 'panaderia-pasteleria' },
+      { id: 'c1', name: 'Pan artesano', slug: 'pan-artesano', parentId: 'c0' },
+    ]);
+    render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-product'));
+    await userEvent.click(await screen.findByTestId('placement-category-hero-banner'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.selectOptions(await screen.findByRole('combobox'), 'queso-curado');
+    expect(await screen.findByTestId('ad-category-scope')).toHaveTextContent('Panadería y Pastelería');
+    expect(screen.getByTestId('ad-category-scope')).toHaveTextContent('todas sus subcategorías');
+  });
+
   it('con pago en créditos: textos y packs en créditos, sin euros ni descuentos', async () => {
     api.placements.mockResolvedValue({
       status: 200,

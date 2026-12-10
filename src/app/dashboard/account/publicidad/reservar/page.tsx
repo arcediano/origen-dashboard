@@ -349,10 +349,15 @@ export default function ReservarPuntoPage() {
 
   const needsCategory = placement?.scope === 'CATEGORY';
   const needsTerritory = placement?.scope === 'TERRITORY';
-  const productCategorySlug = useMemo(
-    () => (product ? (categories.find((c) => c.id === product.categoryId)?.slug ?? '') : ''),
-    [product, categories],
-  );
+  // La publicidad de categoría se contrata sobre la categoría principal y se ve en todas sus subcategorías: si el producto es de una
+  // subcategoría, el contexto es su categoría principal.
+  const productCategory = useMemo(() => {
+    if (!product) return undefined;
+    const own = categories.find((c) => c.id === product.categoryId);
+    return own?.parentId ? (categories.find((c) => c.id === own.parentId) ?? own) : own;
+  }, [product, categories]);
+  const productCategorySlug = productCategory?.slug ?? '';
+  const mainCategories = useMemo(() => categories.filter((c) => !c.parentId), [categories]);
   const contextCategory = needsCategory ? (targetType === 'PRODUCT' ? productCategorySlug : categorySlug) : '';
 
   const destinoReady =
@@ -665,9 +670,10 @@ export default function ReservarPuntoPage() {
             {needsCategory && targetType === 'PRODUCER' && (
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-text-subtle">Categoría donde se verá el banner</Label>
+                <p className="text-xs text-text-subtle">Se contrata sobre la categoría y se ve también en todas sus subcategorías.</p>
                 <Select value={categorySlug} onValueChange={setCategorySlug}>
                   <SelectTrigger className="w-full"><SelectValue placeholder="Elige una categoría…" /></SelectTrigger>
-                  <SelectContent>{categories.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>)}</SelectContent>
+                  <SelectContent>{mainCategories.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             )}
@@ -685,6 +691,11 @@ export default function ReservarPuntoPage() {
                   </Select>
                 )}
               </div>
+            )}
+            {needsCategory && targetType === 'PRODUCT' && product && productCategory && (
+              <p className="rounded-xl border border-border-subtle bg-surface-alt p-3 text-sm text-origen-oscuro" data-testid="ad-category-scope">
+                El banner se verá en la categoría <strong>{productCategory.name}</strong> y en todas sus subcategorías.
+              </p>
             )}
             {needsCategory && targetType === 'PRODUCT' && product && !productCategorySlug && (
               <Alert variant="warning"><AlertDescription>No hemos podido identificar la categoría de este producto. Elige otro producto o revisa su categoría.</AlertDescription></Alert>
