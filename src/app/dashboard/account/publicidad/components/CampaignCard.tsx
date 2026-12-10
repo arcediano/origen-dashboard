@@ -14,7 +14,6 @@ export const PLACEMENT_LABELS: Record<string, string> = {
   'homepage-producers-carousel': 'Carrusel de productores',
   'catalog-hero-banner': 'Cabecera del catálogo',
   'category-hero-banner': 'Cabecera de categoría',
-  'producer-profile-hero-banner': 'Cabecera de perfil de productor',
   'territory-hero-banner': 'Cabecera de zona',
   'season-hero-banner': 'Cabecera de temporada',
   'producers-directory-banner': 'Banner del directorio de productores',
