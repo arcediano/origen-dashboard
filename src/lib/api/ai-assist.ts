@@ -1,6 +1,6 @@
 /**
  * Cliente del asistente de IA "Origen Assist" (formulario guiado de creación
- * de producto) + créditos de IA.
+ * de producto) + créditos.
  * Rutas: GET /ai-assist/quota · POST /ai-assist/assisted-product (gateway →
  * products-service). La API key de Anthropic vive solo en el backend.
  */
@@ -421,7 +421,7 @@ export async function getAiCreditPurchaseStatus(
   }
 }
 
-/** Una compra confirmada de créditos del asistente de IA (sección Facturación). */
+/** Una compra confirmada de créditos (sección Facturación). */
 export interface AiCreditPurchaseItem {
   id: string;
   credits: number;

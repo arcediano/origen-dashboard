@@ -1,5 +1,5 @@
 /**
- * Saldo de créditos del asistente de IA, compartido por la cabecera (escritorio y móvil) y cualquier pantalla que
+ * Saldo de créditos, compartido por la cabecera (escritorio y móvil) y cualquier pantalla que
  * quiera mostrarlo. Una sola petición por ventana de tiempo corta (la cabecera de escritorio y la móvil se montan a
  * la vez) y se actualiza sola cuando alguien gasta o compra créditos: quien lo hace llama a `notifyAiCreditsChanged()`.
  */

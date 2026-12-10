@@ -1,5 +1,5 @@
 /**
- * Tipos de la compra de créditos del asistente de IA (petición del humano,
+ * Tipos de la compra de créditos (petición del humano,
  * 2026-10-04): cuando el productor agota el cupo gratis, puede comprar
  * créditos con cobro real de tarjeta (Stripe PaymentIntent). 1 crédito =
  * 1,20 €; 10% de descuento desde 10 créditos, 20% desde 20 — el backend es

@@ -31,7 +31,7 @@ const TYPE_OPTIONS: Array<{ value: OriginDocType | 'all'; label: string }> = [
   { value: 'commission', label: 'Comisión' },
   { value: 'credit-note', label: 'Rectificativas' },
   { value: 'advertising', label: 'Publicidad' },
-  { value: 'ai-credits', label: 'Créditos de IA' },
+  { value: 'ai-credits', label: 'Créditos' },
 ];
 
 export interface OriginDocumentFiltersProps {
