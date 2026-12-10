@@ -31,11 +31,7 @@ export function ProfileVisibilityCard({ profile, className }: Props) {
         icon={<Sparkles className="h-5 w-5" />}
         title="Cómo destacar en Productores"
         description="Cuanto más cuentes de ti, más te verán los compradores en la web y en la app."
-      >
-        <Badge variant={storiesReady ? 'success' : 'warning'} size="xs">
-          {doneCount} de {items.length}
-        </Badge>
-      </CardIconHeader>
+      />
 
       <p
         className={cn('mb-3 rounded-xl p-3 text-sm', storiesReady ? 'bg-feedback-success-subtle text-feedback-success-text' : 'bg-feedback-warning-subtle text-feedback-warning-text')}
@@ -54,24 +50,33 @@ export function ProfileVisibilityCard({ profile, className }: Props) {
         )}
       </p>
 
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-origen-bosque">Tu ficha</p>
+        <Badge variant={storiesReady ? 'success' : 'warning'} size="xs">
+          {doneCount} de {items.length} completado
+        </Badge>
+      </div>
+
       <ul className="divide-y divide-border-subtle">
         {items.map((item) => (
-          <li key={item.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+          <li key={item.id} className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
             {item.done ? (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-hoja-tinta" aria-hidden="true" />
             ) : (
               <Circle className="mt-0.5 h-5 w-5 shrink-0 text-text-subtle" aria-hidden="true" />
             )}
-            <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1">
               <p className={cn('text-sm font-medium', item.done ? 'text-text-subtle' : 'text-origen-oscuro')}>
                 <span className="sr-only">{item.done ? 'Hecho: ' : 'Pendiente: '}</span>
                 {item.label}
                 {item.requiredForStories && !item.done && <span className="ml-2 rounded-full bg-feedback-warning-subtle px-2 py-0.5 text-[11px] font-semibold text-feedback-warning-text">Imprescindible</span>}
               </p>
               {!item.done && <p className="text-xs text-text-subtle">{item.hint}</p>}
+              </div>
             </div>
             {!item.done && (
-              <Button asChild variant="outline" size="sm" className={cn(TINTED_BUTTON, 'shrink-0')}>
+              <Button asChild variant="outline" size="sm" className={cn(TINTED_BUTTON, 'ml-8 w-fit shrink-0 sm:ml-0')}>
                 <Link href={item.href}>
                   Completar
                   <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
