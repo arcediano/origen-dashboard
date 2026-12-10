@@ -41,7 +41,7 @@ function buildSections(company: CompanyInfo | null) {
     number: '4',
     title: 'Propiedad intelectual e industrial',
     content:
-      'Todos los contenidos de la plataforma — incluyendo textos, imágenes, logotipos, diseños, código fuente y arquitectura — son propiedad de ORIGEN MARKETPLACE S.L. o de sus licenciantes y están protegidos por la legislación española e internacional sobre propiedad intelectual e industrial. Queda expresamente prohibida su reproducción, distribución o comunicación pública sin autorización escrita previa.',
+      'Todos los contenidos de la plataforma — incluyendo textos, imágenes, logotipos, diseños, código fuente y arquitectura — son propiedad del titular de la plataforma (identificado en el apartado 1) o de sus licenciantes y están protegidos por la legislación española e internacional sobre propiedad intelectual e industrial. Queda expresamente prohibida su reproducción, distribución o comunicación pública sin autorización escrita previa.',
   },
   {
     number: '5',
