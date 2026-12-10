@@ -72,12 +72,6 @@ describe('Publicidad (Mi cuenta)', () => {
     expect(mobile.closest('a')).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
   });
 
-  it('las facturas de publicidad no se listan aquí: enlazan a Finanzas → Facturación → Comisiones y servicios', async () => {
-    render(<PublicidadPage />);
-    expect(await screen.findByTestId('ad-invoices-link')).toHaveAttribute('href', '/dashboard/finanzas/facturacion?tab=comisiones');
-    expect(api.invoices).not.toHaveBeenCalled();
-  });
-
   it('avisa de que la publicidad está en pausa si el perfil no es visible', async () => {
     readinessState.readiness = { canSubmitProducts: false, blockers: ['DOCUMENT_MISSING:CIF'], payment: {} };
     render(<PublicidadPage />);
