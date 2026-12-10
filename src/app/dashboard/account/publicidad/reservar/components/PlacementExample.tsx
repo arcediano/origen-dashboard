@@ -10,7 +10,7 @@ import { ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AdFormat } from '@/lib/api/ad-reservations';
 
-type Block = 'nav' | 'hero' | 'chips' | 'grid' | 'cards' | 'title' | 'list' | 'profile' | 'ad';
+type Block = 'nav' | 'hero' | 'chips' | 'grid' | 'cards' | 'title' | 'list' | 'ad';
 
 interface Layout {
   app?: boolean;
@@ -31,7 +31,6 @@ const LAYOUTS: Record<string, Layout> = {
   'territory-hero-banner': { page: 'Página de una zona', where: 'Bajo la cabecera de la zona', heading: 'Productos de la zona', blocks: ['nav', 'hero', 'ad', 'title', 'grid'] },
   'season-hero-banner': { page: 'Tienda · productos de temporada', where: 'Arriba del todo, sobre el listado', heading: 'De temporada', blocks: ['nav', 'ad', 'title', 'grid'] },
   'producers-directory-banner': { page: 'Directorio de productores', where: 'Arriba del todo, antes de la portada', heading: 'Productores', blocks: ['nav', 'ad', 'hero', 'list'] },
-  'producer-profile-hero-banner': { page: 'Perfil de un productor', where: 'Entre su portada y sus productos', heading: 'Sus productos', blocks: ['nav', 'profile', 'grid'] },
   'app-home-banner': { app: true, page: 'App · inicio', where: 'Bajo las categorías', blocks: ['nav', 'chips', 'ad', 'grid'] },
 };
 
@@ -140,20 +139,6 @@ function render(block: Block, layout: Layout, format: AdFormat, i: number) {
               <Plain label="Productor" className="h-3 flex-1" />
             </div>
           ))}
-        </div>
-      );
-    case 'profile':
-      return (
-        <div key={i} className="space-y-1.5">
-          <Plain label="Portada del productor" className="h-7" />
-          <div className="flex items-center gap-1.5">
-            <div className={cn(bar, 'h-5 w-5 shrink-0 rounded-full')} />
-            <span className="text-[9px] font-bold text-origen-bosque">Nombre del productor</span>
-          </div>
-          <div className="flex gap-1.5">
-            <CardSlot />
-            {[0, 1].map((n) => <Plain key={n} label="Producto" className="h-11 flex-1" />)}
-          </div>
         </div>
       );
     case 'ad':
