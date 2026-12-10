@@ -58,6 +58,7 @@ export async function saveOnboardingStep(stepIndex: number, form: OnboardingForm
         logoKey,
         bannerKey,
         teamPhotoKeys: teamKeys.filter((k): k is string => Boolean(k)),
+        tagline: form.step2.tagline?.trim(),
         introVideoUrl: form.step2.introVideo,
       });
       return {

@@ -155,6 +155,7 @@ export function hydrateOnboardingForm(d: OnboardingData, prev: OnboardingFormDat
       logo: logoKey && logoUrl ? fileFromKey(logoKey, logoUrl, 'logo') : prev.step2.logo,
       banner: bannerKey && bannerUrl ? fileFromKey(bannerKey, bannerUrl, 'banner') : prev.step2.banner,
       teamPhotos: teamPhotos.length > 0 ? teamPhotos : prev.step2.teamPhotos,
+      tagline: story?.tagline ?? prev.step2.tagline,
       introVideo: story?.introVideoUrl ?? prev.step2.introVideo,
     },
     step3: logistics

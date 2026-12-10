@@ -25,11 +25,13 @@ describe('paso 1', () => {
 });
 
 describe('paso 2', () => {
-  it('logo obligatorio; vídeo opcional pero válido', () => {
-    expect(ids(1, form())).toEqual(['onb-logo']);
+  it('eslogan y logo obligatorios; vídeo opcional pero válido', () => {
+    expect(ids(1, form())).toEqual(['onb-tagline', 'onb-logo']);
     const logo = { id: 'k', key: 'k', name: 'l', size: 0, type: 'image/png' };
-    expect(ids(1, form({ step2: { ...INITIAL_FORM_DATA.step2, logo, introVideo: 'https://ejemplo.com/v' } }))).toEqual(['onb-video']);
-    expect(ids(1, form({ step2: { ...INITIAL_FORM_DATA.step2, logo, introVideo: 'https://youtu.be/abc' } }))).toEqual([]);
+    const tagline = 'Queso de cabra artesano';
+    expect(ids(1, form({ step2: { ...INITIAL_FORM_DATA.step2, logo, tagline: 'ab' } }))).toEqual(['onb-tagline']);
+    expect(ids(1, form({ step2: { ...INITIAL_FORM_DATA.step2, logo, tagline, introVideo: 'https://ejemplo.com/v' } }))).toEqual(['onb-video']);
+    expect(ids(1, form({ step2: { ...INITIAL_FORM_DATA.step2, logo, tagline, introVideo: 'https://youtu.be/abc' } }))).toEqual([]);
   });
 });
 

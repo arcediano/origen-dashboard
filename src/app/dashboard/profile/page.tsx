@@ -79,6 +79,8 @@ export default function ProfilePage() {
         businessChecks.location,
         businessChecks.categories,
         businessChecks.logo,
+        // Eslogan obligatorio; `undefined` si el backend aún no lo envía.
+        businessChecks.tagline ?? { passed: true },
       ].every((check) => check.passed)
     : Boolean(producer?.categories && producer.categories.length > 0);
 
