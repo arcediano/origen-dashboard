@@ -5,6 +5,9 @@ import {
   daysBetween,
   firstBookableDay,
   isReservable,
+  OBJECTIVE_INFO,
+  CPD_TERMS,
+  placementsForObjective,
   PACK_DAYS,
   packTotalCents,
   madridToday,
@@ -60,6 +63,26 @@ describe('fechas de una reserva', () => {
     expect(packTotalCents(15, 3)).toBe(4050);
     expect(packTotalCents(15, 5)).toBe(6000);
     expect(packTotalCents(15, 5) / 5).toBeLessThan(packTotalCents(15, 3) / 3);
+  });
+});
+
+describe('objetivo comercial', () => {
+  it('filtra los puntos por el destino que admiten', () => {
+    const both = placement({ key: 'a', allowsProduct: true, allowsProducer: true });
+    const onlyProduct = placement({ key: 'b', allowsProduct: true, allowsProducer: false });
+    const onlyProducer = placement({ key: 'c', allowsProduct: false, allowsProducer: true });
+    const all = [both, onlyProduct, onlyProducer];
+    expect(placementsForObjective(all, 'STORE').map((p) => p.key)).toEqual(['a', 'c']);
+    expect(placementsForObjective(all, 'PRODUCT').map((p) => p.key)).toEqual(['a', 'b']);
+  });
+
+  it('cada objetivo fija el tipo de destino', () => {
+    expect(OBJECTIVE_INFO.STORE.target).toBe('PRODUCER');
+    expect(OBJECTIVE_INFO.PRODUCT.target).toBe('PRODUCT');
+  });
+
+  it('el texto de cobro no promete impresiones ni clics', () => {
+    expect(CPD_TERMS).toContain('no garantizamos');
   });
 });
 

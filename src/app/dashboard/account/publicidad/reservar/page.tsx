@@ -49,7 +49,10 @@ import {
   formatCredits,
   formatEur,
   isReservable,
-  targetsOf,
+  OBJECTIVE_INFO,
+  CPD_TERMS,
+  placementsForObjective,
+  type AdObjective,
   windowError,
   addDays,
 } from '@/lib/ad-reservation-flow';
@@ -71,6 +74,7 @@ import { fetchCategories, type CategoryOption } from '@/lib/api/categories';
 import { getProducerProfile } from '@/lib/api/producers';
 import { reviewAdBannerText, type AdTextReview } from '@/lib/api/ai-assist';
 import { AdBannerPreview, type PreviewDevice } from './components/AdBannerPreview';
+import { EDITORIAL_PLACEMENTS, PRODUCER_CARD_PLACEMENTS, SponsoredPreview } from './components/SponsoredPreview';
 import { packSelection, toDayMap } from '@/lib/ad-calendar';
 import { PlacementExample } from './components/PlacementExample';
 import { AvailabilityCalendar } from './components/AvailabilityCalendar';
@@ -84,9 +88,9 @@ const STEPS: { id: Step; label: string; hint: string; title: string; intro: stri
     id: 'punto',
     label: 'Dónde',
     hint: 'Sitio de la web y la app',
-    title: 'Elige dónde se verá tu publicidad',
-    intro: 'Cada punto es un sitio distinto de Origen, en la web y en la app. Los de la portada y las cabeceras los ven más compradores; los de categoría llegan a quien ya busca algo parecido a lo tuyo.',
-    needs: 'Solo tienes que elegir un punto. El precio por día es orientativo: el total lo ves en el paso 3.',
+    title: 'Elige tu objetivo y dónde se verá',
+    intro: 'Empieza por lo que quieres conseguir: dar visibilidad a tu tienda o promocionar un producto. Te enseñamos solo los puntos de Origen compatibles, en la web y en la app.',
+    needs: 'Elige un objetivo y un punto. El precio por día es orientativo: el total lo ves en el paso 3.',
   },
   {
     id: 'destino',
@@ -253,6 +257,8 @@ export default function ReservarPuntoPage() {
   const [placements, setPlacements] = useState<AdPlacement[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [placement, setPlacement] = useState<AdPlacement | null>(null);
+  const [objective, setObjective] = useState<AdObjective | null>(null);
+  const visiblePlacements = useMemo(() => (placements && objective ? placementsForObjective(placements, objective) : []), [placements, objective]);
   /** Las reservas se pagan con créditos (en vez de tarjeta): textos y precios en créditos. */
   const creditsMode = placement ? !!placement.payWithCredits : !!placements?.some((p) => p.payWithCredits);
 
@@ -343,10 +349,15 @@ export default function ReservarPuntoPage() {
 
   const needsCategory = placement?.scope === 'CATEGORY';
   const needsTerritory = placement?.scope === 'TERRITORY';
-  const productCategorySlug = useMemo(
-    () => (product ? (categories.find((c) => c.id === product.categoryId)?.slug ?? '') : ''),
-    [product, categories],
-  );
+  // La publicidad de categoría se contrata sobre la categoría principal y se ve en todas sus subcategorías: si el producto es de una
+  // subcategoría, el contexto es su categoría principal.
+  const productCategory = useMemo(() => {
+    if (!product) return undefined;
+    const own = categories.find((c) => c.id === product.categoryId);
+    return own?.parentId ? (categories.find((c) => c.id === own.parentId) ?? own) : own;
+  }, [product, categories]);
+  const productCategorySlug = productCategory?.slug ?? '';
+  const mainCategories = useMemo(() => categories.filter((c) => !c.parentId), [categories]);
   const contextCategory = needsCategory ? (targetType === 'PRODUCT' ? productCategorySlug : categorySlug) : '';
 
   const destinoReady =
@@ -586,20 +597,47 @@ export default function ReservarPuntoPage() {
             ) : placements.length === 0 ? (
               <Card><EmptyState size="sm" icon={<Megaphone className="h-6 w-6" />} title="Sin puntos disponibles" description="Ahora mismo no hay puntos de publicidad abiertos a reserva. Vuelve a mirar más adelante." /></Card>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {placements.map((p) => (
-                  <ChoiceCard key={p.key} selected={placement?.key === p.key} onClick={() => { setPlacement(p); setTargetType(targetsOf(p).length === 1 ? targetsOf(p)[0] : null); setProduct(null); setQuote(null); }} testId={`placement-${p.key}`}>
-                    <div className="flex items-start justify-between gap-2 pr-6">
-                      <p className="font-semibold text-origen-bosque">{p.label}</p>
-                      <Badge variant="neutral" size="sm">{SURFACE_LABELS[p.surface]}</Badge>
+              <>
+                <div role="group" aria-label="Objetivo de la campaña" className="grid gap-3 sm:grid-cols-2">
+                  {(Object.keys(OBJECTIVE_INFO) as AdObjective[]).map((o) => (
+                    <ChoiceCard
+                      key={o}
+                      selected={objective === o}
+                      testId={`objective-${o.toLowerCase()}`}
+                      onClick={() => { setObjective(o); setPlacement(null); setTargetType(null); setProduct(null); setQuote(null); }}
+                    >
+                      <p className="font-semibold text-origen-bosque">{OBJECTIVE_INFO[o].label}</p>
+                      <p className="mt-1 text-sm text-text-subtle">{OBJECTIVE_INFO[o].description}</p>
+                    </ChoiceCard>
+                  ))}
+                </div>
+                {objective === null ? (
+                  <p className="text-sm text-text-subtle" data-testid="objective-hint">Elige primero qué quieres conseguir y te enseñaremos los puntos compatibles.</p>
+                ) : visiblePlacements.length === 0 ? (
+                  <Card><EmptyState size="sm" icon={<Megaphone className="h-6 w-6" />} title="Sin puntos para este objetivo" description="Ahora mismo no hay puntos abiertos a reserva para este objetivo. Prueba con el otro o vuelve más adelante." /></Card>
+                ) : (
+                  <div className="space-y-3">
+                    <Alert variant="info" data-testid="billing-terms"><AlertDescription><strong>Cómo se cobra:</strong> {CPD_TERMS}</AlertDescription></Alert>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {visiblePlacements.map((p) => (
+                        <ChoiceCard key={p.key} selected={placement?.key === p.key} onClick={() => { setPlacement(p); setTargetType(OBJECTIVE_INFO[objective].target); setProduct(null); setQuote(null); }} testId={`placement-${p.key}`}>
+                          <div className="flex items-start justify-between gap-2 pr-6">
+                            <p className="font-semibold text-origen-bosque">{p.label}</p>
+                            <Badge variant="neutral" size="sm">{SURFACE_LABELS[p.surface]}</Badge>
+                          </div>
+                          <p className="mt-1 text-sm text-text-subtle">{p.description}</p>
+                          <p className="mt-2 text-xs text-text-subtle">{FORMAT_INFO[p.format].label} · {FORMAT_INFO[p.format].size} · Pago por días</p>
+                          <PlacementExample placementKey={p.key} format={p.format} className="mt-3" />
+                          <p className="mt-3 text-sm"><span className="text-text-subtle">Desde </span><strong className="text-origen-bosque">{p.payWithCredits && p.dailyPriceCredits ? formatCredits(p.dailyPriceCredits) : formatEur(Math.round(p.dailyRate * 100))}</strong> <span className="text-text-subtle">/ día{p.payWithCredits ? '' : ' (IVA incl.)'} · los días se eligen en el paso 3</span></p>
+                        </ChoiceCard>
+                      ))}
                     </div>
-                    <p className="mt-1 text-sm text-text-subtle">{p.description}</p>
-                    <p className="mt-2 text-xs text-text-subtle">{FORMAT_INFO[p.format].label} · {FORMAT_INFO[p.format].size}</p>
-                    <PlacementExample placementKey={p.key} format={p.format} className="mt-3" />
-                    <p className="mt-3 text-sm"><span className="text-text-subtle">Desde </span><strong className="text-origen-bosque">{p.payWithCredits && p.dailyPriceCredits ? formatCredits(p.dailyPriceCredits) : formatEur(Math.round(p.dailyRate * 100))}</strong> <span className="text-text-subtle">/ día{p.payWithCredits ? '' : ' (IVA incl.)'} · los días se eligen en el paso 3</span></p>
-                  </ChoiceCard>
-                ))}
-              </div>
+                  </div>
+                )}
+                {objective === 'PRODUCT' && (
+                  <p className="text-xs text-text-subtle" data-testid="cpc-notice">Los productos también podrán promocionarse en catálogo, búsqueda y categorías con pago por clic. Aún no está disponible para contratar.</p>
+                )}
+              </>
             )}
             <div className="flex justify-end">
               <Button variant="primary" className="w-full sm:w-auto" disabled={!placement} onClick={() => { void loadTargets(); setStep('destino'); }}>Continuar</Button>
@@ -610,18 +648,7 @@ export default function ReservarPuntoPage() {
         {/* 2 · Qué */}
         {step === 'destino' && placement && (
           <section className="space-y-4" aria-label="Qué promocionas">
-            {targetsOf(placement).length > 1 && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <ChoiceCard selected={targetType === 'PRODUCT'} onClick={() => setTargetType('PRODUCT')} testId="target-product">
-                  <p className="font-semibold text-origen-bosque">Un producto</p>
-                  <p className="mt-1 text-sm text-text-subtle">El banner lleva a la ficha del producto.</p>
-                </ChoiceCard>
-                <ChoiceCard selected={targetType === 'PRODUCER'} onClick={() => { setTargetType('PRODUCER'); setProduct(null); }} testId="target-producer">
-                  <p className="font-semibold text-origen-bosque">Mi perfil de productor</p>
-                  <p className="mt-1 text-sm text-text-subtle">Lleva a tu página. Lo revisa una persona del equipo antes de publicarse.</p>
-                </ChoiceCard>
-              </div>
-            )}
+            {/* El objetivo del paso 1 ya decide qué se promociona: aquí solo se concreta (producto o perfil). */}
             {targetType === 'PRODUCT' && (
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-text-subtle">Producto</Label>
@@ -643,9 +670,10 @@ export default function ReservarPuntoPage() {
             {needsCategory && targetType === 'PRODUCER' && (
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-text-subtle">Categoría donde se verá el banner</Label>
+                <p className="text-xs text-text-subtle">Se contrata sobre la categoría y se ve también en todas sus subcategorías.</p>
                 <Select value={categorySlug} onValueChange={setCategorySlug}>
                   <SelectTrigger className="w-full"><SelectValue placeholder="Elige una categoría…" /></SelectTrigger>
-                  <SelectContent>{categories.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>)}</SelectContent>
+                  <SelectContent>{mainCategories.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             )}
@@ -663,6 +691,11 @@ export default function ReservarPuntoPage() {
                   </Select>
                 )}
               </div>
+            )}
+            {needsCategory && targetType === 'PRODUCT' && product && productCategory && (
+              <p className="rounded-xl border border-border-subtle bg-surface-alt p-3 text-sm text-origen-oscuro" data-testid="ad-category-scope">
+                El banner se verá en la categoría <strong>{productCategory.name}</strong> y en todas sus subcategorías.
+              </p>
             )}
             {needsCategory && targetType === 'PRODUCT' && product && !productCategorySlug && (
               <Alert variant="warning"><AlertDescription>No hemos podido identificar la categoría de este producto. Elige otro producto o revisa su categoría.</AlertDescription></Alert>
@@ -788,7 +821,11 @@ export default function ReservarPuntoPage() {
                         aria-checked={o.on ? showcase : !showcase}
                         disabled={o.disabled}
                         data-testid={`showcase-${o.id}`}
-                        onClick={() => setUseShowcase(o.on)}
+                        onClick={() => {
+                          setUseShowcase(o.on);
+                          // Al pasar a «una foto de mi perfil» la vista previa debe enseñar una foto del perfil, no la del producto que quedó del collage.
+                          if (!o.on && (!imageUrl || !profilePhotos.includes(imageUrl))) setImageUrl(profilePhotos[0] ?? null);
+                        }}
                         className={cn('min-h-11 rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:cursor-not-allowed disabled:opacity-60', (o.on ? showcase : !showcase) ? 'border-origen-bosque bg-origen-pradera/5' : 'border-border-subtle bg-surface-alt hover:border-origen-pradera/60')}
                       >
                         <span className="block text-sm font-semibold text-origen-bosque">{o.label}</span>
@@ -890,8 +927,14 @@ export default function ReservarPuntoPage() {
                   ))}
                 </div>
               </div>
+              {targetType === 'PRODUCER' && producer && (PRODUCER_CARD_PLACEMENTS as readonly string[]).includes(placement.key) ? (
+                <SponsoredPreview kind="card" wide={placement.key === 'producers-directory-banner'} device={device} imageUrl={imageUrl} collage={showcase ? topProducts.map((p) => p.image as string) : null} headline={headline} tagline={tagline} ctaText={ctaText} producer={{ name: producer.name, logoUrl: producer.logoUrl, city: producer.city }} />
+              ) : targetType === 'PRODUCER' && producer && (EDITORIAL_PLACEMENTS as readonly string[]).includes(placement.key) ? (
+                <SponsoredPreview kind="editorial" device={device} imageUrl={imageUrl} collage={showcase ? topProducts.map((p) => p.image as string) : null} headline={headline} tagline={tagline} ctaText={ctaText} producer={{ name: producer.name, logoUrl: producer.logoUrl, city: producer.city }} />
+              ) : (
               <AdBannerPreview format={placement.format} device={device} imageUrl={imageUrl} headline={headline} tagline={tagline} ctaText={ctaText} layout="SPLIT" collage={showcase ? topProducts.map((p) => p.image as string) : null} producer={targetType === 'PRODUCER' && producer ? { name: producer.name, logoUrl: producer.logoUrl, city: producer.city } : null} priceFrom={targetType === 'PRODUCT' && product?.price ? formatEur(Math.round(product.price * 100)) : null} />
-              <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
+                           )}
+                           <p className="text-xs text-text-subtle">En «{placement.label}» ({SURFACE_LABELS[placement.surface].toLowerCase()}). La etiqueta «Publicidad» se muestra siempre.</p>
             </div>
 
             {textBlock && (

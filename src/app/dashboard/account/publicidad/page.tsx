@@ -2,13 +2,13 @@
 
 /**
  * Campañas y rendimiento (menú Marketing → Publicidad): reservar un punto, el rendimiento medido y las campañas del productor.
- * Las facturas de publicidad viven en Finanzas → Facturación → Comisiones y servicios (aquí solo hay un enlace). Diseñada primero para móvil:
+ * Diseñada primero para móvil:
  * una columna, bloques completos y rejilla de dos columnas desde escritorio.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, EyeOff, Megaphone, Receipt, RefreshCw } from 'lucide-react';
+import { EyeOff, Megaphone, RefreshCw } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -22,9 +22,12 @@ import {
   toast,
 } from '@arcediano/ux-library';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
-import { deleteCampaign, fetchMyCampaigns, type Campaign, type CampaignStatus } from '@/lib/api/campaigns';
+import { deleteCampaign, fetchMyCampaigns, type Campaign } from '@/lib/api/campaigns';
 import { CampanasFilters } from './components/CampanasFilters';
-import { CampaignCard, PLACEMENT_LABELS } from './components/CampaignCard';
+import { CampaignRow } from './components/CampaignRow';
+import { PLACEMENT_LABELS } from './components/CampaignCard';
+import type { CampaignFilter } from './components/CampanasFilters';
+import { campaignPhase, isHistoryPhase } from '@/lib/campaign-phase';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { CampaignPerformance } from './components/CampaignPerformance';
 import { useReadiness } from '@/contexts/ReadinessContext';
@@ -35,7 +38,7 @@ export default function PublicidadPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<CampaignStatus | 'ALL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<CampaignFilter>('ALL');
   const { readiness } = useReadiness();
   const [search, setSearch] = useState('');
   const isFirstLoad = useRef(true);
@@ -46,7 +49,7 @@ export default function PublicidadPage() {
       if (initial) setLoading(true);
       else setRefreshing(true);
       setError(null);
-      const result = await fetchMyCampaigns({ status: statusFilter === 'ALL' ? undefined : statusFilter, limit: 50 });
+      const result = await fetchMyCampaigns({ limit: 100 });
       setLoading(false);
       setRefreshing(false);
       if (result.error) setError(result.error);
@@ -55,7 +58,7 @@ export default function PublicidadPage() {
         isFirstLoad.current = false;
       }
     },
-    [statusFilter],
+    [],
   );
 
   useEffect(() => {
@@ -72,14 +75,25 @@ export default function PublicidadPage() {
   if (showPageLoader) return <PageLoader message="Cargando publicidad..." className="animate-fade-in" />;
   if (error && !loading) return <PageError title="Error al cargar la publicidad" message={error} onRetry={() => void load()} />;
 
-  const active = campaigns.filter((c) => c.status === 'ACTIVE').length;
-  const pending = campaigns.filter((c) => c.status === 'PENDING_REVIEW').length;
+  // «Activa» es solo lo que se ve ahora: una aprobada cuyo periodo no ha empezado está programada, y una vencida, finalizada.
+  const phases = new Map(campaigns.map((c) => [c.id, campaignPhase(c)]));
+  const count = (p: string) => campaigns.filter((c) => phases.get(c.id) === p).length;
+  const active = count('ACTIVE');
+  const scheduled = count('SCHEDULED');
+  const pending = count('PENDING_REVIEW');
+  const historyCount = campaigns.filter((c) => isHistoryPhase(phases.get(c.id)!)).length;
 
   // Sin perfil visible la publicidad no se emite (sigue pagada): se avisa aquí, donde el productor mira sus campañas.
   const visibilityAlert = buildVisibilityAlert(readiness);
 
   const q = search.trim().toLowerCase();
-  const visible = q ? campaigns.filter((c) => (c.headline ?? '').toLowerCase().includes(q) || c.productSlug.toLowerCase().includes(q)) : campaigns;
+  const byFilter = campaigns.filter((c) => {
+    const phase = phases.get(c.id)!;
+    if (statusFilter === 'ALL') return !isHistoryPhase(phase);
+    if (statusFilter === 'HISTORY') return isHistoryPhase(phase);
+    return phase === statusFilter;
+  });
+  const visible = q ? byFilter.filter((c) => (c.headline ?? '').toLowerCase().includes(q) || c.productSlug.toLowerCase().includes(q)) : byFilter;
 
   return (
     <div className="w-full">
@@ -91,7 +105,7 @@ export default function PublicidadPage() {
             badgeText="Publicidad"
             badgeIcon={Megaphone}
             tooltip="Publicidad"
-            tooltipDetailed="Aquí ves cuántas veces se ha visto y pulsado tu publicidad y el estado de cada campaña. Las facturas de publicidad están en Finanzas → Facturación → Comisiones y servicios."
+            tooltipDetailed="Aquí ves cuántas veces se ha visto y pulsado tu publicidad y el estado de cada campaña."
             actions={
               // En móvil el botón junto al título lo apretaba en tres líneas: allí va en su propia fila (abajo).
               <Link href="/dashboard/account/publicidad/reservar" className="hidden sm:block">
@@ -147,8 +161,9 @@ export default function PublicidadPage() {
                 ) : (
                   <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Resumen de campañas" data-testid="campaign-summary">
                     <li><Badge variant="success" size="sm">{active} {active === 1 ? 'activa' : 'activas'}</Badge></li>
+                    {scheduled > 0 && <li><Badge variant="leaf" size="sm">{scheduled} {scheduled === 1 ? 'programada' : 'programadas'}</Badge></li>}
                     <li><Badge variant="warning" size="sm">{pending} en revisión</Badge></li>
-                    <li><Badge variant="neutral" size="sm">{campaigns.length} en total</Badge></li>
+                    {historyCount > 0 && <li><Badge variant="neutral" size="sm">{historyCount} en el historial</Badge></li>}
                   </ul>
                 )}
               </div>
@@ -185,29 +200,13 @@ export default function PublicidadPage() {
                 />
               </Card>
             ) : (
-              <div className="space-y-3">
+              <ul className="space-y-2" aria-label="Campañas">
                 {visible.map((c) => (
-                  <CampaignCard key={c.id} campaign={c} onDelete={(id) => void handleDelete(id)} />
+                  <CampaignRow key={c.id} campaign={c} onDelete={(id) => void handleDelete(id)} />
                 ))}
-              </div>
+              </ul>
             )}
           </section>
-
-          {/* Las facturas de publicidad viven en Finanzas */}
-          <Link
-            href="/dashboard/finanzas/facturacion?tab=comisiones"
-            className="flex items-center gap-3 rounded-2xl border border-border bg-surface-alt p-4 shadow-subtle transition-colors hover:border-origen-pradera"
-            data-testid="ad-invoices-link"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-origen-pastel">
-              <Receipt className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-origen-bosque">Facturas de publicidad</span>
-              <span className="block text-sm text-text-subtle">Las encuentras en Finanzas → Facturación → Comisiones y servicios, con sus rectificativas.</span>
-            </span>
-            <ChevronRight className="h-5 w-5 shrink-0 text-origen-pino" aria-hidden="true" />
-          </Link>
         </div>
       </MobilePullRefresh>
     </div>

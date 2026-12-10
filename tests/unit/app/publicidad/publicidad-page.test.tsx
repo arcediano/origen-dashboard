@@ -12,10 +12,14 @@ vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness
 vi.mock('@/app/dashboard/account/publicidad/components/CampanasFilters', () => ({ CampanasFilters: () => <div data-testid="filters" /> }));
 
 import PublicidadPage from '@/app/dashboard/account/publicidad/page';
+import { addDays, madridToday } from '@/lib/ad-reservation-flow';
+
+const TODAY = madridToday();
+const iso = (n: number) => `${addDays(TODAY, n)}T00:00:00.000Z`;
 
 const campaign = (id: string, over: Record<string, unknown> = {}) => ({
   id, type: 'CPD', status: 'ACTIVE', productSlug: 'queso', placement: 'catalog-hero-banner', headline: 'Queso curado de cueva', tagline: null, ctaText: null,
-  startsAt: '2026-12-01T00:00:00.000Z', endsAt: '2026-12-07T00:00:00.000Z', cpcBid: null, dailyBudget: null, remainingBudget: null, pricePerDay: 15,
+  startsAt: iso(-1), endsAt: iso(5), cpcBid: null, dailyBudget: null, remainingBudget: null, pricePerDay: 15,
   producerCode: null, categorySlug: null, targetType: 'PRODUCT', paymentStatus: 'PAID', amountPaidCents: 10500, createdAt: '', updatedAt: '', ...over,
 });
 
@@ -27,7 +31,7 @@ describe('Publicidad (Mi cuenta)', () => {
     api.invoices.mockResolvedValue({ status: 200, data: { items: [], total: 0, page: 1, limit: 10 } });
     api.campaigns.mockResolvedValue({
       status: 200,
-      data: { data: [campaign('1', { status: 'PENDING_REVIEW' }), campaign('2'), campaign('3', { type: 'CPC', pricePerDay: null, cpcBid: 0.4, dailyBudget: 10, remainingBudget: 6.4, placement: 'catalog-inline', paymentStatus: 'UNPAID' })], total: 3 },
+      data: { data: [campaign('1', { status: 'PENDING_REVIEW' }), campaign('2'), campaign('3', { type: 'CPC', pricePerDay: null, cpcBid: 0.4, dailyBudget: 10, remainingBudget: 6.4, placement: 'catalog-inline', paymentStatus: 'UNPAID', startsAt: null, endsAt: null }), campaign('4', { startsAt: iso(3), endsAt: iso(4) }), campaign('5', { startsAt: iso(-20), endsAt: iso(-10) })], total: 5 },
     });
   });
 
@@ -37,24 +41,25 @@ describe('Publicidad (Mi cuenta)', () => {
     expect(screen.getByTestId('reserve-cta').closest('a')).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
   });
 
-  it('resume las campañas en una línea y las pinta compactas: fechas en una sola línea y estado', async () => {
+  it('distingue activa (se ve ahora) de programada (aprobada, aún no visible) y manda las vencidas al historial', async () => {
     render(<PublicidadPage />);
     const summary = await screen.findByTestId('campaign-summary');
     expect(summary).toHaveTextContent('2 activas');
+    expect(summary).toHaveTextContent('1 programada');
     expect(summary).toHaveTextContent('1 en revisión');
-    expect(summary).toHaveTextContent('3 en total');
-    // El resumen cuelga de «Mis campañas» (habla de ellas), no del bloque de rendimiento.
+    expect(summary).toHaveTextContent('1 en el historial');
     expect(screen.getByRole('heading', { name: 'Mis campañas' }).closest('section')).toContainElement(summary);
     expect(screen.getByTestId('campaign-performance')).not.toContainElement(summary);
-    const cards = await screen.findAllByTestId('campaign-card');
-    expect(cards).toHaveLength(3);
-    expect(cards[0]).toHaveTextContent('En revisión');
-    expect(cards[0]).toHaveTextContent('1 dic 2026 – 7 dic 2026 · 7 días');
-    expect(cards[0]).toHaveTextContent('15,00 € / día · Pagado 105,00 € (IVA incl.)');
-    expect(cards[0]).toHaveTextContent('Por días · Cabecera del catálogo');
-    expect(cards[2]).toHaveTextContent('Por clic · Dentro de tienda');
-    expect(cards[2]).toHaveTextContent('Puja 0,40 € · Presupuesto 10,00 € / día');
-    expect(cards[2]).toHaveTextContent('Restante hoy 6,40 €');
+    const rows = await screen.findAllByTestId('campaign-card');
+    // La finalizada no ocupa la lista principal.
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent('En revisión');
+    expect(rows[1]).toHaveTextContent('Activa');
+    expect(rows[1]).toHaveTextContent('Por días · Cabecera del catálogo');
+    expect(rows[2]).toHaveTextContent('Por clic · Dentro de tienda');
+    expect(rows[2]).toHaveTextContent('Restante hoy 6,40 €');
+    expect(rows[3]).toHaveTextContent('Programada');
+    expect(rows[3]).toHaveTextContent('Se publicará el');
   });
 
   it('el botón de reservar está una vez en la cabecera (desde sm) y otra a ancho completo bajo ella en móvil, nunca apretando el título', async () => {
@@ -65,12 +70,6 @@ describe('Publicidad (Mi cuenta)', () => {
     expect(desktop.closest('a')).toHaveClass('hidden', 'sm:block');
     expect(mobile.closest('a')).toHaveClass('block', 'sm:hidden');
     expect(mobile.closest('a')).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
-  });
-
-  it('las facturas de publicidad no se listan aquí: enlazan a Finanzas → Facturación → Comisiones y servicios', async () => {
-    render(<PublicidadPage />);
-    expect(await screen.findByTestId('ad-invoices-link')).toHaveAttribute('href', '/dashboard/finanzas/facturacion?tab=comisiones');
-    expect(api.invoices).not.toHaveBeenCalled();
   });
 
   it('avisa de que la publicidad está en pausa si el perfil no es visible', async () => {

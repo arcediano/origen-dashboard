@@ -20,19 +20,23 @@ import {
   type ActiveFilterChip,
   type FilterSection,
 } from '@arcediano/ux-library';
-import type { CampaignStatus } from '@/lib/api/campaigns';
+import type { CampaignPhase } from '@/lib/campaign-phase';
 
-export const STATUS_FILTER_OPTIONS: Array<{ value: CampaignStatus | 'ALL'; label: string }> = [
-  { value: 'ALL', label: 'Todas' },
+/** `ALL` = campañas vigentes (sin las finalizadas ni rechazadas, que van al historial). */
+export type CampaignFilter = CampaignPhase | 'ALL' | 'HISTORY';
+
+export const STATUS_FILTER_OPTIONS: Array<{ value: CampaignFilter; label: string }> = [
+  { value: 'ALL', label: 'Vigentes' },
   { value: 'ACTIVE', label: 'Activas' },
+  { value: 'SCHEDULED', label: 'Programadas' },
   { value: 'PENDING_REVIEW', label: 'En revisión' },
   { value: 'PAUSED', label: 'Pausadas' },
-  { value: 'ENDED', label: 'Finalizadas' },
+  { value: 'HISTORY', label: 'Historial' },
 ];
 
 export interface CampanasFiltersProps {
-  statusFilter: CampaignStatus | 'ALL';
-  onStatusChange: (value: CampaignStatus | 'ALL') => void;
+  statusFilter: CampaignFilter;
+  onStatusChange: (value: CampaignFilter) => void;
   search: string;
   onSearchChange: (value: string) => void;
   totalCampaigns: number;
@@ -67,7 +71,7 @@ export function CampanasFilters({
       title: 'Estado',
       options: STATUS_FILTER_OPTIONS,
       value: statusFilter,
-      onChange: (v) => onStatusChange(v as CampaignStatus | 'ALL'),
+      onChange: (v) => onStatusChange(v as CampaignFilter),
     },
   ];
 

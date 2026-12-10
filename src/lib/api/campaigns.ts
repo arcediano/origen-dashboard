@@ -92,11 +92,20 @@ export interface CampaignReportRow {
   ctr: number;
   /** `true` en campañas anteriores a la medición real: las impresiones son una estimación. */
   impressionsEstimated: boolean;
+  /** CPD: periodo contratado (ISO). */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  /** CPC: puja, presupuesto diario, restante de hoy, y gasto real y clics facturables del periodo. */
+  cpcBid?: number | null;
+  dailyBudget?: number | null;
+  remainingBudget?: number | null;
+  spend?: number;
+  billableClicks?: number;
 }
 
 export interface CampaignReport {
   days: number;
-  totals: { impressions: number; clicks: number; ctr: number };
+  totals: { impressions: number; clicks: number; ctr: number; spend?: number };
   series: Array<{ date: string; impressions: number; clicks: number }>;
   campaigns: CampaignReportRow[];
 }

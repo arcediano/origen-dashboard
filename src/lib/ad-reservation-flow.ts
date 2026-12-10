@@ -38,6 +38,26 @@ export function targetsOf(p: AdPlacement): AdTargetType[] {
   return [p.allowsProduct && 'PRODUCT', p.allowsProducer && 'PRODUCER'].filter(Boolean) as AdTargetType[];
 }
 
+/** Objetivo comercial con el que empieza la reserva: decide qué se promociona y qué puntos se ofrecen. */
+export type AdObjective = 'STORE' | 'PRODUCT';
+
+export const OBJECTIVE_INFO: Record<AdObjective, { label: string; description: string; target: AdTargetType }> = {
+  STORE: { label: 'Dar visibilidad a mi tienda', description: 'Tu perfil de productor delante de quien descubre tiendas.', target: 'PRODUCER' },
+  PRODUCT: { label: 'Promocionar un producto', description: 'Un producto tuyo con enlace directo a su ficha.', target: 'PRODUCT' },
+};
+
+/** Puntos compatibles con el objetivo: los que admiten promocionar ese tipo de destino. */
+export function placementsForObjective(placements: AdPlacement[], objective: AdObjective): AdPlacement[] {
+  const target = OBJECTIVE_INFO[objective].target;
+  return placements.filter((p) => targetsOf(p).includes(target));
+}
+
+/**
+ * Todos los puntos reservables hoy se cobran por periodo contratado (CPD). El pago por clic no se ofrece hasta que el servidor
+ * permita crear campañas CPC y exista una tarifa aprobada; no se inventa ninguna aquí.
+ */
+export const CPD_TERMS = 'Pagas por los días que eliges. Tu anuncio estará activo durante el periodo contratado, sujeto a las condiciones de distribución del punto; no garantizamos un número de impresiones ni de clics.';
+
 /** Hoy en Madrid, `AAAA-MM-DD`. */
 export function madridToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

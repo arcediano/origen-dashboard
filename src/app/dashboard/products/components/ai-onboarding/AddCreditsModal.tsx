@@ -313,7 +313,7 @@ function SavedCardPicker({
   );
 }
 
-/** Tarjeta de cantidad (1 / 3 / 5 créditos), con el precio ya calculado por el backend. */
+/** Tarjeta de cantidad (p. ej. 5 / 10 / 20 / 50 créditos), con el precio ya calculado por el backend. */
 function PresetCard({
   quote,
   selected,
@@ -330,7 +330,7 @@ function PresetCard({
       aria-pressed={selected}
       className={cn(
         // Móvil: una fila por pack (nombre y equivalencia a la izquierda, precio a la derecha);
-        // escritorio: tres columnas centradas.
+        // escritorio: columnas centradas (tres, o dos si hay cuatro o más packs).
         'relative flex items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors',
         'sm:flex-col sm:justify-start sm:gap-1 sm:px-3 sm:py-4 sm:text-center',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
@@ -638,7 +638,8 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
         ) : (
           <>
             <div className={CONTENT_AREA_CLASSNAME}>
-              <div className="grid gap-2 sm:grid-cols-3">
+              {/* Hasta 3 packs caben en una fila; con 4 o más, dos columnas para que cada tarjeta siga siendo legible en el modal. */}
+              <div className={cn('grid gap-2', pricing.presets.length <= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')} data-testid="credit-presets">
                 {pricing.presets.map((quote) => (
                   <PresetCard
                     key={quote.credits}

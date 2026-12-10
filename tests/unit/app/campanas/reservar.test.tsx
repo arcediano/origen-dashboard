@@ -117,12 +117,27 @@ describe('Reservar un punto de publicidad', () => {
 
   const goToDates = async () => {
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-store'));
     await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    await userEvent.click(await screen.findByTestId('target-producer'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     return screen.findByTestId('availability-calendar');
   };
+
+  it('un producto de una subcategoría se anuncia sobre su categoría principal, y se avisa de que se ve en todas sus subcategorías', async () => {
+    api.placements.mockResolvedValue({ status: 200, data: [placement({ key: 'category-hero-banner', label: 'Cabecera de categoría', scope: 'CATEGORY' })] });
+    api.categories.mockResolvedValue([
+      { id: 'c0', name: 'Panadería y Pastelería', slug: 'panaderia-pasteleria' },
+      { id: 'c1', name: 'Pan artesano', slug: 'pan-artesano', parentId: 'c0' },
+    ]);
+    render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-product'));
+    await userEvent.click(await screen.findByTestId('placement-category-hero-banner'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.selectOptions(await screen.findByRole('combobox'), 'queso-curado');
+    expect(await screen.findByTestId('ad-category-scope')).toHaveTextContent('Panadería y Pastelería');
+    expect(screen.getByTestId('ad-category-scope')).toHaveTextContent('todas sus subcategorías');
+  });
 
   it('con pago en créditos: textos y packs en créditos, sin euros ni descuentos', async () => {
     api.placements.mockResolvedValue({
@@ -131,6 +146,7 @@ describe('Reservar un punto de publicidad', () => {
     });
     api.quote.mockResolvedValue({ status: 200, data: { placement: 'catalog-hero-banner', days: 3, payWithCredits: true, dailyPriceCredits: 4, totalCredits: 12, dailyRate: 15, totalCents: 0, discountPercent: 10, capacity: 1, fullDays: [], available: true } });
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-store'));
     const card = await screen.findByTestId('placement-catalog-hero-banner');
     expect(card).toHaveTextContent('4 créditos');
     expect(card).not.toHaveTextContent('15,00');
@@ -139,15 +155,42 @@ describe('Reservar un punto de publicidad', () => {
     expect(screen.getByTestId('reservation-guarantees')).toHaveTextContent('te devolvemos los créditos');
     await userEvent.click(card);
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    await userEvent.click(await screen.findByTestId('target-producer'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByTestId('availability-calendar');
     expect(screen.getByTestId('pack-3')).toHaveTextContent('12 créditos');
     expect(screen.getByTestId('pack-3')).not.toHaveTextContent('%');
   });
 
+  it('empieza por el objetivo: sin elegirlo no se ofrece ningún punto y se explica el modelo de cobro al elegirlo', async () => {
+    render(<ReservarPuntoPage />);
+    expect(await screen.findByTestId('objective-hint')).toBeInTheDocument();
+    expect(screen.queryByTestId('placement-catalog-hero-banner')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    await userEvent.click(screen.getByTestId('objective-store'));
+    expect(screen.getByTestId('billing-terms')).toHaveTextContent('no garantizamos un número de impresiones');
+    expect(screen.getByTestId('placement-catalog-hero-banner')).toHaveTextContent('Pago por días');
+    expect(screen.queryByTestId('cpc-notice')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('objective-product'));
+    expect(screen.getByTestId('cpc-notice')).toHaveTextContent('Aún no está disponible para contratar');
+  });
+
+  it('cada objetivo solo ofrece los puntos que admiten ese destino', async () => {
+    api.placements.mockResolvedValue({
+      status: 200,
+      data: [placement({ allowsProducer: false }), placement({ key: 'territory-hero-banner', label: 'Cabecera de zona', allowsProduct: false, sortOrder: 2 })],
+    });
+    render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-product'));
+    expect(screen.getByTestId('placement-catalog-hero-banner')).toBeInTheDocument();
+    expect(screen.queryByTestId('placement-territory-hero-banner')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('objective-store'));
+    expect(screen.queryByTestId('placement-catalog-hero-banner')).not.toBeInTheDocument();
+    expect(screen.getByTestId('placement-territory-hero-banner')).toBeInTheDocument();
+  });
+
   it('ofrece los puntos activos y reservables, también el de zona, y no los apagados', async () => {
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-store'));
     expect(await screen.findByTestId('placement-catalog-hero-banner')).toHaveTextContent('15,00');
     expect(screen.getByTestId('placement-territory-hero-banner')).toBeInTheDocument();
     expect(screen.queryByText('Apagado')).not.toBeInTheDocument();
@@ -156,6 +199,7 @@ describe('Reservar un punto de publicidad', () => {
 
   it('cada punto muestra un esquema rotulado de su página, con el hueco del banner y dónde cae; solo el precio desde (los días van en el paso 3)', async () => {
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-store'));
     const card = await screen.findByTestId('placement-catalog-hero-banner');
     expect(card.querySelector('[data-testid="example-slot"]')).not.toBeNull();
     expect(card.querySelector('[data-testid="example-page"]')).toHaveTextContent('Tienda · todos los productos');
@@ -223,9 +267,9 @@ describe('Reservar un punto de publicidad', () => {
   it('un error al cargar el calendario se muestra y no deja continuar', async () => {
     api.availability.mockResolvedValue({ status: 500, error: 'Calendario no disponible' });
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-store'));
     await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    await userEvent.click(await screen.findByTestId('target-producer'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByText('Calendario no disponible')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
@@ -233,9 +277,9 @@ describe('Reservar un punto de publicidad', () => {
 
   it('un punto de zona pide elegir zona (de las que produce) antes de seguir', async () => {
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-store'));
     await userEvent.click(await screen.findByTestId('placement-territory-hero-banner'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    await userEvent.click(await screen.findByTestId('target-producer'));
     expect(await screen.findByTestId('territory-select')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
     expect(api.territories).toHaveBeenCalled();
@@ -244,9 +288,9 @@ describe('Reservar un punto de publicidad', () => {
   it('sin zonas donde produce, el punto de zona avisa de que no está disponible para él', async () => {
     api.territories.mockResolvedValue({ status: 200, data: [] });
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-store'));
     await userEvent.click(await screen.findByTestId('placement-territory-hero-banner'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    await userEvent.click(await screen.findByTestId('target-producer'));
     expect(await screen.findByText(/No produces en ninguna de las zonas/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
@@ -287,9 +331,9 @@ describe('Reservar un punto de publicidad', () => {
 
   it('al promocionar un producto la foto es SIEMPRE la suya: no se elige ni se sube otra, y el titular parte del nombre del producto', async () => {
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-product'));
     await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    await userEvent.click(await screen.findByTestId('target-product'));
     await userEvent.selectOptions(await screen.findByRole('combobox'), 'queso-curado');
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByTestId('availability-calendar');
@@ -308,9 +352,9 @@ describe('Reservar un punto de publicidad', () => {
   it('un producto sin foto avisa y no deja continuar', async () => {
     api.products.mockResolvedValue({ status: 200, data: { items: [{ slug: 'sin-foto', name: 'Sin foto', categoryId: 'c1', gallery: [] }] } });
     render(<ReservarPuntoPage />);
+    await userEvent.click(await screen.findByTestId('objective-product'));
     await userEvent.click(await screen.findByTestId('placement-catalog-hero-banner'));
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    await userEvent.click(await screen.findByTestId('target-product'));
     await userEvent.selectOptions(await screen.findByRole('combobox'), 'sin-foto');
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByTestId('availability-calendar');
