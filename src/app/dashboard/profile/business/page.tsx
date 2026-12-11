@@ -16,8 +16,7 @@ import {
   Building2,
   Tags,
   Images,
-  Undo2,
-} from 'lucide-react';
+  Undo2, Sparkles, } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
 import { ProfileImageManager } from '@/app/dashboard/profile/components/ProfileImageManager';
@@ -144,6 +143,8 @@ export default function BusinessInfoPage() {
     }
   }, []);
   const [isEditing, setIsEditing] = useState(false);
+  // Lectura: más columnas y menos aire; edición: formulario cómodo a una columna en móvil.
+  const fieldGrid = isEditing ? 'grid grid-cols-1 gap-4 sm:grid-cols-2' : 'grid grid-cols-2 gap-x-4 gap-y-3';
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [form, setForm] = useState<BusinessFormState>(EMPTY_FORM);
@@ -657,21 +658,40 @@ export default function BusinessInfoPage() {
           {/* Asistente de IA del perfil: siempre visible en la página principal, no solo al pulsar Editar.
               «Crear el perfil completo» y «Generar solo la cabecera» guardan sin pasar por el modo edición.
               (La opción «Mejorar lo que ya tienes» se retiró por petición del humano, 2026-12-08.) */}
-          <div className="mb-6">
-            <ProfileAiReviewButton
-              businessName={form.businessName}
-              fields={{
-                tagline: form.tagline,
-                description: form.description,
-                productionPhilosophy: form.productionPhilosophy,
-                animalWelfare: form.animalWelfare,
-              }}
-              onSavePackage={handleSavePackage}
-            />
-          </div>
+          <details
+            data-testid="ai-assistant-details"
+            open={!form.tagline && !form.description}
+            className="group mb-4 rounded-2xl border border-border-subtle bg-surface-alt shadow-subtle"
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-origen-bosque sm:px-5 [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
+                Asistente de IA para tu perfil
+              </span>
+              <span className="text-xs font-medium text-text-subtle group-open:hidden">Crear perfil o cabecera con IA</span>
+              <span className="hidden text-xs font-medium text-text-subtle group-open:inline">Ocultar</span>
+            </summary>
+            <div className="border-t border-border-subtle p-2 sm:p-3">
+              <ProfileAiReviewButton
+                businessName={form.businessName}
+                fields={{
+                  tagline: form.tagline,
+                  description: form.description,
+                  productionPhilosophy: form.productionPhilosophy,
+                  animalWelfare: form.animalWelfare,
+                }}
+                onSavePackage={handleSavePackage}
+              />
+            </div>
+          </details>
 
           <motion.div
-              className="space-y-6"
+              className={cn(
+                'space-y-4',
+                // Lectura: los campos deshabilitados se ven como datos (sin caja de formulario), no como inputs vacíos.
+                !isEditing &&
+                  '[&_input]:h-auto [&_input]:border-transparent [&_input]:bg-transparent [&_input]:px-0 [&_input]:py-0.5 [&_input]:font-medium [&_input]:text-origen-bosque [&_input]:shadow-none [&_input]:disabled:cursor-default [&_input]:disabled:opacity-100 [&_textarea]:border-transparent [&_textarea]:bg-transparent [&_textarea]:px-0 [&_textarea]:shadow-none [&_textarea]:disabled:cursor-default [&_textarea]:disabled:opacity-100 [&_button[id]]:h-auto [&_button[id]]:border-transparent [&_button[id]]:bg-transparent [&_button[id]]:px-0 [&_button[id]]:py-0.5 [&_button[id]]:shadow-none [&_button[id]_svg]:hidden',
+              )}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
@@ -729,10 +749,11 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
               <Card className={tabCls('datos')}>
                 <SectionHeader icon={Building2} title="Identidad del negocio" status={sectionCompleteness.identity} />
                 <CardContent>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className={fieldGrid}>
                     <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="businessName" className="flex items-center">
                         Nombre comercial
@@ -741,7 +762,7 @@ export default function BusinessInfoPage() {
                       <Input id="businessName" value={form.businessName} onChange={(e) => setForm((prev) => ({ ...prev, businessName: e.target.value }))} disabled={!isEditing} />
                       {errors.businessName && <p className="text-xs text-feedback-danger">{errors.businessName}</p>}
                     </div>
-                    <div className="space-y-2">
+                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
                       <Label htmlFor="legalName">Razón social</Label>
                       <Input id="legalName" value={form.legalName} onChange={(e) => setForm((prev) => ({ ...prev, legalName: e.target.value }))} disabled={!isEditing} />
                     </div>
@@ -768,7 +789,7 @@ export default function BusinessInfoPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2">
+                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
                       <Label htmlFor="legalRepresentativeName">Representante legal</Label>
                       <Input id="legalRepresentativeName" value={form.legalRepresentativeName} onChange={(e) => setForm((prev) => ({ ...prev, legalRepresentativeName: e.target.value }))} disabled={!isEditing} />
                     </div>
@@ -796,17 +817,17 @@ export default function BusinessInfoPage() {
               <Card className={tabCls('datos')}>
                 <SectionHeader icon={Phone} title="Contacto y presencia web" status={sectionCompleteness.contact} />
                 <CardContent>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className={fieldGrid}>
                     <div className="space-y-2">
                       <Label htmlFor="businessPhone">Teléfono</Label>
                       <Input id="businessPhone" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} disabled={!isEditing} />
                     </div>
-                    <div className="space-y-2">
+                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
                       <Label htmlFor="website">Sitio web</Label>
                       <Input id="website" maxLength={300} value={form.website} onChange={(e) => setForm((prev) => ({ ...prev, website: e.target.value }))} disabled={!isEditing} placeholder="https://..." />
                       {errors.website && <p className="text-xs text-feedback-danger">{errors.website}</p>}
                     </div>
-                    <div className="space-y-2">
+                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
                       <Label htmlFor="instagram">Instagram</Label>
                       <Input id="instagram" maxLength={100} value={form.instagram} onChange={(e) => setForm((prev) => ({ ...prev, instagram: e.target.value.replace(/^@/, '') }))} disabled={!isEditing} placeholder="@usuario" />
                     </div>
@@ -834,8 +855,8 @@ export default function BusinessInfoPage() {
               <Card className={tabCls('direcciones')}>
                 <SectionHeader icon={MapPin} title="Dirección productiva" status={sectionCompleteness.location} />
                 <CardContent>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
+                  <div className={fieldGrid}>
+                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
                       <Label htmlFor="street">Calle</Label>
                       <Input id="street" value={form.street} onChange={(e) => setForm((prev) => ({ ...prev, street: e.target.value }))} disabled={!isEditing} />
                     </div>
@@ -896,17 +917,23 @@ export default function BusinessInfoPage() {
                 <SectionHeader icon={MapPin} title="Dirección de facturación" trailing={<Badge variant="outline" size="xs" className="w-fit">Opcional</Badge>} />
                 <CardContent>
                   <div className="space-y-4">
-                    <CheckboxWithLabel
-                      id="billingAddressSameAsProduction"
-                      label="Usar la misma dirección que la productiva"
-                      checked={form.billingAddressSameAsProduction}
-                      onCheckedChange={(checked) => setForm((prev) => ({ ...prev, billingAddressSameAsProduction: checked === true }))}
-                      disabled={!isEditing}
+                    {isEditing ? (
+                      <CheckboxWithLabel
+                        id="billingAddressSameAsProduction"
+                        label="Usar la misma dirección que la productiva"
+                        checked={form.billingAddressSameAsProduction}
+                        onCheckedChange={(checked) => setForm((prev) => ({ ...prev, billingAddressSameAsProduction: checked === true }))}
+                        disabled={!isEditing}
                     />
+                    ) : (
+                      form.billingAddressSameAsProduction && (
+                        <p className="text-sm font-medium text-origen-bosque">Usa la misma dirección que la productiva.</p>
+                      )
+                    )}
 
                     {!form.billingAddressSameAsProduction && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div className="space-y-2">
+                      <div className={fieldGrid}>
+                        <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
                           <Label htmlFor="billingStreet">Calle</Label>
                           <Input id="billingStreet" value={form.billingStreet} onChange={(e) => setForm((prev) => ({ ...prev, billingStreet: e.target.value }))} disabled={!isEditing} />
                         </div>
@@ -945,7 +972,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card id="devoluciones" className={cn('scroll-mt-24', tabCls('direcciones'))} data-testid="return-address-card">
+              <Card id="devoluciones" className={cn('scroll-mt-24 lg:col-span-2', tabCls('direcciones'))} data-testid="return-address-card">
                 <SectionHeader icon={Undo2} title="Dirección de devoluciones" trailing={<Badge variant={hasReturnAddress(form) ? 'outline' : 'warning'} size="xs" className="w-fit">{hasReturnAddress(form) ? 'Obligatoria' : 'Obligatoria · pendiente'}</Badge>} />
                 <CardContent>
                   <div className="space-y-4">
@@ -978,7 +1005,7 @@ export default function BusinessInfoPage() {
                             Usar la dirección de mi negocio
                           </Button>
                         )}
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className={fieldGrid}>
                           <div className="space-y-2">
                             <Label htmlFor="returnContactName">Persona o nombre en el paquete</Label>
                             <Input id="returnContactName" value={form.returnContactName} onChange={(e) => setForm((prev) => ({ ...prev, returnContactName: e.target.value }))} disabled={!isEditing} />
@@ -988,7 +1015,7 @@ export default function BusinessInfoPage() {
                             <Label htmlFor="returnPhone">Teléfono (opcional)</Label>
                             <Input id="returnPhone" type="tel" value={form.returnPhone} onChange={(e) => setForm((prev) => ({ ...prev, returnPhone: e.target.value }))} disabled={!isEditing} />
                           </div>
-                          <div className="space-y-2">
+                          <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
                             <Label htmlFor="returnStreet">Calle</Label>
                             <Input id="returnStreet" value={form.returnStreet} onChange={(e) => setForm((prev) => ({ ...prev, returnStreet: e.target.value }))} disabled={!isEditing} />
                             {errors.returnStreet && <p className="text-xs text-feedback-danger">{errors.returnStreet}</p>}
@@ -1037,7 +1064,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card id="historia" className={cn('scroll-mt-24', tabCls('tienda'))}>
+              <Card id="historia" className={cn('scroll-mt-24 lg:col-span-2', tabCls('tienda'))}>
                 <SectionHeader icon={FileText} title="Historia y valores" tags={<><Badge variant="warning" size="xs">Eslogan obligatorio</Badge></>} status={sectionCompleteness.story} />
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
@@ -1092,7 +1119,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card id="galeria" className={cn('scroll-mt-24', tabCls('tienda'))}>
+              <Card id="galeria" className={cn('scroll-mt-24 lg:col-span-2', tabCls('tienda'))}>
                 <SectionHeader icon={Images} title="Fotos de tu proyecto" tags={<Badge variant="neutral" size="xs">Opcional</Badge>}>
                   <CardDescription size="sm">
                     Se muestran en tu página pública. Ordénalas como quieras que las vea el cliente. Los cambios se publican al guardar.
@@ -1158,7 +1185,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card className={tabCls('tienda')}>
+              <Card className={cn('lg:col-span-2', tabCls('tienda'))}>
                 <SectionHeader icon={Tags} title="Categorías" tags={<><RequiredFieldIndicator isRequired={isFieldBlocker('categories', readinessReport)} /></>} status={sectionCompleteness.categories} />
                 <CardContent>
                   <div className="flex flex-wrap gap-2 mb-3">
@@ -1207,6 +1234,7 @@ export default function BusinessInfoPage() {
                   )}
                 </CardContent>
               </Card>
+              </div>
           </motion.div>
         </div>
       </div>
