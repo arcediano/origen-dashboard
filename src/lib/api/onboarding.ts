@@ -131,7 +131,7 @@ export interface OnboardingData {
   }> | null;
   /** Documentos legales (rehidratación del paso 4). `documentKey` es null si la clave no cumple el patrón S3. */
   documents?: Array<{
-    type: 'CIF' | 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS';
+    type: 'CIF' | 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS' | 'CENSAL_AEAT';
     status: ApiDocumentStatus;
     documentKey?: string | null;
     documentUrl?: string | null;
@@ -390,7 +390,7 @@ export async function loadProducerProfile(): Promise<OnboardingDataResponse> {
  * Usa el nuevo endpoint PATCH /producers/me/documents/:type (Sprint 2 backend).
  */
 export async function updateProducerDocument(
-  type: 'CIF' | 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS',
+  type: 'CIF' | 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS' | 'CENSAL_AEAT',
   documentKey: string,
   expiresAt?: string,
   /** Reverso del documento. Solo aplica a CIF (anverso + reverso). */
@@ -461,8 +461,59 @@ export type SellerVerificationStatus =
   | 'DRAFT' | 'IDENTITY_PENDING' | 'IDENTITY_VERIFIED' | 'TAX_PENDING' | 'TAX_VERIFIED'
   | 'FOOD_PENDING' | 'VERIFIED' | 'REQUIRES_REVIEW' | 'REJECTED' | 'SUSPENDED' | 'DOCUMENT_EXPIRED';
 
-export type FoodRegistryType = 'RGSEAA' | 'REGA' | 'REGISTRO_AUTONOMICO' | 'EXEMPT';
+export type FoodRegistryType =
+  | 'RGSEAA' | 'REGA' | 'REGISTRO_AUTONOMICO' | 'EXEMPT' | 'REGEPA' | 'MINORISTA_AUTONOMICO' | 'AUTORIZACION_853';
 export type FoodRegistryStatus = 'NOT_PROVIDED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+
+export type ActivityKind = 'CULTIVO' | 'GANADERIA' | 'APICULTURA' | 'ELABORACION' | 'REVENTA';
+export type ActivityPremises = 'OWN' | 'HOME' | 'THIRD_PARTY';
+export type RequirementState = 'MISSING' | 'PENDING' | 'VERIFIED' | 'REJECTED' | 'EXPIRED';
+
+export interface RequirementLink {
+  label: string;
+  url: string;
+}
+
+interface RequirementBase {
+  code: string;
+  mandatory: boolean;
+  title: string;
+  description: string;
+  legalBasis: string;
+  whereToGet: RequirementLink[];
+  status: RequirementState | string;
+  verified: boolean;
+}
+export interface RegistrationRequirementView extends RequirementBase {
+  kind: 'REGISTRATION';
+  acceptedTypes: FoodRegistryType[];
+  lookup?: RequirementLink;
+}
+export interface DocumentRequirementView extends RequirementBase {
+  kind: 'DOCUMENT';
+  documentType: 'CIF' | 'CENSAL_AEAT';
+}
+export type RequirementView = RegistrationRequirementView | DocumentRequirementView;
+
+export interface RegistrationView {
+  id: string;
+  type: FoodRegistryType;
+  number: string | null;
+  note: string | null;
+  status: FoodRegistryStatus;
+  reason: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+}
+
+export interface ActivityView {
+  profile: { activities: ActivityKind[]; premises: ActivityPremises | null; sellsToBusinesses: boolean; declaredAt: string } | null;
+  requirements: RequirementView[];
+  notices: string[];
+  localDeliveryOnly: boolean;
+  missingRegistrations: string[];
+  registrations: RegistrationView[];
+}
 
 export interface SellerVerificationView {
   status: SellerVerificationStatus;
@@ -476,6 +527,7 @@ export interface SellerVerificationView {
     note: string | null;
     reason: string | null;
   };
+  activity?: ActivityView;
   timeline: {
     id: string;
     label: string;
@@ -493,6 +545,22 @@ export async function declareFoodRegistry(input: {
   note?: string;
 }): Promise<SellerVerificationView> {
   return gatewayClient.patch<SellerVerificationView>('/producers/me/food-registry', input);
+}
+/** Declara la actividad (qué haces y dónde elaboras): de ella se deducen los registros y documentos que necesitas. */
+export async function saveActivity(input: {
+  activities: ActivityKind[];
+  premises?: ActivityPremises | null;
+  sellsToBusinesses: boolean;
+}): Promise<SellerVerificationView> {
+  return gatewayClient.put<SellerVerificationView>('/producers/me/activity', input);
+}
+/** Declara un registro sanitario o agrario (uno por tipo); queda pendiente de revisión por el equipo de Origen. */
+export async function declareRegistration(input: {
+  type: FoodRegistryType;
+  number?: string;
+  note?: string;
+}): Promise<SellerVerificationView> {
+  return gatewayClient.post<SellerVerificationView>('/producers/me/registrations', input);
 }
 export async function getMyVerification(): Promise<SellerVerificationView> {
   return gatewayClient.get<SellerVerificationView>('/producers/me/verification');
