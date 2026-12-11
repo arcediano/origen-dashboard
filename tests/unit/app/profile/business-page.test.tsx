@@ -82,11 +82,21 @@ describe('Mi negocio', () => {
     expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
   });
 
-  it('los campos de los formularios van en una columna en móvil y se reparten desde «sm»', async () => {
+  it('al editar, los campos van en una columna en móvil y se reparten desde «sm»; en lectura se compactan en dos columnas', async () => {
     await open();
+    const readGrid = screen.getByLabelText('Razón social').closest('.grid');
+    expect(readGrid?.className).toContain('grid-cols-2');
+    fireEvent.click(screen.getByRole('button', { name: /Editar información del negocio/ }));
     const grid = screen.getByLabelText('Razón social').closest('.grid');
     expect(grid?.className).toContain('grid-cols-1');
     expect(grid?.className).toContain('sm:grid-cols-2');
+  });
+
+  it('el asistente de IA va plegado cuando el perfil ya tiene contenido y se puede abrir', async () => {
+    await open();
+    const details = screen.getByTestId('ai-assistant-details') as HTMLDetailsElement;
+    expect(details.tagName).toBe('DETAILS');
+    expect(details.open).toBe(false);
   });
 
   it('con errores no guarda y avisa; sin ellos guarda y vuelve a modo lectura', async () => {
