@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildVisibilityAlert, mapBlockerToText } from '@/lib/readiness-blockers';
+import { buildVisibilityAlert, getBlockerAction, mapBlockerToText } from '@/lib/readiness-blockers';
 
 describe('mapBlockerToText — documentos', () => {
   it('un CIF pendiente de validación se explica como tal', () => {
@@ -74,5 +74,29 @@ describe('buildVisibilityAlert', () => {
     });
     expect(alert!.description).toContain('y 2 más');
     expect(alert!.description).not.toContain('Tipo de entidad requerido');
+  });
+});
+
+describe('getBlockerAction — dónde se resuelve cada motivo', () => {
+  it('los datos del negocio llevan a su pestaña de Mi negocio', () => {
+    expect(getBlockerAction('MISSING_TAX_ID')).toMatchObject({ tab: 'datos' });
+    expect(getBlockerAction('MISSING_LOCATION')).toMatchObject({ tab: 'direcciones' });
+    expect(getBlockerAction('MISSING_TAGLINE')).toMatchObject({ tab: 'tienda' });
+  });
+
+  it('envíos, pagos y documentación tienen su ruta', () => {
+    expect(getBlockerAction('MISSING_DELIVERY_OPTION')?.href).toBe('/dashboard/configuracion/envios');
+    expect(getBlockerAction('STRIPE_PAYOUTS_DISABLED')?.href).toBe('/dashboard/configuracion/pagos');
+    expect(getBlockerAction('DOCUMENT_MISSING:CIF')?.href).toContain('/dashboard/profile/verification');
+    expect(getBlockerAction('VERIFICATION_NOT_COMPLETE:FOOD_PENDING')?.href).toBe('/dashboard/profile/verification');
+  });
+
+  it('lo que depende del equipo no ofrece acción', () => {
+    expect(getBlockerAction('STATUS_NOT_ACTIVE:PENDING_VERIFICATION')).toBeNull();
+    expect(getBlockerAction('VERIFICATION_NOT_COMPLETE:REJECTED')).toBeNull();
+  });
+
+  it('el bloqueo de transferencias a banco tiene texto propio', () => {
+    expect(mapBlockerToText('STRIPE_PAYOUTS_DISABLED')).toMatch(/transferir tus ventas a tu banco/);
   });
 });

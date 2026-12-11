@@ -32,6 +32,7 @@ const BLOCKER_TEXT_MAP: Record<string, string> = {
   MISSING_TAGLINE: 'Añade el eslogan de tu negocio: una frase que te defina (mínimo 5 caracteres)',
   MISSING_DELIVERY_OPTION: 'Añade al menos un método de envío activo',
   STRIPE_NOT_CONNECTED: 'Conecta tu cuenta de pagos (Stripe)',
+  STRIPE_PAYOUTS_DISABLED: 'Stripe aún no permite transferir tus ventas a tu banco: completa los datos pendientes de tu cuenta de pagos',
 };
 
 /** Mapea un código de blocker de readiness a texto legible para mostrar en UI. */
@@ -68,6 +69,51 @@ export function mapBlockerToText(blocker: string, paymentStatus?: string): strin
   if (docPrefix === 'DOCUMENT_REJECTED') return `El documento de ${docLabel} fue rechazado — súbelo de nuevo`;
 
   return blocker;
+}
+
+/** Dónde se resuelve un motivo de bloqueo: pestaña de «Mi negocio» (misma pantalla) o ruta propia. */
+export interface BlockerAction {
+  label: string;
+  href: string;
+  /** Si el motivo se arregla en una pestaña de «Mi negocio», se puede cambiar de pestaña sin recargar. */
+  tab?: 'datos' | 'direcciones' | 'tienda';
+}
+
+const BUSINESS = '/dashboard/profile/business';
+
+/** Acción que lleva al sitio donde el productor resuelve el motivo; `null` si no depende de él (revisión del equipo). */
+export function getBlockerAction(blocker: string): BlockerAction | null {
+  if (blocker.startsWith('STATUS_NOT_ACTIVE:')) return null;
+  const [prefix, detail] = blocker.split(':');
+  switch (prefix) {
+    case 'MISSING_TAX_ID':
+    case 'MISSING_BUSINESS_NAME':
+    case 'MISSING_ENTITY_TYPE':
+    case 'MISSING_LOGO':
+      return { label: 'Completar', href: `${BUSINESS}?tab=datos`, tab: 'datos' };
+    case 'MISSING_LOCATION':
+      return { label: 'Completar', href: `${BUSINESS}?tab=direcciones`, tab: 'direcciones' };
+    case 'MISSING_CATEGORIES':
+    case 'MISSING_TAGLINE':
+      return { label: 'Completar', href: `${BUSINESS}?tab=tienda`, tab: 'tienda' };
+    case 'MISSING_DELIVERY_OPTION':
+      return { label: 'Configurar envíos', href: '/dashboard/configuracion/envios' };
+    case 'STRIPE_NOT_CONNECTED':
+    case 'STRIPE_PAYOUTS_DISABLED':
+      return { label: 'Ir a pagos', href: '/dashboard/configuracion/pagos' };
+    case 'DOCUMENT_MISSING':
+    case 'DOCUMENT_EXPIRED':
+    case 'DOCUMENT_REJECTED':
+      return { label: 'Subir documento', href: '/dashboard/profile/verification#documentos-obligatorios' };
+    case 'DOCUMENT_PENDING':
+      return { label: 'Ver documentación', href: '/dashboard/profile/verification#documentos-obligatorios' };
+    case 'VERIFICATION_NOT_COMPLETE':
+      return detail === 'REJECTED' || detail === 'SUSPENDED'
+        ? null
+        : { label: 'Ver verificación', href: '/dashboard/profile/verification' };
+    default:
+      return null;
+  }
 }
 
 /**

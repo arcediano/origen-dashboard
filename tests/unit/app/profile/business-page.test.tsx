@@ -119,8 +119,19 @@ describe('Mi negocio', () => {
   it('muestra el aviso de perfil no listo con lo que falta, y el error de carga si el perfil no llega', async () => {
     api.getMyReadiness.mockResolvedValue(readiness(['MISSING_LOGO']));
     await open();
-    expect(screen.getByText(/no está listo para ser público/)).toBeInTheDocument();
+    expect(screen.getByText(/aún no es público/)).toBeInTheDocument();
     expect(screen.getByText('Sube el logo de tu negocio')).toBeInTheDocument();
+  });
+
+  it('cada motivo del aviso lleva su acción: cambia de pestaña si es de esta pantalla y enlaza si es de otra', async () => {
+    api.getMyReadiness.mockResolvedValue(readiness(['MISSING_TAGLINE', 'MISSING_DELIVERY_OPTION', 'STRIPE_PAYOUTS_DISABLED']));
+    await open();
+    const alert = screen.getByTestId('profile-readiness-alert');
+    expect(within(alert).getByText(/Te faltan 3 cosas/)).toBeInTheDocument();
+    expect(within(alert).getByRole('link', { name: /Configurar envíos/ })).toHaveAttribute('href', '/dashboard/configuracion/envios');
+    expect(within(alert).getByRole('link', { name: /Ir a pagos/ })).toHaveAttribute('href', '/dashboard/configuracion/pagos');
+    fireEvent.click(within(alert).getByRole('button', { name: /Completar/ }));
+    expect(screen.getByRole('tab', { name: 'Tienda y galería', selected: true })).toBeInTheDocument();
   });
 
   it('si el perfil no carga, lo dice', async () => {
