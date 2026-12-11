@@ -5,6 +5,7 @@ import { CheckCircle2, ScrollText } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { acceptDeclaration, type DeclarationView } from '@/lib/api/onboarding';
 import { GatewayError } from '@/lib/api/client';
+import { DocList, DocRow } from './DocRow';
 
 interface Props {
   declaration: DeclarationView;
@@ -42,6 +43,30 @@ export function DeclarationSection({ declaration, onAccepted }: Props) {
     }
   }
 
+  if (declaration.accepted) {
+    return (
+      <section id="declaration" aria-label="Declaración responsable" data-testid="declaration-section" className="scroll-mt-24">
+        <DocList>
+          <DocRow
+            icon={ScrollText}
+            title="Declaración responsable"
+            subtitle={
+              <span data-testid="declaration-accepted">
+                Aceptada{declaration.acceptedAt ? ` el ${new Date(declaration.acceptedAt).toLocaleDateString('es-ES')}` : ''} (versión {declaration.version}).
+              </span>
+            }
+            status={
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-feedback-success-subtle px-2.5 py-1 text-xs font-semibold text-feedback-success-text">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Aceptada
+              </span>
+            }
+          />
+        </DocList>
+      </section>
+    );
+  }
+
   return (
     <section
       id="declaration"
@@ -61,15 +86,7 @@ export function DeclarationSection({ declaration, onAccepted }: Props) {
         )}
       </div>
 
-      {declaration.accepted ? (
-        <p data-testid="declaration-accepted" className="mt-3 flex items-start gap-2 rounded-xl bg-surface p-3 text-sm text-origen-bosque">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-          <span>
-            Aceptada
-            {declaration.acceptedAt ? ` el ${new Date(declaration.acceptedAt).toLocaleDateString('es-ES')}` : ''} (versión {declaration.version}).
-          </span>
-        </p>
-      ) : (
+      {(
         <form onSubmit={submit} className="mt-3 space-y-3">
           <p className="text-sm text-text-subtle">
             Para poder aprobarte como vendedor necesitamos que confirmes lo siguiente. Quedará registrado con la fecha y la versión del texto.
