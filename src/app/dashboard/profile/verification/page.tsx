@@ -14,6 +14,8 @@ import {
   IdCard,
   BadgeCheck,
   Leaf,
+  Compass,
+  FileText,
 } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
@@ -22,11 +24,20 @@ import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSec
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { getMyVerification, type SellerVerificationView } from '@/lib/api/onboarding';
 import { FoodRegistryForm } from './FoodRegistryForm';
+import { ActivitySection } from './ActivitySection';
+import { RegistrationsPanel } from './RegistrationsPanel';
 import { DocumentsManager } from './DocumentsManager';
 import { GatewayError } from '@/lib/api/client';
 import { buildVerificationSteps, getVerificationSummary, type StepState } from './verification-utils';
 
-const STEP_ICONS = [IdCard, FileBadge, Leaf, BadgeCheck];
+const STEP_ICONS: Record<string, typeof IdCard> = {
+  fiscal: IdCard,
+  activity: Compass,
+  document: FileBadge,
+  censal: FileText,
+  food: Leaf,
+  review: BadgeCheck,
+};
 
 const STATE_STYLE: Record<StepState, { circle: string; label: string }> = {
   done: { circle: 'bg-origen-pradera text-white', label: 'Completado' },
@@ -68,7 +79,8 @@ export default function VerificationPage() {
   if (loading) return <PageLoader message="Cargando verificación..." />;
 
   const summary = data ? getVerificationSummary(data.status) : null;
-  const steps = data ? buildVerificationSteps(data, readiness?.documentChecks?.CIF) : [];
+  const steps = data ? buildVerificationSteps(data, readiness?.documentChecks?.CIF, data.activity) : [];
+  const hasProfile = !!data?.activity?.profile;
 
   return (
     <div className="w-full">
@@ -80,7 +92,7 @@ export default function VerificationPage() {
             badgeText="Perfil comercial"
             badgeIcon={ShieldCheck}
             tooltip="Documentación y verificación"
-            tooltipDetailed="Solo son obligatorios los datos fiscales, el CIF/NIF y el registro sanitario. Hasta que el equipo de Origen los verifique, tu perfil y tus productos no son visibles en el marketplace. El seguro, la formación y los certificados de calidad son opcionales."
+            tooltipDetailed="Solo son obligatorios los datos fiscales, el CIF/NIF, el certificado de situación censal y los registros que correspondan a tu actividad. Hasta que el equipo de Origen los verifique, tu perfil y tus productos no son visibles en el marketplace. El seguro, la formación y los certificados de calidad son opcionales."
           />
           <ProfileSectionNav className="mt-3" />
         </div>
@@ -143,11 +155,11 @@ export default function VerificationPage() {
                 Qué falta para vender
               </h2>
               <p className="text-sm text-text-subtle">
-                Para que tu tienda y tus productos se vean en la web necesitas los cuatro pasos completados.
+                Para que tu tienda y tus productos se vean en la web necesitas todos los pasos completados.
               </p>
               <ol className="space-y-3">
-                {steps.map((step, i) => {
-                  const Icon = STEP_ICONS[i] ?? Circle;
+                {steps.map((step) => {
+                  const Icon = STEP_ICONS[step.key] ?? Circle;
                   const style = STATE_STYLE[step.state];
                   return (
                     <li
@@ -183,7 +195,18 @@ export default function VerificationPage() {
               </ol>
             </section>
 
-            <DocumentsManager requiredSlot={<FoodRegistryForm current={data.foodRegistry} timeline={data.timeline} onSaved={setData} />} />
+            {data.activity && <ActivitySection activity={data.activity} status={data.status} onSaved={setData} />}
+
+            <DocumentsManager
+              censalRequired={hasProfile}
+              requiredSlot={
+                hasProfile && data.activity ? (
+                  <RegistrationsPanel activity={data.activity} onSaved={setData} />
+                ) : (
+                  <FoodRegistryForm current={data.foodRegistry} timeline={data.timeline} onSaved={setData} />
+                )
+              }
+            />
 
             <section aria-labelledby="verification-history" className="space-y-3">
               <h2 id="verification-history" className="text-lg font-semibold text-origen-bosque">

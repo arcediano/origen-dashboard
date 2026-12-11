@@ -1,9 +1,9 @@
-import type { SellerVerificationStatus, SellerVerificationView } from '@/lib/api/onboarding';
+import type { ActivityView, SellerVerificationStatus, SellerVerificationView } from '@/lib/api/onboarding';
 
 export type StepState = 'done' | 'current' | 'error' | 'todo';
 
 export interface VerificationStep {
-  key: 'fiscal' | 'document' | 'food' | 'review';
+  key: 'fiscal' | 'activity' | 'document' | 'censal' | 'food' | 'review';
   title: string;
   description: string;
   state: StepState;
@@ -61,6 +61,7 @@ export function getVerificationSummary(status: SellerVerificationStatus): Verifi
 export function buildVerificationSteps(
   data: Pick<SellerVerificationView, 'status' | 'taxIdStatus'> & Partial<Pick<SellerVerificationView, 'foodRegistry'>>,
   cifStatus?: string,
+  activity?: ActivityView | null,
 ): VerificationStep[] {
   const fiscalOk = data.taxIdStatus === 'NIF_VALID' || data.taxIdStatus === 'NIF_VERIFIED';
   const fiscalBad = data.taxIdStatus === 'NIF_INVALID' || data.taxIdStatus === 'MISMATCH';
@@ -99,10 +100,44 @@ export function buildVerificationSteps(
     action: docState === 'done' || docState === 'current' ? undefined : { label: 'Subir documento', href: '#documentos-obligatorios' },
   };
 
+  const hasProfile = !!activity?.profile;
+  const activityStep: VerificationStep = {
+    key: 'activity',
+    title: 'Tu actividad',
+    description: hasProfile
+      ? 'Ya sabemos qué haces: te pedimos solo los registros y documentos que te corresponden.'
+      : 'Cuéntanos qué haces (cultivo, ganadería, colmenas, elaboración o reventa) para saber qué registros necesitas.',
+    state: hasProfile ? 'done' : 'current',
+    action: hasProfile ? undefined : { label: 'Indicar mi actividad', href: '#activity' },
+  };
+  const censalReq = activity?.requirements.find((r) => r.code === 'DOC_CENSAL');
+  const censalState: StepState =
+    censalReq?.status === 'VERIFIED'
+      ? 'done'
+      : censalReq?.status === 'REJECTED' || censalReq?.status === 'EXPIRED'
+        ? 'error'
+        : censalReq?.status === 'PENDING'
+          ? 'current'
+          : 'todo';
+  const censalStep: VerificationStep = {
+    key: 'censal',
+    title: 'Certificado de situación censal',
+    description:
+      censalState === 'done'
+        ? 'Tu certificado ha sido comprobado.'
+        : censalState === 'error'
+          ? 'Tu certificado fue rechazado o ha caducado. Descarga uno nuevo de la sede de la Agencia Tributaria y súbelo.'
+          : censalState === 'current'
+            ? 'Hemos recibido tu certificado y el equipo de Origen lo está comprobando.'
+            : 'Descárgalo al momento en la sede de la Agencia Tributaria (lleva un código de verificación) y súbelo en PDF.',
+    state: censalState,
+    action: censalState === 'done' || censalState === 'current' ? undefined : { label: 'Subir certificado', href: '#documentos-obligatorios' },
+  };
+
   const foodStatus = data.foodRegistry?.status ?? 'NOT_PROVIDED';
   const food: VerificationStep = {
     key: 'food',
-    title: 'Registro sanitario alimentario (obligatorio)',
+    title: hasProfile ? 'Registros de tu actividad (obligatorio)' : 'Registro sanitario alimentario (obligatorio)',
     description:
       foodStatus === 'VERIFIED'
         ? 'Tu registro sanitario ha sido comprobado por el equipo de Origen.'
@@ -110,7 +145,9 @@ export function buildVerificationSteps(
           ? `Tu registro no se ha podido validar${data.foodRegistry?.reason ? `: ${data.foodRegistry.reason}` : '.'} Corrígelo y vuelve a enviarlo.`
           : foodStatus === 'PENDING'
             ? 'Hemos recibido tu registro y el equipo de Origen lo está contrastando con el registro oficial.'
-            : 'Es obligatorio para vender: indica tu número de registro sanitario (RGSEAA, REGA o autonómico) o explica por qué estás exento.',
+            : hasProfile
+              ? 'Es obligatorio para vender: indica el número de cada registro que te corresponde según tu actividad.'
+              : 'Es obligatorio para vender: indica tu número de registro sanitario (RGSEAA, REGA o autonómico) o explica por qué estás exento.',
     state: foodStatus === 'VERIFIED' ? 'done' : foodStatus === 'REJECTED' ? 'error' : foodStatus === 'PENDING' ? 'current' : 'todo',
     action: foodStatus === 'VERIFIED' || foodStatus === 'PENDING' ? undefined : { label: 'Indicar registro sanitario', href: '#food-registry' },
   };
@@ -132,5 +169,6 @@ export function buildVerificationSteps(
     state: data.status === 'VERIFIED' ? 'done' : reviewBad ? 'error' : fiscalOk && docState === 'current' ? 'current' : 'todo',
   };
 
-  return [fiscal, document, food, review];
+  if (!activity) return [fiscal, document, food, review];
+  return hasProfile ? [fiscal, activityStep, document, censalStep, food, review] : [fiscal, activityStep, document, food, review];
 }

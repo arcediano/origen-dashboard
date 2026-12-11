@@ -25,6 +25,17 @@ export function foodRegistryItem(verification: SellerVerificationView | null | u
   };
 }
 
+/** Actividad: de ella se deducen los registros y documentos que necesita cada productor; sin declararla no sabemos qué pedirle. */
+export function activityItem(verification: SellerVerificationView | null | undefined): ChecklistItem | null {
+  if (!verification?.activity || verification.activity.profile) return null;
+  return {
+    code: 'ACTIVITY_MISSING',
+    text: 'Cuéntanos qué haces (cultivo, ganadería, colmenas, elaboración o reventa) para saber qué registros necesitas',
+    href: '/dashboard/profile/verification#activity',
+    cta: 'Indicar mi actividad',
+  };
+}
+
 interface OnboardingDoneProps {
   /** `undefined` = cargando; `null` = no disponible. */
   readiness: ProducerReadinessReport | null | undefined;
@@ -60,7 +71,9 @@ export function OnboardingDone({ readiness, businessName, stripeConnected }: Onb
   );
   const food = foodRegistryItem(verification);
   // Si readiness ya pide el registro (FOOD_PENDING) no se duplica.
-  const checklist = food && !base.some((i) => i.code === 'VERIFICATION_NOT_COMPLETE:FOOD_PENDING') ? [...base, food] : base;
+  const withFood = food && !base.some((i) => i.code === 'VERIFICATION_NOT_COMPLETE:FOOD_PENDING') ? [...base, food] : base;
+  const activity = activityItem(verification);
+  const checklist = activity ? [...withFood, activity] : withFood;
   const pendingReview = isPendingReview(blockers);
   const allDone = readiness != null && checklist.length === 0;
 

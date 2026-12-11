@@ -39,7 +39,7 @@ import {
   EXPIRING_SOON_DAYS,
 } from './certification-utils';
 
-type DocType = 'CIF' | 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS';
+type DocType = 'CIF' | 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS' | 'CENSAL_AEAT';
 
 interface CertItem {
   certificationId: string;
@@ -84,6 +84,11 @@ const DOC_META: Record<DocType, { label: string; description: string; category: 
     label: 'Seguro de Responsabilidad Civil',
     description: 'Recomendado (no obligatorio) · mínimo 150.000€ de cobertura',
     category: 'documents/seguro-rc',
+  },
+  CENSAL_AEAT: {
+    label: 'Certificado de situación censal',
+    description: 'Obligatorio · descárgalo en la sede de la Agencia Tributaria (lleva un código seguro de verificación)',
+    category: 'documents/censal-aeat',
   },
   MANIPULADOR_ALIMENTOS: {
     label: 'Formación en manipulación de alimentos',
@@ -169,13 +174,15 @@ function missingHint(missing: string[]): string | null {
 interface DocumentsManagerProps {
   /** Contenido que va justo después del CIF/NIF dentro del bloque «Para poder vender» (registro sanitario). */
   requiredSlot?: React.ReactNode;
+  /** Pide también el certificado de situación censal (productores con actividad declarada). */
+  censalRequired?: boolean;
 }
 
 /**
  * Gestión de documentos del productor: CIF/NIF (obligatorio para vender) y, aparte, los sellos de confianza
  * opcionales (seguro, formación y certificados de calidad). Vive dentro de «Documentación y verificación».
  */
-export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
+export function DocumentsManager({ requiredSlot, censalRequired = false }: DocumentsManagerProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -307,7 +314,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
 
       // Documentos legales (solo CIF es obligatorio): construct from known types + merge API data
       const docMap = new Map<DocType, LegalDocItem>();
-      for (const type of ['CIF', 'SEGURO_RC', 'MANIPULADOR_ALIMENTOS'] as DocType[]) {
+      for (const type of ['CIF', 'CENSAL_AEAT', 'SEGURO_RC', 'MANIPULADOR_ALIMENTOS'] as DocType[]) {
         const meta = DOC_META[type];
         docMap.set(type, {
           type,
@@ -662,7 +669,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                             <div className="space-y-3 border-t border-border-subtle pt-4">
                               <DateInput
                                 id={`expires-${doc.type}`}
-                                label="Fecha de caducidad (obligatoria)"
+                                label={doc.type === 'CENSAL_AEAT' ? 'Válido hasta (obligatoria; por ejemplo, 3 meses desde su emisión)' : 'Fecha de caducidad (obligatoria)'}
                                 min={today}
                                 value={expiresAtInputs[doc.type] ?? ''}
                                 onChange={(e) => setExpiresAtInputs((prev) => ({ ...prev, [doc.type]: e.target.value }))}
@@ -838,7 +845,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                   <span className="rounded-full bg-feedback-danger-subtle px-2.5 py-0.5 text-xs font-semibold text-feedback-danger-text">Obligatorio</span>
                 </h2>
                 <p className="text-sm text-text-subtle">
-                  Sin el CIF/NIF y el registro sanitario verificados, tu tienda y tus productos no se mostrarán en la web.
+                  Sin el CIF/NIF, el certificado de situación censal y los registros de tu actividad verificados, tu tienda y tus productos no se mostrarán en la web.
                 </p>
               </div>
           {(() => {
@@ -864,7 +871,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
             );
           })()}
 
-              {renderLegalDocs(legalDocs.filter((d) => d.type === 'CIF'))}
+              {renderLegalDocs(legalDocs.filter((d) => d.type === 'CIF' || (censalRequired && d.type === 'CENSAL_AEAT')))}
               {requiredSlot}
             </section>
           )}
@@ -882,7 +889,7 @@ export function DocumentsManager({ requiredSlot }: DocumentsManagerProps) {
                   No hacen falta para vender, pero si los subes y los verificamos, tu perfil muestra un sello de confianza.
                 </p>
               </div>
-              {renderLegalDocs(legalDocs.filter((d) => d.type !== 'CIF'))}
+              {renderLegalDocs(legalDocs.filter((d) => d.type !== 'CIF' && d.type !== 'CENSAL_AEAT'))}
             </section>
           )}
 
