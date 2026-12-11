@@ -49,7 +49,6 @@ import { cn } from '@/lib/utils';
 import { ALLERGENS, FORM_STEPS, stepPosition } from '@/types/product';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useCallback, useEffect } from 'react';
-import { z } from 'zod';
 import type { NutritionalInfo } from '@/types/product';
 import { SENSITIVE_FIELD_LABELS } from '@/lib/constants/sensitiveFields';
 interface StepNutritionalProps {
@@ -79,11 +78,6 @@ function SensitiveFieldIndicator({ fieldName }: { fieldName: string }) {
 // ============================================================================
 // ESQUEMAS DE VALIDACIÓN
 // ============================================================================
-
-const NutritionalSchema = z.object({
-  servingSizeValue: z.number().min(1, 'El tamaño de ración debe ser mayor que 0'),
-  ingredients: z.array(z.string()).min(1, 'Debe incluir al menos un ingrediente'),
-});
 
 // ============================================================================
 // COMPONENTES AUXILIARES
@@ -146,7 +140,8 @@ export function StepNutritional({
   // Validar si el paso está completo
   const hasRequiredFields = 
     nutritionalInfo.servingSizeValue > 0 && 
-    nutritionalInfo.ingredients.length > 0;
+    nutritionalInfo.ingredients.length > 0 &&
+    (nutritionalInfo.storageInstructions ?? '').trim().length > 0;
 
   const isStepComplete = hasRequiredFields;
 
@@ -656,7 +651,8 @@ export function StepNutritional({
                   <div className="flex items-center gap-2">
                     <Package className="h-5 w-5 text-hoja-tinta" />
                     <span className="text-sm font-medium text-foreground">
-                      Conservación
+                      Conservación <span className="text-feedback-danger" aria-hidden="true">*</span>
+                      <span className="sr-only">(obligatorio)</span>
                     </span>
                     <Tooltip 
                       content="Cómo conservar el producto"
@@ -664,6 +660,8 @@ export function StepNutritional({
                     />
                   </div>
                   <Textarea
+                    required
+                    aria-required="true"
                     value={nutritionalInfo.storageInstructions}
                     onChange={(e) => handleChange('storageInstructions', e.target.value)}
                     className="min-h-[100px] rounded-xl p-3 text-sm"
