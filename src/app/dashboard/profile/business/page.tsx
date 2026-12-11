@@ -671,7 +671,7 @@ export default function BusinessInfoPage() {
                 'space-y-4',
                 // Lectura: los campos deshabilitados se ven como datos (sin caja de formulario), no como inputs vacíos.
                 !isEditing &&
-                  '[&_input]:h-auto [&_input]:border-transparent [&_input]:bg-transparent [&_input]:px-0 [&_input]:py-0.5 [&_input]:font-medium [&_input]:text-origen-bosque [&_input]:shadow-none [&_input]:disabled:cursor-default [&_input]:disabled:opacity-100 [&_textarea]:border-transparent [&_textarea]:bg-transparent [&_textarea]:px-0 [&_textarea]:shadow-none [&_textarea]:disabled:cursor-default [&_textarea]:disabled:opacity-100 [&_button[id]]:h-auto [&_button[id]]:border-transparent [&_button[id]]:bg-transparent [&_button[id]]:px-0 [&_button[id]]:py-0.5 [&_button[id]]:shadow-none [&_button[id]_svg]:hidden',
+                  '[&_input]:h-auto [&_input]:border-transparent [&_input]:bg-transparent [&_input]:px-0 [&_input]:py-0.5 [&_input]:font-medium [&_input]:text-origen-bosque [&_input]:shadow-none [&_input]:disabled:cursor-default [&_input]:disabled:opacity-100 [&_textarea]:min-h-0 [&_textarea]:[field-sizing:content] [&_textarea]:border-transparent [&_textarea]:bg-transparent [&_textarea]:px-0 [&_textarea]:shadow-none [&_textarea]:disabled:cursor-default [&_textarea]:disabled:opacity-100 [&_button[id]]:h-auto [&_button[id]]:border-transparent [&_button[id]]:bg-transparent [&_button[id]]:px-0 [&_button[id]]:py-0.5 [&_button[id]]:shadow-none [&_button[id]_svg]:hidden',
               )}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1106,7 +1106,7 @@ export default function BusinessInfoPage() {
                     Se muestran en tu página pública. Ordénalas como quieras que las vea el cliente. Los cambios se publican al guardar.
                   </CardDescription>
                 </SectionHeader>
-                <CardContent className="space-y-8">
+                <CardContent className={cn(isEditing ? 'space-y-8' : 'grid grid-cols-1 gap-6 lg:grid-cols-3')}>
                   <section aria-labelledby="galeria-proceso-titulo" className="space-y-3">
                     <div>
                       <h3 id="galeria-proceso-titulo" className="text-sm font-semibold text-origen-bosque">Proceso de elaboración</h3>
