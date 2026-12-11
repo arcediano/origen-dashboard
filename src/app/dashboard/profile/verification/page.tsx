@@ -25,6 +25,7 @@ import { useReadiness } from '@/contexts/ReadinessContext';
 import { getMyVerification, type SellerVerificationView } from '@/lib/api/onboarding';
 import { FoodRegistryForm } from './FoodRegistryForm';
 import { ActivitySection } from './ActivitySection';
+import { DeclarationSection } from './DeclarationSection';
 import { RegistrationsPanel } from './RegistrationsPanel';
 import { DocumentsManager } from './DocumentsManager';
 import { GatewayError } from '@/lib/api/client';
@@ -207,6 +208,13 @@ export default function VerificationPage() {
                 )
               }
             />
+
+            {hasProfile && data.declaration && (
+              <DeclarationSection
+                declaration={data.declaration}
+                onAccepted={(declaration) => setData((prev) => (prev ? { ...prev, declaration } : prev))}
+              />
+            )}
 
             <section aria-labelledby="verification-history" className="space-y-3">
               <h2 id="verification-history" className="text-lg font-semibold text-origen-bosque">
