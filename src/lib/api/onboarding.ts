@@ -515,6 +515,15 @@ export interface ActivityView {
   registrations: RegistrationView[];
 }
 
+/** Declaración responsable vigente y si ya la aceptaste (versionada). */
+export interface DeclarationView {
+  version: string;
+  items: { code: string; text: string }[];
+  accepted: boolean;
+  acceptedAt: string | null;
+  acceptedVersion: string | null;
+}
+
 export interface SellerVerificationView {
   status: SellerVerificationStatus;
   taxIdStatus: 'NOT_CHECKED' | 'NIF_INVALID' | 'NIF_VALID' | 'NIF_VERIFIED' | 'MISMATCH';
@@ -528,6 +537,7 @@ export interface SellerVerificationView {
     reason: string | null;
   };
   activity?: ActivityView;
+  declaration?: DeclarationView;
   timeline: {
     id: string;
     label: string;
@@ -553,6 +563,10 @@ export async function saveActivity(input: {
   sellsToBusinesses: boolean;
 }): Promise<SellerVerificationView> {
   return gatewayClient.put<SellerVerificationView>('/producers/me/activity', input);
+}
+/** Acepta la declaración responsable vigente (todos los puntos); queda registrada con fecha y versión. */
+export async function acceptDeclaration(accepted: string[]): Promise<DeclarationView> {
+  return gatewayClient.post<DeclarationView>('/producers/me/declaration', { accepted });
 }
 /** Declara un registro sanitario o agrario (uno por tipo); queda pendiente de revisión por el equipo de Origen. */
 export async function declareRegistration(input: {
