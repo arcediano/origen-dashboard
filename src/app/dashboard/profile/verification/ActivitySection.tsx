@@ -7,6 +7,7 @@ import { saveActivity, type ActivityKind, type ActivityPremises, type ActivityVi
 import { GatewayError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { DocList, DocRow } from './DocRow';
 import { ACTIVITY_OPTIONS, PREMISES_OPTIONS, describeActivity, validateActivity } from './activity-utils';
 
 interface Props {
@@ -56,6 +57,38 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
     }
   }
 
+  if (profile && !editing) {
+    return (
+      <section id="activity" aria-label="Tu actividad" data-testid="activity-section" className="scroll-mt-24">
+        <DocList>
+          <DocRow
+            icon={Compass}
+            title="Tu actividad"
+            subtitle={<span data-testid="activity-summary">{describeActivity(profile)}</span>}
+            actions={
+              <Button type="button" variant="secondary" size="sm" className={cn(TINTED_BUTTON, 'min-h-11 sm:min-h-0')} onClick={() => setEditing(true)}>
+                <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                Cambiar actividad
+              </Button>
+            }
+            notes={
+              activity.notices.length > 0 ? (
+                <ul className="space-y-1.5" aria-label="Avisos sobre tu actividad">
+                  {activity.notices.map((n) => (
+                    <li key={n} className="flex gap-2 text-xs text-feedback-warning-text">
+                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{n}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : undefined
+            }
+          />
+        </DocList>
+      </section>
+    );
+  }
+
   return (
     <section
       id="activity"
@@ -78,28 +111,6 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
         No todos los productores necesitan lo mismo: cultivar, criar animales, tener colmenas, elaborar o revender se registran de
         forma distinta. Cuéntanos qué haces y te pediremos <strong className="font-semibold text-origen-bosque">solo lo que te corresponde</strong>.
       </p>
-
-      {profile && !editing && (
-        <div className="mt-4 space-y-3">
-          <p data-testid="activity-summary" className="rounded-xl bg-surface p-3 text-sm text-origen-bosque">
-            {describeActivity(profile)}
-          </p>
-          {activity.notices.length > 0 && (
-            <ul className="space-y-2" aria-label="Avisos sobre tu actividad">
-              {activity.notices.map((n) => (
-                <li key={n} className="flex gap-2 rounded-xl bg-feedback-warning-subtle p-3 text-sm text-feedback-warning-text">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{n}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Button type="button" variant="secondary" size="sm" className={cn(TINTED_BUTTON, 'min-h-11')} onClick={() => setEditing(true)}>
-            <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Cambiar actividad
-          </Button>
-        </div>
-      )}
 
       {editing && (
         <form onSubmit={submit} noValidate className="mt-4 space-y-5">

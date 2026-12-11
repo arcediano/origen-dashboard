@@ -27,6 +27,7 @@ import { loadOnboardingData, updateProducerDocument, updateProducerCertification
 import { uploadFile } from '@/lib/api/media';
 import { GatewayError } from '@/lib/api/client';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { DocList, DocRow } from './DocRow';
 import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 import { 
   type DocStatus,
@@ -559,75 +560,30 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
   if (loading) return <PageLoader message="Cargando documentación..." />;
 
   const renderLegalDocs = (docs: LegalDocItem[]) => (
-                <div className="grid grid-cols-1 gap-4">
-                  {docs.map((doc) => (
-                    (() => {
-                      const hasUploadedDocument = hasDocumentReference(doc.documentRef, doc.documentUrl);
-                      const showUploadZone = uploadingFor === doc.type;
-                      const showUploadButton = !hasUploadedDocument && !showUploadZone;
-                      return (
-                    <div
-                      key={doc.type}
-                      className={`rounded-2xl border p-4 transition-all ${getCardTone()} `}
-                    >
-                      <div className="flex flex-col gap-4 h-full">
-                        <div className="flex items-start gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-origen-pradera/10 flex items-center justify-center shrink-0">
-                            <FileBadge className="w-6 h-6 text-hoja-tinta" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex flex-col gap-2">
-                              <div>
-                                <h3 className="font-semibold text-origen-bosque">{doc.label}</h3>
-                                <p className="text-sm text-text-subtle">{doc.description}</p>
-                              </div>
-                              {/* El badge y la fecha de verificación solo se muestran si hay
-                                  fichero real — evita mostrar "Verificado" con "Subir documento" */}
-                              <div role="status">{getStatusBadge(hasUploadedDocument ? doc.status : null, doc.expiresAt)}</div>
-                              {doc.expiresAt && (
-                                <p className={`text-xs ${doc.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(doc.expiresAt) ? 'text-feedback-warning-text' : 'text-text-subtle'}`}>
-                                  Caduca el {formatDate(doc.expiresAt)}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex-1 flex flex-col gap-3">
-                          {hasUploadedDocument && doc.status === 'VERIFIED' && doc.verifiedAt && (
-                            <p className="text-xs text-origen-hoja flex items-center gap-1">
-                              <CheckCircle className="w-3 h-3" />
-                              Verificado el {formatDate(doc.verifiedAt)}
-                            </p>
-                          )}
-
-                          {doc.status === 'REJECTED' && (
-                            <StatusNote tone="danger" icon={<AlertCircle className="w-3.5 h-3.5" />}>
-                              {doc.rejectedReason
-                                ? <>Documento rechazado: <strong>{doc.rejectedReason}</strong>. Sube una nueva versión.</>
-                                : 'Documento rechazado. Sube una nueva versión.'}
-                            </StatusNote>
-                          )}
-
-                          {doc.pendingDocumentRef && (
-                            <StatusNote tone="warning" icon={<Clock className="w-3.5 h-3.5" />}>
-                              Renovación pendiente de revisión. El documento actual permanece activo.
-                            </StatusNote>
-                          )}
-
-                          {doc.status === 'EXPIRED' && (
-                            <StatusNote tone="danger" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
-                              Este documento caducó el {formatDate(doc.expiresAt)}. Renuévalo para recuperar visibilidad.
-                            </StatusNote>
-                          )}
-
-                          {doc.status === 'PENDING' && (
-                            <StatusNote tone="warning" icon={<Clock className="w-3.5 h-3.5" />}>
-                              Documento en revisión. Te avisaremos cuando esté verificado.
-                            </StatusNote>
-                          )}
-
-                          {hasUploadedDocument && !showUploadZone && (
-                            <div className="mt-auto flex flex-wrap gap-2">
+    <DocList label="Documentos">
+      {docs.map((doc) => {
+        const hasUploadedDocument = hasDocumentReference(doc.documentRef, doc.documentUrl);
+        const showUploadZone = uploadingFor === doc.type;
+        const showUploadButton = !hasUploadedDocument && !showUploadZone;
+        return (
+          <DocRow
+            key={doc.type}
+            testId={`doc-row-${doc.type}`}
+            icon={FileBadge}
+            title={doc.label}
+            subtitle={doc.description}
+            status={getStatusBadge(hasUploadedDocument ? doc.status : null, doc.expiresAt)}
+            meta={
+              doc.expiresAt ? (
+                <span className={doc.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(doc.expiresAt) ? 'text-feedback-warning-text' : undefined}>
+                  Caduca el {formatDate(doc.expiresAt)}
+                </span>
+              ) : undefined
+            }
+            actions={
+              <>
+                {hasUploadedDocument && !showUploadZone && (
+                            <>
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -662,12 +618,64 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                               >
                                 Reemplazar
                               </Button>
-                            </div>
+                            </>
+)}
+                {showUploadButton && (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className={TINTED_BUTTON}
+                                disabled={savingFor === doc.type}
+                                leftIcon={<Upload className="w-3.5 h-3.5" />}
+                                onClick={() => setUploadingFor(doc.type)}
+                              >
+                                Subir documento
+                              </Button>
+                            </>
+)}
+              </>
+            }
+            notes={
+              <>
+                {hasUploadedDocument && doc.status === 'VERIFIED' && doc.verifiedAt && (
+                            <p className="text-xs text-origen-hoja flex items-center gap-1">
+                              <CheckCircle className="w-3 h-3" />
+                              Verificado el {formatDate(doc.verifiedAt)}
+                            </p>
                           )}
 
-                          {showUploadZone && (
-                            <div className="space-y-3 border-t border-border-subtle pt-4">
-                              <DateInput
+                          {doc.status === 'REJECTED' && (
+                            <StatusNote tone="danger" icon={<AlertCircle className="w-3.5 h-3.5" />}>
+                              {doc.rejectedReason
+                                ? <>Documento rechazado: <strong>{doc.rejectedReason}</strong>. Sube una nueva versión.</>
+                                : 'Documento rechazado. Sube una nueva versión.'}
+                            </StatusNote>
+                          )}
+
+                          {doc.pendingDocumentRef && (
+                            <StatusNote tone="warning" icon={<Clock className="w-3.5 h-3.5" />}>
+                              Renovación pendiente de revisión. El documento actual permanece activo.
+                            </StatusNote>
+                          )}
+
+                          {doc.status === 'EXPIRED' && (
+                            <StatusNote tone="danger" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
+                              Este documento caducó el {formatDate(doc.expiresAt)}. Renuévalo para recuperar visibilidad.
+                            </StatusNote>
+                          )}
+
+                          {doc.status === 'PENDING' && (
+                            <StatusNote tone="warning" icon={<Clock className="w-3.5 h-3.5" />}>
+                              Documento en revisión. Te avisaremos cuando esté verificado.
+                            </StatusNote>
+                          )}
+              </>
+            }
+            expanded={showUploadZone}
+          >
+            <div className="space-y-3">
+              <DateInput
                                 id={`expires-${doc.type}`}
                                 label={doc.type === 'CENSAL_AEAT' ? 'Válido hasta (obligatoria; por ejemplo, 3 meses desde su emisión)' : 'Fecha de caducidad (obligatoria)'}
                                 min={today}
@@ -765,30 +773,11 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                                   </div>
                                 </>
                               )}
-                            </div>
-                          )}
-
-                          {showUploadButton && (
-                            <div className="mt-auto">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className={TINTED_BUTTON}
-                                disabled={savingFor === doc.type}
-                                leftIcon={<Upload className="w-3.5 h-3.5" />}
-                                onClick={() => setUploadingFor(doc.type)}
-                              >
-                                Subir documento
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                      );
-                    })()
-                  ))}
-                </div>
+            </div>
+          </DocRow>
+        );
+      })}
+    </DocList>
   );
 
   return (
@@ -878,7 +867,7 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
 
           {/* ═══ OPCIONAL: seguro y formación ═══ */}
           {!loading && !error && (
-            <section aria-labelledby="legal-docs-title" className="space-y-3">
+            <section id="opcionales" aria-labelledby="legal-docs-title" className="scroll-mt-24 space-y-3">
               <div>
                 <h2 id="legal-docs-title" className="flex items-center gap-2 text-lg font-semibold text-origen-bosque">
                   <Shield className="w-5 h-5 text-hoja-tinta" />
@@ -912,42 +901,72 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                     Aún no has declarado certificaciones de calidad en tu perfil.
                   </p>
                 ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {certifications.map((cert) => (
-                    (() => {
-                      const hasUploadedDocument = hasDocumentReference(cert.documentRef, cert.documentUrl);
-                      const showUploadZone = uploadingFor === cert.certificationId;
-                      const showUploadButton = !hasUploadedDocument && !showUploadZone;
-                      return (
-                    <div
-                      key={cert.certificationId}
-                      className={`rounded-2xl border p-4 transition-all ${getCardTone()} ${showUploadZone ? 'md:col-span-2 xl:col-span-3' : ''}`}
-                    >
-                      <div className="flex flex-col gap-4 h-full">
-                        <div className="flex items-start gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-origen-pradera/10 flex items-center justify-center shrink-0">
-                            <Award className="w-6 h-6 text-hoja-tinta" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex flex-col gap-2">
-                              <div>
-                                <h3 className="font-semibold text-origen-bosque">{cert.name}</h3>
-                                <p className="text-sm text-text-subtle">{cert.issuingBody}</p>
-                              </div>
-                              {/* El badge y la fecha de verificación solo se muestran si hay
-                                  fichero real — evita mostrar "Verificado" con "Subir certificado" */}
-                              <div role="status">{getStatusBadge(hasUploadedDocument ? cert.status : null, cert.expiresAt)}</div>
-                              {cert.expiresAt && (
-                                <p className={`text-xs ${cert.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(cert.expiresAt) ? 'text-feedback-warning-text' : 'text-text-subtle'}`}>
-                                  Caduca el {formatDate(cert.expiresAt)}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex-1 flex flex-col gap-3">
-                          {hasUploadedDocument && cert.status === 'VERIFIED' && cert.verifiedAt && (
+                <DocList label="Certificados de calidad">
+                  {certifications.map((cert) => {
+                    const hasUploadedDocument = hasDocumentReference(cert.documentRef, cert.documentUrl);
+                    const showUploadZone = uploadingFor === cert.certificationId;
+                    const showUploadButton = !hasUploadedDocument && !showUploadZone;
+                    return (
+                      <DocRow
+                        key={cert.certificationId}
+                        testId={`cert-row-${cert.certificationId}`}
+                        icon={Award}
+                        title={cert.name}
+                        subtitle={cert.issuingBody}
+                        status={getStatusBadge(hasUploadedDocument ? cert.status : null, cert.expiresAt)}
+                        meta={
+                          cert.expiresAt ? (
+                            <span className={cert.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(cert.expiresAt) ? 'text-feedback-warning-text' : undefined}>
+                              Caduca el {formatDate(cert.expiresAt)}
+                            </span>
+                          ) : undefined
+                        }
+                        actions={
+                          <>
+                            {hasUploadedDocument && !showUploadZone && (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className={TINTED_BUTTON}
+                                aria-label={`Ver documento ${cert.name}`}
+                                disabled={openingDoc === cert.documentRef}
+                                leftIcon={<Eye className="w-4 h-4" />}
+                                onClick={() => handleOpenDocument(cert.documentRef, cert.documentUrl, false, cert.name)}
+                              >
+                                Ver
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className={TINTED_BUTTON}
+                                disabled={savingFor === cert.certificationId}
+                                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                                onClick={() => requestReplace(cert.certificationId, cert.name, 'cert', cert.status)}
+                              >
+                                Reemplazar
+                              </Button>
+                            </>
+)}
+                            {showUploadButton && (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className={TINTED_BUTTON}
+                                disabled={savingFor === cert.certificationId}
+                                leftIcon={<Upload className="w-3.5 h-3.5" />}
+                                onClick={() => setUploadingFor(cert.certificationId)}
+                              >
+                                Subir certificado
+                              </Button>
+                            </>
+)}
+                          </>
+                        }
+                        notes={
+                          <>
+                            {hasUploadedDocument && cert.status === 'VERIFIED' && cert.verifiedAt && (
                             <p className="text-xs text-origen-hoja flex items-center gap-1">
                               <CheckCircle className="w-3 h-3" />
                               Verificada el {formatDate(cert.verifiedAt)}
@@ -979,36 +998,12 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                               Tu certificado está siendo revisado. Te notificaremos cuando esté verificado.
                             </StatusNote>
                           )}
-
-                          {hasUploadedDocument && !showUploadZone && (
-                            <div className="mt-auto flex flex-wrap gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className={TINTED_BUTTON}
-                                aria-label={`Ver documento ${cert.name}`}
-                                disabled={openingDoc === cert.documentRef}
-                                leftIcon={<Eye className="w-4 h-4" />}
-                                onClick={() => handleOpenDocument(cert.documentRef, cert.documentUrl, false, cert.name)}
-                              >
-                                Ver
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className={TINTED_BUTTON}
-                                disabled={savingFor === cert.certificationId}
-                                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                                onClick={() => requestReplace(cert.certificationId, cert.name, 'cert', cert.status)}
-                              >
-                                Reemplazar
-                              </Button>
-                            </div>
-                          )}
-
-                          {showUploadZone && (
-                            <div className="space-y-3 border-t border-border-subtle pt-4">
-                              <DateInput
+                          </>
+                        }
+                        expanded={showUploadZone}
+                      >
+                        <div className="space-y-3">
+                          <DateInput
                                 id={`expires-cert-${cert.certificationId}`}
                                 label="Fecha de caducidad (obligatoria)"
                                 min={today}
@@ -1044,30 +1039,12 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                                   </div>
                                 </>
                               )}
-                            </div>
-                          )}
-
-                          {showUploadButton && (
-                            <div className="mt-auto">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className={TINTED_BUTTON}
-                                disabled={savingFor === cert.certificationId}
-                                leftIcon={<Upload className="w-3.5 h-3.5" />}
-                                onClick={() => setUploadingFor(cert.certificationId)}
-                              >
-                                Subir certificado
-                              </Button>
-                            </div>
-                          )}
                         </div>
-                      </div>
-                    </div>
-                      );
-                    })()
-                  ))}
-                </div>)}
+                      </DocRow>
+                    );
+                  })}
+                </DocList>
+                )}
               </div>
             </section>
           )}

@@ -13,6 +13,7 @@ import {
 import { GatewayError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { DocList, DocRow } from './DocRow';
 import { REGISTRATION_LABEL, REGISTRATION_STATUS_LABEL, registrationsFor, selectableTypes } from './activity-utils';
 
 const FIELD =
@@ -67,16 +68,45 @@ function RequirementCard({
     }
   }
 
+  const statusBadge = (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${style.tone}`}>
+      <style.Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {REGISTRATION_STATUS_LABEL[state] ?? state}
+    </span>
+  );
+
+  const summary = current ? `${REGISTRATION_LABEL[current.type] ?? current.type}${current.number ? `: ${current.number}` : ''}` : req.description;
+
   return (
-    <li data-testid={`registration-requirement-${req.code}`} className="rounded-2xl border border-border-subtle bg-surface p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 flex-1 text-base font-semibold text-origen-bosque">{req.title}</h3>
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${style.tone}`}>
-          <style.Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          {REGISTRATION_STATUS_LABEL[state] ?? state}
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-text-subtle">{req.description}</p>
+    <DocRow
+      testId={`registration-requirement-${req.code}`}
+      icon={Leaf}
+      title={req.title}
+      subtitle={summary}
+      status={statusBadge}
+      actions={
+        current && !editing ? (
+          <Button type="button" variant="secondary" size="sm" className={cn(TINTED_BUTTON, 'min-h-11 sm:min-h-0')} onClick={() => setEditing(true)}>
+            {state === 'VERIFIED' ? 'Cambiar registro' : 'Corregir datos'}
+          </Button>
+        ) : undefined
+      }
+      notes={
+        <>
+          {current && !editing && state === 'PENDING' && (
+            <p className="text-xs text-text-subtle">El equipo de Origen lo está comprobando en el registro oficial (24-48 h laborables).</p>
+          )}
+          {current?.status === 'REJECTED' && (
+            <p role="alert" className="text-xs text-feedback-danger-text">
+              <span className="font-semibold">No hemos podido validarlo{current.reason ? ': ' : '.'}</span>
+              {current.reason} Corrige los datos y vuelve a enviarlos.
+            </p>
+          )}
+        </>
+      }
+      expanded={editing}
+    >
+      <p className="text-sm text-text-subtle">{req.description}</p>
       {req.whereToGet.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Dónde conseguirlo">
           {req.whereToGet.map((l) => (
@@ -91,96 +121,71 @@ function RequirementCard({
       )}
       <p className="mt-2 text-xs text-text-subtle">Base legal: {req.legalBasis}</p>
 
-      {current && !editing && (
-        <div className="mt-3 space-y-2">
-          <p className="rounded-xl bg-surface-alt p-3 text-sm text-origen-bosque">
-            <span className="font-semibold">{REGISTRATION_LABEL[current.type] ?? current.type}</span>
-            {current.number ? `: ${current.number}` : ''}
+      <form onSubmit={submit} noValidate className="mt-3 space-y-3">
+        {current?.status === 'VERIFIED' && (
+          <p role="note" className="rounded-xl bg-feedback-warning-subtle p-3 text-sm text-feedback-warning-text">
+            <span className="font-semibold">Ojo:</span> si lo cambias, dejarás de poder vender hasta que lo volvamos a verificar.
           </p>
-          {state === 'PENDING' && (
-            <p className="text-sm text-text-subtle">El equipo de Origen lo está comprobando en el registro oficial (24-48 h laborables).</p>
-          )}
-          {state === 'VERIFIED' && <p className="text-sm text-text-subtle">Verificado.</p>}
-          <Button type="button" variant="secondary" size="sm" className={cn(TINTED_BUTTON, 'min-h-11')} onClick={() => setEditing(true)}>
-            {state === 'VERIFIED' ? 'Cambiar registro' : 'Corregir datos'}
-          </Button>
-        </div>
-      )}
-
-      {current?.status === 'REJECTED' && (
-        <p role="alert" className="mt-3 rounded-xl bg-feedback-danger-subtle p-3 text-sm text-feedback-danger-text">
-          <span className="font-semibold">No hemos podido validarlo{current.reason ? ': ' : '.'}</span>
-          {current.reason} Corrige los datos y vuelve a enviarlos.
-        </p>
-      )}
-
-      {editing && (
-        <form onSubmit={submit} noValidate className="mt-3 space-y-3">
-          {current?.status === 'VERIFIED' && (
-            <p role="note" className="rounded-xl bg-feedback-warning-subtle p-3 text-sm text-feedback-warning-text">
-              <span className="font-semibold">Ojo:</span> si lo cambias, dejarás de poder vender hasta que lo volvamos a verificar.
-            </p>
-          )}
-          {types.length > 1 && (
-            <div>
-              <label htmlFor={`${id}-type`} className="mb-1 block text-sm font-semibold text-origen-bosque">
-                Tipo de registro
-              </label>
-              <select id={`${id}-type`} className={FIELD} value={type} disabled={saving} onChange={(e) => setType(e.target.value as FoodRegistryType)}>
-                {types.map((t) => (
-                  <option key={t} value={t}>
-                    {REGISTRATION_LABEL[t] ?? t}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+        )}
+        {types.length > 1 && (
           <div>
-            <label htmlFor={`${id}-number`} className="mb-1 block text-sm font-semibold text-origen-bosque">
-              Número de registro <span aria-hidden="true" className="text-feedback-danger-text">*</span>
-              <span className="sr-only">(obligatorio)</span>
+            <label htmlFor={`${id}-type`} className="mb-1 block text-sm font-semibold text-origen-bosque">
+              Tipo de registro
             </label>
-            <input
-              id={`${id}-number`}
-              type="text"
-              maxLength={30}
-              autoComplete="off"
-              className={FIELD}
-              value={number}
-              disabled={saving}
-              aria-required="true"
-              aria-invalid={touched && !valid}
-              aria-describedby={`${id}-hint`}
-              onChange={(e) => setNumber(e.target.value)}
-              onBlur={() => setTouched(true)}
-            />
-            <p id={`${id}-hint`} className="mt-1 text-xs text-text-subtle">
-              Lo encontrarás en tu resolución o justificante de inscripción. Mínimo {MIN_REGISTRATION_NUMBER} caracteres.
-            </p>
-            {touched && !valid && (
-              <p role="alert" className="mt-1 text-sm font-medium text-feedback-danger-text">
-                Escribe el número de registro.
-              </p>
-            )}
+            <select id={`${id}-type`} className={FIELD} value={type} disabled={saving} onChange={(e) => setType(e.target.value as FoodRegistryType)}>
+              {types.map((t) => (
+                <option key={t} value={t}>
+                  {REGISTRATION_LABEL[t] ?? t}
+                </option>
+              ))}
+            </select>
           </div>
-          {error && (
-            <p role="alert" className="rounded-xl bg-feedback-danger-subtle p-3 text-sm text-feedback-danger-text">
-              {error}
+        )}
+        <div>
+          <label htmlFor={`${id}-number`} className="mb-1 block text-sm font-semibold text-origen-bosque">
+            Número de registro <span aria-hidden="true" className="text-feedback-danger-text">*</span>
+            <span className="sr-only">(obligatorio)</span>
+          </label>
+          <input
+            id={`${id}-number`}
+            type="text"
+            maxLength={30}
+            autoComplete="off"
+            className={FIELD}
+            value={number}
+            disabled={saving}
+            aria-required="true"
+            aria-invalid={touched && !valid}
+            aria-describedby={`${id}-hint`}
+            onChange={(e) => setNumber(e.target.value)}
+            onBlur={() => setTouched(true)}
+          />
+          <p id={`${id}-hint`} className="mt-1 text-xs text-text-subtle">
+            Lo encontrarás en tu resolución o justificante de inscripción. Mínimo {MIN_REGISTRATION_NUMBER} caracteres.
+          </p>
+          {touched && !valid && (
+            <p role="alert" className="mt-1 text-sm font-medium text-feedback-danger-text">
+              Escribe el número de registro.
             </p>
           )}
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="submit" disabled={saving} className="min-h-11 w-full sm:w-auto">
-              {saving ? 'Guardando...' : current ? 'Guardar cambios' : 'Enviar registro'}
+        </div>
+        {error && (
+          <p role="alert" className="rounded-xl bg-feedback-danger-subtle p-3 text-sm text-feedback-danger-text">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button type="submit" disabled={saving} className="min-h-11 w-full sm:w-auto">
+            {saving ? 'Guardando...' : current ? 'Guardar cambios' : 'Enviar registro'}
+          </Button>
+          {current && (
+            <Button type="button" variant="secondary" disabled={saving} className={cn(TINTED_BUTTON, 'min-h-11 w-full sm:w-auto')} onClick={() => setEditing(false)}>
+              Cancelar
             </Button>
-            {current && (
-              <Button type="button" variant="secondary" disabled={saving} className={cn(TINTED_BUTTON, 'min-h-11 w-full sm:w-auto')} onClick={() => setEditing(false)}>
-                Cancelar
-              </Button>
-            )}
-          </div>
-        </form>
-      )}
-    </li>
+          )}
+        </div>
+      </form>
+    </DocRow>
   );
 }
 
@@ -188,25 +193,17 @@ function RequirementCard({
 export function RegistrationsPanel({ activity, onSaved }: { activity: ActivityView; onSaved: (next: SellerVerificationView) => void }) {
   const requirements = activity.requirements.filter((r): r is RegistrationRequirementView => r.kind === 'REGISTRATION');
   return (
-    <section id="food-registry" aria-labelledby="registrations-title" className="scroll-mt-24 rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-subtle sm:p-6">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Leaf className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
-        <h2 id="registrations-title" className="text-lg font-semibold text-origen-bosque">
-          Registros de tu actividad
-        </h2>
-        <span className="rounded-full bg-feedback-danger-subtle px-2.5 py-0.5 text-xs font-semibold text-feedback-danger-text">
-          Obligatorio para vender
-        </span>
-      </div>
-      <p className="mt-2 text-sm text-text-subtle">
-        Estos son los registros que te corresponden según tu actividad. El equipo de Origen los comprueba en el registro oficial.{' '}
-        <strong className="font-semibold text-origen-bosque">Hasta que estén verificados, tu tienda y tus productos no se mostrarán en la web.</strong>
-      </p>
-      <ul className="mt-4 space-y-3">
+    <section id="food-registry" aria-labelledby="registrations-title" className="scroll-mt-24">
+      <h3 id="registrations-title" className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-origen-bosque">
+        <Leaf className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
+        Registros de tu actividad
+        <span className="text-xs font-normal text-text-subtle">· los comprueba el equipo de Origen en el registro oficial</span>
+      </h3>
+      <DocList label="Registros de tu actividad">
         {requirements.map((req) => (
           <RequirementCard key={req.code} req={req} activity={activity} onSaved={onSaved} />
         ))}
-      </ul>
+      </DocList>
     </section>
   );
 }
