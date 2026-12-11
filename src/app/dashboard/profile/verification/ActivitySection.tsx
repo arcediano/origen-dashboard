@@ -1,0 +1,198 @@
+'use client';
+
+import { useState } from 'react';
+import { Compass, Pencil, Info } from 'lucide-react';
+import { Button } from '@arcediano/ux-library';
+import { saveActivity, type ActivityKind, type ActivityPremises, type ActivityView, type SellerVerificationStatus, type SellerVerificationView } from '@/lib/api/onboarding';
+import { GatewayError } from '@/lib/api/client';
+import { cn } from '@/lib/utils';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { ACTIVITY_OPTIONS, PREMISES_OPTIONS, describeActivity, validateActivity } from './activity-utils';
+
+interface Props {
+  activity: ActivityView;
+  status: SellerVerificationStatus;
+  onSaved: (next: SellerVerificationView) => void;
+}
+
+const OPTION_BASE =
+  'flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-origen-pradera';
+
+/**
+ * «Tu actividad»: qué haces y dónde elaboras. De ello se deducen los registros y documentos que necesitas, para no pedirte
+ * lo que no te corresponde. Cambiarla puede pedirte registros nuevos (y retirar la verificación hasta comprobarlos).
+ */
+export function ActivitySection({ activity, status, onSaved }: Props) {
+  const profile = activity.profile;
+  const [editing, setEditing] = useState(!profile);
+  const [activities, setActivities] = useState<ActivityKind[]>(profile?.activities ?? []);
+  const [premises, setPremises] = useState<ActivityPremises | null>(profile?.premises ?? null);
+  const [sellsToBusinesses, setSellsToBusinesses] = useState(profile?.sellsToBusinesses ?? false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
+
+  const elaborates = activities.includes('ELABORACION');
+  const validation = validateActivity({ activities, premises: elaborates ? premises : null, sellsToBusinesses });
+  const wasVerified = status === 'VERIFIED';
+
+  function toggle(a: ActivityKind) {
+    setActivities((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setTouched(true);
+    if (validation) return;
+    setSaving(true);
+    setError(null);
+    try {
+      onSaved(await saveActivity({ activities, premises: elaborates ? premises : null, sellsToBusinesses }));
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof GatewayError ? err.message : 'No se pudo guardar tu actividad. Inténtalo de nuevo.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section
+      id="activity"
+      aria-labelledby="activity-title"
+      data-testid="activity-section"
+      className="scroll-mt-24 rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-subtle sm:p-6"
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Compass className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
+        <h2 id="activity-title" className="text-lg font-semibold text-origen-bosque">
+          Tu actividad
+        </h2>
+        {!profile && (
+          <span className="rounded-full bg-feedback-danger-subtle px-2.5 py-0.5 text-xs font-semibold text-feedback-danger-text">
+            Hace falta para saber qué necesitas
+          </span>
+        )}
+      </div>
+      <p className="mt-2 text-sm text-text-subtle">
+        No todos los productores necesitan lo mismo: cultivar, criar animales, tener colmenas, elaborar o revender se registran de
+        forma distinta. Cuéntanos qué haces y te pediremos <strong className="font-semibold text-origen-bosque">solo lo que te corresponde</strong>.
+      </p>
+
+      {profile && !editing && (
+        <div className="mt-4 space-y-3">
+          <p data-testid="activity-summary" className="rounded-xl bg-surface p-3 text-sm text-origen-bosque">
+            {describeActivity(profile)}
+          </p>
+          {activity.notices.length > 0 && (
+            <ul className="space-y-2" aria-label="Avisos sobre tu actividad">
+              {activity.notices.map((n) => (
+                <li key={n} className="flex gap-2 rounded-xl bg-feedback-warning-subtle p-3 text-sm text-feedback-warning-text">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{n}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button type="button" variant="secondary" size="sm" className={cn(TINTED_BUTTON, 'min-h-11')} onClick={() => setEditing(true)}>
+            <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            Cambiar actividad
+          </Button>
+        </div>
+      )}
+
+      {editing && (
+        <form onSubmit={submit} noValidate className="mt-4 space-y-5">
+          {profile && (
+            <p role="note" className="rounded-xl bg-feedback-warning-subtle p-3 text-sm text-feedback-warning-text">
+              <span className="font-semibold">Ojo:</span> si cambias tu actividad, comprobaremos que tus registros encajan y es posible
+              que te pidamos alguno más. Hasta entonces podrías dejar de poder vender.
+            </p>
+          )}
+          {!profile && wasVerified && (
+            <p role="note" className="rounded-xl bg-feedback-warning-subtle p-3 text-sm text-feedback-warning-text">
+              <span className="font-semibold">Ojo:</span> ya estás verificado. Al indicar tu actividad revisaremos que tus registros
+              encajan con ella y puede que te pidamos alguno más (y también el certificado de situación censal).
+            </p>
+          )}
+
+          <fieldset disabled={saving} className="space-y-2">
+            <legend className="mb-2 text-sm font-semibold text-origen-bosque">
+              ¿Qué haces? <span className="font-normal text-text-subtle">(puedes marcar varias)</span>
+            </legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {ACTIVITY_OPTIONS.map((o) => {
+                const checked = activities.includes(o.value);
+                return (
+                  <label key={o.value} className={cn(OPTION_BASE, checked ? 'border-origen-pradera bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt hover:bg-surface')}>
+                    <input type="checkbox" checked={checked} onChange={() => toggle(o.value)} className="mt-1 h-4 w-4 shrink-0 accent-origen-bosque" />
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-origen-bosque">{o.label}</span>
+                      <span className="block text-xs text-text-subtle">{o.help}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {elaborates && (
+            <fieldset disabled={saving} className="space-y-2">
+              <legend className="mb-2 text-sm font-semibold text-origen-bosque">¿Dónde elaboras?</legend>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {PREMISES_OPTIONS.map((o) => {
+                  const checked = premises === o.value;
+                  return (
+                    <label key={o.value} className={cn(OPTION_BASE, checked ? 'border-origen-pradera bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt hover:bg-surface')}>
+                      <input type="radio" name="premises" checked={checked} onChange={() => setPremises(o.value)} className="mt-1 h-4 w-4 shrink-0 accent-origen-bosque" />
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-origen-bosque">{o.label}</span>
+                        <span className="block text-xs text-text-subtle">{o.help}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          <label className={cn(OPTION_BASE, sellsToBusinesses ? 'border-origen-pradera bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt hover:bg-surface')}>
+            <input
+              type="checkbox"
+              checked={sellsToBusinesses}
+              disabled={saving}
+              onChange={(e) => setSellsToBusinesses(e.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 accent-origen-bosque"
+            />
+            <span className="min-w-0">
+              <span className="block font-semibold text-origen-bosque">También vendo a tiendas, restaurantes u otras empresas</span>
+              <span className="block text-xs text-text-subtle">Además de vender a consumidores finales.</span>
+            </span>
+          </label>
+
+          {touched && validation && (
+            <p role="alert" className="text-sm font-medium text-feedback-danger-text">
+              {validation}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="rounded-xl bg-feedback-danger-subtle p-3 text-sm text-feedback-danger-text">
+              {error}
+            </p>
+          )}
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="submit" disabled={saving} className="min-h-11 w-full sm:w-auto">
+              {saving ? 'Guardando...' : profile ? 'Guardar cambios' : 'Guardar actividad'}
+            </Button>
+            {profile && (
+              <Button type="button" variant="secondary" disabled={saving} className={cn(TINTED_BUTTON, 'min-h-11 w-full sm:w-auto')} onClick={() => setEditing(false)}>
+                Cancelar
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
