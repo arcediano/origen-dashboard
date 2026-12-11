@@ -4,6 +4,7 @@
  */
 import type { ProducerProfileData, UpdateProducerProfilePayload } from '@/lib/api/producers';
 import { isValidVideoUrl } from '@/lib/onboarding/video';
+import { MIN_TAGLINE_LENGTH } from '@/lib/profile/tagline';
 import {
   PROFILE_IMAGE_COLLECTIONS,
   hasImageChanges,
@@ -317,8 +318,9 @@ export function validateBusinessForm(form: BusinessFormState, initial: BusinessF
   if (form.description.trim() && form.description.trim().length < 50) {
     errors.description = 'Si añades una descripción, debe tener al menos 50 caracteres';
   }
-  if (form.tagline.trim() && form.tagline.trim().length < 3) {
-    errors.tagline = 'El eslogan debe tener al menos 3 caracteres';
+  // Obligatorio (sin él la ficha queda pobre en el listado de productores y no se publica).
+  if (form.tagline.trim().length < MIN_TAGLINE_LENGTH) {
+    errors.tagline = `El eslogan es obligatorio: una frase que te defina (mínimo ${MIN_TAGLINE_LENGTH} caracteres)`;
   }
   // Solo se valida si el productor lo ha cambiado: un valor antiguo no debe bloquear otros cambios.
   const video = form.introVideoUrl.trim();

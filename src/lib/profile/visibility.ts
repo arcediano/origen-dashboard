@@ -59,7 +59,7 @@ export function buildVisibilityChecklist(profile: ProducerProfileData | null | u
 
   const items: VisibilityItem[] = [
     { id: 'banner', label: 'Imagen de cabecera panorámica', hint: 'La foto grande de tu tarjeta. Imprescindible para salir en «Historias…».', done: banner, requiredForStories: true, href: BUSINESS },
-    { id: 'tagline', label: 'Una frase que te defina', hint: 'Sale bajo tu nombre. Imprescindible para salir en «Historias…».', done: tagline, requiredForStories: true, href: `${BUSINESS}#historia` },
+    { id: 'tagline', label: 'Una frase que te defina', hint: 'Obligatorio para publicar tu ficha. Sale bajo tu nombre y es imprescindible para salir en «Historias…».', done: tagline, requiredForStories: true, href: `${BUSINESS}#historia` },
     { id: 'logo', label: 'Logo del negocio', hint: 'Los compradores te reconocen por él en el listado.', done: logo, requiredForStories: false, href: BUSINESS },
     { id: 'values', label: `Tus valores (hasta ${MAX_VALUES_COUNTED})`, hint: values > 0 ? `Llevas ${Math.min(values, MAX_VALUES_COUNTED)} de ${MAX_VALUES_COUNTED}. Cuantos más, más completa se ve tu ficha.` : 'Elige los que te definen: artesanal, familiar, km 0…', done: values >= MAX_VALUES_COUNTED, requiredForStories: false, href: `${BUSINESS}#historia` },
     { id: 'foundedYear', label: 'Año de fundación', hint: 'Transmite trayectoria y confianza.', done: foundedYear, requiredForStories: false, href: BUSINESS },

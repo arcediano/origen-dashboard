@@ -70,6 +70,8 @@ export interface VisualData {
   banner: UploadedFile | null;
   /** Fotos del equipo (antes en el paso de historia). */
   teamPhotos: UploadedFile[];
+  /** Eslogan del negocio: obligatorio (sin él la ficha queda pobre en el listado de productores y no se publica). */
+  tagline?: string;
   introVideo?: string;
 }
 
@@ -194,7 +196,7 @@ export const INITIAL_FORM_DATA: OnboardingFormData = {
     billingAddressSameAsProduction: true,
     billingAddress: undefined,
   },
-  step2: { logo: null, banner: null, teamPhotos: [], introVideo: '' },
+  step2: { logo: null, banner: null, teamPhotos: [], tagline: '', introVideo: '' },
   step3: {
     deliveryChoice: undefined,
     minOrderAmount: 0,

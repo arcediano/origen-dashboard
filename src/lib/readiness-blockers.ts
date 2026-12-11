@@ -29,6 +29,7 @@ const BLOCKER_TEXT_MAP: Record<string, string> = {
   MISSING_CATEGORIES: 'Selecciona al menos una categoría de productos',
   MISSING_LOCATION: 'Completa ciudad, provincia y código postal',
   MISSING_LOGO: 'Sube el logo de tu negocio',
+  MISSING_TAGLINE: 'Añade el eslogan de tu negocio: una frase que te defina (mínimo 5 caracteres)',
   MISSING_DELIVERY_OPTION: 'Añade al menos un método de envío activo',
   STRIPE_NOT_CONNECTED: 'Conecta tu cuenta de pagos (Stripe)',
 };

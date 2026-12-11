@@ -16,6 +16,7 @@ import type { VisualData } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
 import { Camera, ChevronDown, Image as ImageIcon, Sparkles, Users, Video } from 'lucide-react';
 import { STORIES_SECTION_NAME } from '@/lib/profile/visibility';
+import { MAX_TAGLINE_LENGTH, MIN_TAGLINE_LENGTH } from '@/lib/profile/tagline';
 import { FieldError, FileRow, OptionalBadge } from '../FormBits';
 import { StepSection } from '../StepSection';
 
@@ -59,9 +60,31 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
         <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-hoja-tinta" aria-hidden="true" />
         <p>
           <strong>Quien tiene una buena cabecera y una frase que le define se ve más</strong> en la sección Productores y puede salir en «{STORIES_SECTION_NAME}».
-          Ahora sube el logo y la cabecera; la frase, tus valores y tu historia los completas después en tu perfil.
+          Escribe tu eslogan (obligatorio) y sube el logo y la cabecera; tus valores y tu historia los completas después en tu perfil.
         </p>
       </div>
+
+      {/* ── Eslogan (obligatorio) ──────────────────────────────────────── */}
+      <StepSection
+        icon={<Sparkles className="h-5 w-5" />}
+        title="Tu eslogan"
+        description="Obligatorio. Una frase corta que te defina; sale bajo tu nombre en el listado de productores y es lo primero que leen los compradores."
+      >
+        <div id="onb-tagline" tabIndex={-1} className="space-y-2 focus:outline-hidden">
+          <label htmlFor="onb-tagline-input" className="sr-only">Eslogan del negocio</label>
+          <Input
+            id="onb-tagline-input"
+            value={data.tagline ?? ''}
+            maxLength={MAX_TAGLINE_LENGTH}
+            placeholder="Ej.: Queso de cabra artesano desde 1990"
+            aria-required="true"
+            aria-invalid={errors['onb-tagline'] ? true : undefined}
+            onChange={(e) => update({ tagline: e.target.value })}
+          />
+          <p className="text-xs text-text-subtle">{(data.tagline ?? '').length}/{MAX_TAGLINE_LENGTH} · mínimo {MIN_TAGLINE_LENGTH} caracteres</p>
+          <FieldError>{errors['onb-tagline']}</FieldError>
+        </div>
+      </StepSection>
 
       {/* ── Logo (obligatorio) ──────────────────────────────────────────── */}
       <StepSection

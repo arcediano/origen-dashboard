@@ -1038,13 +1038,14 @@ export default function BusinessInfoPage() {
               </Card>
 
               <Card id="historia" className={cn('scroll-mt-24', tabCls('tienda'))}>
-                <SectionHeader icon={FileText} title="Historia y valores" tags={<><Badge variant="neutral" size="xs">Opcional</Badge></>} status={sectionCompleteness.story} />
+                <SectionHeader icon={FileText} title="Historia y valores" tags={<><Badge variant="warning" size="xs">Eslogan obligatorio</Badge></>} status={sectionCompleteness.story} />
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="tagline" className="flex items-center">
-                      Eslogan
+                    <Label htmlFor="tagline" className="flex items-center gap-2">
+                      Eslogan <Badge variant="warning" size="xs">Obligatorio</Badge>
                     </Label>
-                    <Input id="tagline" maxLength={150} value={form.tagline} onChange={(e) => setForm((prev) => ({ ...prev, tagline: e.target.value }))} disabled={!isEditing} />
+                    <p className="text-xs text-text-subtle" id="tagline-help">Una frase corta que te defina; sale bajo tu nombre en el listado de productores.</p>
+                    <Input id="tagline" aria-describedby="tagline-help" aria-invalid={errors.tagline ? true : undefined} required maxLength={150} value={form.tagline} onChange={(e) => setForm((prev) => ({ ...prev, tagline: e.target.value }))} disabled={!isEditing} />
                     {errors.tagline && <p className="text-xs text-feedback-danger">{errors.tagline}</p>}
                   </div>
                   <div className="space-y-2">

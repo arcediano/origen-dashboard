@@ -29,6 +29,7 @@ function actionFor(code: string): Pick<ChecklistItem, 'href' | 'cta'> {
   if (code.startsWith('VERIFICATION_NOT_COMPLETE')) return { href: ROUTES.verification, cta: 'Ver mi verificación' };
   if (code.startsWith('DOCUMENT_')) return { href: ROUTES.certifications, cta: 'Revisar documentos' };
   if (code === 'MISSING_BUSINESS_NAME') return { href: ROUTES.business, cta: 'Añadir nombre' };
+  if (code === 'MISSING_TAGLINE') return { href: `${ROUTES.business}#historia`, cta: 'Añadir eslogan' };
   return { href: ROUTES.business, cta: 'Completar en Mi negocio' };
 }
 

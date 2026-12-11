@@ -5,6 +5,7 @@
  */
 
 import { validateSpanishTaxId } from '@/lib/utils/tax-id';
+import { MIN_TAGLINE_LENGTH } from '@/lib/profile/tagline';
 import { isDeliveryOptionComplete } from './shipping';
 import { isValidVideoUrl } from './video';
 import { validateFreeShipping } from './free-shipping';
@@ -90,6 +91,8 @@ export function validateStep(stepIndex: number, form: OnboardingFormData, ctx: V
       break;
     }
     case 1: {
+      const tagline = form.step2.tagline?.trim() ?? '';
+      if (tagline.length < MIN_TAGLINE_LENGTH) issues.push({ message: 'Escribe el eslogan de tu negocio: una frase que te defina (mínimo 5 caracteres).', fieldId: 'onb-tagline' });
       if (!form.step2.logo) issues.push({ message: 'Sube el logo de tu negocio.', fieldId: 'onb-logo' });
       const video = form.step2.introVideo?.trim();
       if (video && !isValidVideoUrl(video)) issues.push({ message: 'El vídeo debe ser un enlace válido de YouTube o Vimeo.', fieldId: 'onb-video' });
