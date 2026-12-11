@@ -79,7 +79,7 @@ import {
   getMyReadiness,
   type ProducerReadinessReport,
 } from '@/lib/api/onboarding';
-import { mapBlockerToText } from '@/lib/readiness-blockers';
+import { ProfileReadinessAlert } from '@/app/dashboard/profile/components/ProfileReadinessAlert';
 import { SectionHeader } from '@/app/dashboard/profile/components/BusinessSectionCard';
 import {
   CORE_VALUES,
@@ -451,36 +451,17 @@ export default function BusinessInfoPage() {
             </Alert>
           )}
 
-          {readinessReport && !readinessReport.canSubmitProducts && (() => {
-            // STATUS_NOT_ACTIVE no es un campo que el productor pueda rellenar
-            // (es el gate de revisión manual del equipo) -- se muestra aparte,
-            // no mezclado en la lista de "campos obligatorios" a completar.
-            const statusBlocker = readinessReport.blockers.find((b) => b.startsWith('STATUS_NOT_ACTIVE:'));
-            const fieldBlockers = readinessReport.blockers.filter((b) => !b.startsWith('STATUS_NOT_ACTIVE:'));
-
-            return (
-              <Alert variant="warning" className="mb-6">
-                <AlertDescription>
-                  <div className="space-y-1">
-                    <p className="font-semibold">Tu perfil no está listo para ser público.</p>
-                    {fieldBlockers.length > 0 && (
-                      <>
-                        <p className="text-sm">Completa los siguientes campos obligatorios:</p>
-                        <ul className="text-sm list-disc list-inside mt-2 space-y-0.5">
-                          {fieldBlockers.map((blocker) => (
-                            <li key={blocker}>{mapBlockerToText(blocker)}</li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    {statusBlocker && (
-                      <p className="text-sm mt-2">{mapBlockerToText(statusBlocker)}</p>
-                    )}
-                  </div>
-                </AlertDescription>
-              </Alert>
-            );
-          })()}
+          {readinessReport && !readinessReport.canSubmitProducts && (
+            <ProfileReadinessAlert
+              className="mb-4"
+              blockers={readinessReport.blockers}
+              paymentStatus={readinessReport.payment?.status}
+              onSelectTab={(tab) => {
+                setActiveTab(tab);
+                document.getElementById('business-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            />
+          )}
 
           {!loadError &&
                 !form.businessName &&
@@ -724,7 +705,7 @@ export default function BusinessInfoPage() {
                     </p>
                   </div>
 
-                  <div role="tablist" aria-label="Secciones de Mi negocio" className="grid grid-cols-3 border-b border-border-subtle">
+                  <div id="business-tabs" role="tablist" aria-label="Secciones de Mi negocio" className="grid grid-cols-3 border-b border-border-subtle">
                     {BUSINESS_TABS.map((tab) => {
                       const selected = activeTab === tab.id;
                       return (

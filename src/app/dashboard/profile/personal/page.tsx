@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, Camera, CheckCircle, Edit } from 'lucide-react';
+import Link from 'next/link';
+import { User, Camera, CheckCircle, Clock, ShieldAlert, ArrowRight, Edit } from 'lucide-react';
 import { motion, type Variants } from 'framer-motion';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
@@ -14,7 +15,7 @@ import { appShellPaddingClass, appShellBottomOffsetClass, NAV_HEIGHT_MOBILE_DASH
 import { getCurrentUser, updateCurrentUser, type AuthUser } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
-import { loadOnboardingData, saveStep1, type OnboardingData } from '@/lib/api/onboarding';
+import { loadOnboardingData, saveStep1, getMyVerification, type OnboardingData, type SellerVerificationStatus } from '@/lib/api/onboarding';
 import type { EntityType, LocationData } from '@/lib/onboarding/types';
 import { getProducerProfile, updateProducerProfile } from '@/lib/api/producers';
 import { uploadFile } from '@/lib/api/media';
@@ -74,6 +75,15 @@ export default function PersonalInfoPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  // Estado real de la verificación del vendedor (antes la insignia «Verificado» era fija).
+  const [verificationStatus, setVerificationStatus] = useState<SellerVerificationStatus | null>(null);
+  useEffect(() => {
+    let active = true;
+    getMyVerification()
+      .then((v) => { if (active) setVerificationStatus(v.status); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const [form, setForm] = useState<PersonalFormState>(EMPTY_FORM);
   const [initialForm, setInitialForm] = useState<PersonalFormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -402,7 +412,7 @@ export default function PersonalInfoPage() {
 
             <motion.div variants={itemVariants}>
               <Card className="border border-border shadow-sm">
-                <CardContent className="p-6">
+                <CardContent className="p-4 sm:p-6">
                   <div className="flex items-start gap-6">
                     <div className="relative group shrink-0">
                       <Avatar
@@ -449,9 +459,16 @@ export default function PersonalInfoPage() {
                           <h2 className="text-xl font-bold text-origen-bosque truncate">{form.name || 'Perfil de productor'}</h2>
                           <p className="text-sm text-muted-foreground truncate">{form.email || 'Sin email disponible'}</p>
                           <div className="flex flex-wrap gap-2 mt-2">
-                            <Badge variant="success" size="xs" icon={<CheckCircle className="w-3 h-3" />}>
-                              Verificado
-                            </Badge>
+                            {verificationStatus === 'VERIFIED' && (
+                              <Badge variant="success" size="xs" icon={<CheckCircle className="w-3 h-3" />}>
+                                Verificado
+                              </Badge>
+                            )}
+                            {verificationStatus && verificationStatus !== 'VERIFIED' && (
+                              <Badge variant={verificationStatus === 'REJECTED' || verificationStatus === 'SUSPENDED' ? 'danger' : 'warning'} size="xs" icon={<Clock className="w-3 h-3" />}>
+                                Verificación pendiente
+                              </Badge>
+                            )}
                             <Badge variant="leaf" size="xs">Productor</Badge>
                           </div>
                         </div>
@@ -482,7 +499,13 @@ export default function PersonalInfoPage() {
                       Datos personales
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-4 space-y-4">
+                  <CardContent
+                    className={cn(
+                      'grid grid-cols-1 gap-x-6 gap-y-4 pt-4 sm:grid-cols-2',
+                      !isEditing &&
+                        'grid-cols-2 gap-y-3 [&_input]:h-auto [&_input]:border-transparent [&_input]:bg-transparent [&_input]:px-0 [&_input]:py-0.5 [&_input]:font-medium [&_input]:text-origen-bosque [&_input]:shadow-none [&_input]:disabled:cursor-default [&_input]:disabled:opacity-100',
+                    )}
+                  >
                     <div className="space-y-1">
                       <Label htmlFor="name" className="text-sm font-medium">
                         Nombre completo <span className="text-feedback-danger">*</span>
@@ -492,7 +515,7 @@ export default function PersonalInfoPage() {
                         value={form.name}
                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                         disabled={!isEditing}
-                        className={`h-10 ${!isEditing ? 'bg-surface' : ''}`}
+                        className="h-10"
                         placeholder="Tu nombre completo"
                       />
                       {errors.name && <p className="text-xs text-feedback-danger">{errors.name}</p>}
@@ -507,7 +530,7 @@ export default function PersonalInfoPage() {
                         type="email"
                         value={form.email}
                         disabled={true}
-                        className="h-10 bg-surface cursor-not-allowed"
+                        className="h-10 cursor-not-allowed"
                         placeholder="tu@email.com"
                         title="El email no puede modificarse aquí. Contacta con soporte para cambiar tu dirección."
                       />
@@ -523,7 +546,7 @@ export default function PersonalInfoPage() {
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                         disabled={!isEditing}
-                        className={`h-10 ${!isEditing ? 'bg-surface' : ''}`}
+                        className="h-10"
                         placeholder="+34 612 345 678"
                       />
                       {errors.phone && <p className="text-xs text-feedback-danger">{errors.phone}</p>}
@@ -545,13 +568,34 @@ export default function PersonalInfoPage() {
             </div>
 
             <motion.div variants={itemVariants}>
-              <Alert variant={isLoading ? 'default' : 'success'} className="py-3">
-                <AlertDescription className="text-sm">
-                  {isLoading
-                    ? 'Cargando datos reales de tu perfil...'
-                    : 'Tu identidad ha sido verificada. Si necesitas actualizar tu documento, contacta con soporte.'}
-                </AlertDescription>
-              </Alert>
+              <Link
+                href="/dashboard/profile/verification"
+                data-testid="personal-verification-link"
+                className="flex min-h-14 items-center gap-3 rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-subtle transition-colors hover:border-origen-pradera/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pastel text-hoja-tinta">
+                  {verificationStatus === 'REJECTED' || verificationStatus === 'SUSPENDED' ? (
+                    <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+                  ) : verificationStatus === 'VERIFIED' ? (
+                    <CheckCircle className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <Clock className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-origen-bosque">Documentación y verificación</span>
+                  <span className="block text-xs text-text-subtle">
+                    {verificationStatus === 'VERIFIED'
+                      ? 'Tu identidad está verificada. Para actualizar un documento, entra aquí.'
+                      : verificationStatus === 'REJECTED' || verificationStatus === 'SUSPENDED'
+                        ? 'Hay un problema con tu verificación: revísalo aquí.'
+                        : verificationStatus
+                          ? 'Tu verificación está en curso. Consulta qué falta y sube o cambia tus documentos.'
+                          : 'Consulta el estado de tu verificación y gestiona tus documentos.'}
+                  </span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+              </Link>
             </motion.div>
           </motion.div>
         </div>
