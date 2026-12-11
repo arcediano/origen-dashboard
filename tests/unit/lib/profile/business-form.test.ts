@@ -85,7 +85,7 @@ describe('isFormDirty', () => {
 });
 
 describe('validateBusinessForm', () => {
-  const ok = form({ businessName: 'Quesos del Valle' });
+  const ok = form({ businessName: 'Quesos del Valle', tagline: 'Queso de cabra artesano' });
 
   it('un formulario mínimo válido no da errores', () => {
     expect(validateBusinessForm(ok, ok)).toEqual({});
@@ -93,13 +93,15 @@ describe('validateBusinessForm', () => {
 
   it('exige nombre de al menos 3 caracteres, URL con protocolo y descripción de 50+ si se escribe', () => {
     const errors = validateBusinessForm(form({ businessName: 'ab', website: 'quesos.es', description: 'corta' }), EMPTY_FORM);
-    expect(Object.keys(errors).sort()).toEqual(['businessName', 'description', 'website']);
+    expect(Object.keys(errors).sort()).toEqual(['businessName', 'description', 'tagline', 'website']);
     expect(errors.description).toContain('descripción');
   });
 
-  it('un eslogan de 1-2 caracteres se rechaza y vacío se admite', () => {
-    expect(validateBusinessForm({ ...ok, tagline: 'ab' }, ok).tagline).toContain('eslogan');
-    expect(validateBusinessForm({ ...ok, tagline: '' }, ok).tagline).toBeUndefined();
+  it('el eslogan es obligatorio: vacío, solo espacios o de menos de 5 caracteres se rechazan', () => {
+    for (const tagline of ['', '    ', 'ab', 'Miel']) {
+      expect(validateBusinessForm({ ...ok, tagline }, ok).tagline).toContain('eslogan');
+    }
+    expect(validateBusinessForm({ ...ok, tagline: 'Miel!' }, ok).tagline).toBeUndefined();
   });
 
   it('el vídeo solo se valida si ha cambiado (un valor antiguo no bloquea otros cambios)', () => {
