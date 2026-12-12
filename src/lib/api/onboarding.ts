@@ -140,6 +140,11 @@ export interface OnboardingData {
     documentUrlBack?: string | null;
     verifiedAt?: string | null;
     expiresAt?: string | null;
+    /** Certificado censal aportado con su código CSV (sin archivo): código y fecha de emisión. */
+    verificationCode?: string | null;
+    issuedAt?: string | null;
+    /** Fin de la cortesía de 15 días tras el vencimiento: hasta entonces el perfil sigue visible. */
+    graceEndsAt?: string | null;
     rejectedReason?: string | null;
     pendingDocumentKey?: string | null; // ADR-009
     pendingDocumentKeyBack?: string | null; // ADR-009
@@ -395,12 +400,22 @@ export async function updateProducerDocument(
   expiresAt?: string,
   /** Reverso del documento. Solo aplica a CIF (anverso + reverso). */
   documentBackKey?: string,
+  /** Certificado censal: fecha de emisión (la caducidad, a 12 meses, la calcula el servidor). */
+  issuedAt?: string,
 ): Promise<{ success: boolean }> {
   return gatewayClient.patch(`/producers/me/documents/${type}`, {
     documentKey,
     documentBackKey,
-    expiresAt: expiresAt ?? null,
+    ...(type === 'CENSAL_AEAT' ? { issuedAt } : { expiresAt: expiresAt ?? null }),
   });
+}
+
+/**
+ * Certificado de situación censal aportado solo con su código seguro de verificación (CSV) y la fecha de emisión, sin subir
+ * archivo. Debe haberse emitido hace menos de 90 días; caduca a los 12 meses de su emisión.
+ */
+export async function submitCensalByCsv(verificationCode: string, issuedAt: string): Promise<{ success: boolean }> {
+  return gatewayClient.patch('/producers/me/documents/CENSAL_AEAT', { verificationCode, issuedAt });
 }
 
 /**
