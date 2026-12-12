@@ -9,6 +9,7 @@
  * redirigen aquí (2026-12-04, petición del humano). La pestaña activa viaja en `?tab=ventas|comisiones`.
  */
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { Suspense, useCallback, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FileText, Receipt } from 'lucide-react';
@@ -23,7 +24,7 @@ type BillingTab = 'ventas' | 'comisiones';
 
 const TABS: { id: BillingTab; label: string; hint: string; icon: typeof FileText }[] = [
   { id: 'ventas', label: 'Mis ventas', hint: 'Facturas que emites a tus compradores, una por pedido.', icon: FileText },
-  { id: 'comisiones', label: 'Comisiones y servicios', hint: 'Facturas que Origen te emite: comisión mensual, publicidad y créditos.', icon: Receipt },
+  { id: 'comisiones', label: 'Comisiones y servicios', hint: ADS_ENABLED ? 'Facturas que Origen te emite: comisión mensual, publicidad y créditos.' : 'Facturas que Origen te emite: comisión mensual y créditos.', icon: Receipt },
 ];
 
 function parseTab(value: string | null): BillingTab {
@@ -59,7 +60,7 @@ function BillingContent() {
         badgeIcon={Receipt}
         badgeText="Finanzas"
         tooltip="Facturación"
-        tooltipDetailed="Aquí están las facturas que tú emites a tus compradores (Mis ventas) y las que Origen te emite a ti por la comisión, la publicidad y los créditos (Comisiones y servicios)."
+        tooltipDetailed={`Aquí están las facturas que tú emites a tus compradores (Mis ventas) y las que Origen te emite a ti por la comisión${ADS_ENABLED ? ', la publicidad' : ''} y los créditos (Comisiones y servicios).`}
       />
 
       <div className={cn('container mx-auto space-y-4 px-4 py-4 sm:px-6 lg:px-8 lg:py-6', appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0), 'sm:pb-8')}>

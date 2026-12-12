@@ -7,6 +7,7 @@
  * (propuesta A + dónut, elegida por el humano el 2026-12-04). Los datos salen de `GET /ai-assist/credits/wallet` y `/rewards`.
  */
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { useCallback, useEffect, useState } from 'react';
 import { Coins } from 'lucide-react';
 import { Button, PageError, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
@@ -54,7 +55,7 @@ export default function CreditosPage() {
         badgeIcon={Coins}
         badgeText="Finanzas"
         tooltip="Créditos y premios"
-        tooltipDetailed="Los créditos sirven para el asistente de IA y para la publicidad. Premios Origen te regala créditos a medida que vendes: cuando una venta supera el plazo de devolución, suma para el siguiente premio."
+        tooltipDetailed={`Los créditos sirven para el asistente de IA${ADS_ENABLED ? ' y para la publicidad' : ''}. Premios Origen te regala créditos a medida que vendes: cuando una venta supera el plazo de devolución, suma para el siguiente premio.`}
       />
 
       <div className={`container mx-auto space-y-4 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>

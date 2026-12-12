@@ -5,6 +5,7 @@
  */
 'use client';
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { Users, Wand2, CreditCard, Truck, Package, Megaphone, CheckCircle, ArrowRight, Phone, BadgeCheck, Handshake } from 'lucide-react';
 import { Button, MobileScrollSlider } from '@arcediano/ux-library';
 import { scrollToRegistration } from '../../scroll-to-registration';
@@ -44,8 +45,10 @@ export function BenefitsSection() {
     {
       icon: Megaphone,
       title: 'Más visibilidad',
-      description: 'Tus productos de temporada tienen su escaparate en la home, y puedes destacarlos con publicidad si quieres.',
-      features: ['Escaparate de temporada', 'Publicidad opcional', 'Campañas de email'],
+      description: ADS_ENABLED
+        ? 'Tus productos de temporada tienen su escaparate en la home, y puedes destacarlos con publicidad si quieres.'
+        : 'Tus productos de temporada tienen su escaparate en la home de Origen.',
+      features: ADS_ENABLED ? ['Escaparate de temporada', 'Publicidad opcional', 'Campañas de email'] : ['Escaparate de temporada', 'Campañas de email'],
     },
   ];
 

@@ -4,6 +4,7 @@
  * onboarding y el pie de página.
  */
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { FileText } from 'lucide-react';
 import { LegalPage, type LegalSection } from '@/components/features/legal/LegalPage';
 import { companyContact, fetchCompanyInfo, type CompanyInfo } from '@/lib/company-info';
@@ -96,14 +97,14 @@ function buildSections(company: CompanyInfo | null): LegalSection[] {
     ],
   },
   {
-    title: 'Créditos, asistente de IA y publicidad',
+    title: ADS_ENABLED ? 'Créditos, asistente de IA y publicidad' : 'Créditos y asistente de IA',
     items: [
-      '**Qué son los créditos.** Son un saldo de uso prepago dentro de Origen. Sirven para usar el asistente de IA (crear productos, adaptar imágenes, redactar el perfil) y para reservar publicidad en Origen. No son dinero, ni moneda electrónica, ni un depósito, y no generan intereses.',
+      '**Qué son los créditos.** Son un saldo de uso prepago dentro de Origen. Sirven para usar el asistente de IA (crear productos, adaptar imágenes, redactar el perfil) ' + (ADS_ENABLED ? ' y para reservar publicidad en Origen' : '') + '. No son dinero, ni moneda electrónica, ni un depósito, y no generan intereses.',
       '**Compra y factura.** Los créditos se compran en packs. El precio de cada pack incluye el IVA y se muestra antes de pagar. La factura es la de la compra de créditos y la tienes en tu panel (Finanzas → Facturación → Comisiones y servicios); gastar los créditos después no genera otra factura.',
       '**No caducan y no se reembolsan.** Los créditos no caducan. Una vez comprados, no se reembolsan ni se canjean por euros, y no se pueden transferir a otra cuenta. Al contratar como profesional, no te corresponde el derecho de desistimiento previsto para consumidores.',
       '**Créditos regalados.** Origen puede conceder créditos sin coste (por ejemplo, de bienvenida al validar tu cuenta o por tus ventas con Premios Origen). Siguen estas mismas condiciones. Origen puede cambiar o retirar estos programas hacia el futuro, sin afectar a los créditos ya concedidos.',
       '**Asistente de IA.** Los créditos solo se descuentan cuando el asistente te entrega el resultado; si falla y no te entrega nada, no se descuentan. Sus propuestas son una ayuda: tú las revisas y eres responsable de lo que publicas.',
-      '**Publicidad con créditos.** Los créditos se descuentan al hacer la reserva. Origen revisa el banner antes de publicarlo: si lo rechazamos, o lo cancelas mientras sigue pendiente de revisión, te devolvemos los mismos créditos a tu saldo (créditos, no dinero). Una vez aprobada, la reserva no se puede cancelar ni se devuelven créditos. La publicidad se identifica con la etiqueta «Publicidad». No se emite una factura por cada reserva: tu factura es la de la compra de los créditos.',
+      ...(ADS_ENABLED ? ['**Publicidad con créditos.** Los créditos se descuentan al hacer la reserva. Origen revisa el banner antes de publicarlo: si lo rechazamos, o lo cancelas mientras sigue pendiente de revisión, te devolvemos los mismos créditos a tu saldo (créditos, no dinero). Una vez aprobada, la reserva no se puede cancelar ni se devuelven créditos. La publicidad se identifica con la etiqueta «Publicidad». No se emite una factura por cada reserva: tu factura es la de la compra de los créditos.'] : []),
       '**Baja de la cuenta.** Si te das de baja, pierdes el saldo de créditos que te quede, tanto comprado como regalado, sin derecho a reembolso. Gástalos antes de darte de baja si quieres aprovecharlos.',
       '**Precios y costes.** Origen puede modificar el precio de los packs y el coste en créditos de cada servicio. Los cambios se aplican desde su publicación y no afectan a lo ya contratado.',
     ],

@@ -5,6 +5,7 @@
 
 'use client';
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Leaf, X } from 'lucide-react';
@@ -100,7 +101,8 @@ export default function ProducerDashboard() {
   const [activeCampaigns, setActiveCampaigns] = useState(0);
   const notVisible = readiness != null && !readiness.canSubmitProducts;
   useEffect(() => {
-    if (!notVisible) {
+    // Con la publicidad aparcada no hay campañas que avisar (ver `lib/ads-enabled`).
+    if (!notVisible || !ADS_ENABLED) {
       setActiveCampaigns(0);
       return;
     }
