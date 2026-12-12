@@ -16,14 +16,14 @@ import {
   CalendarClock,
   RefreshCw,
 } from 'lucide-react';
-import { Card, CardContent, PageLoader } from '@arcediano/ux-library';
+import { Card, CardContent, Input, PageLoader } from '@arcediano/ux-library';
 import { Button, Badge } from '@arcediano/ux-library';
 import { Alert, AlertDescription } from '@arcediano/ux-library';
 import { ConfirmDialog, DateInput, Spinner } from '@arcediano/ux-library';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@arcediano/ux-library';
 import { appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 import { FileUpload, type UploadedFile } from '@/components/shared';
-import { loadOnboardingData, updateProducerDocument, updateProducerCertification } from '@/lib/api/onboarding';
+import { loadOnboardingData, updateProducerDocument, updateProducerCertification, submitCensalByCsv } from '@/lib/api/onboarding';
 import { uploadFile } from '@/lib/api/media';
 import { GatewayError } from '@/lib/api/client';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
@@ -71,6 +71,11 @@ interface LegalDocItem {
   expiresAt: string | null;
   pendingDocumentRef?: string | null; // ADR-009
   pendingExpiresAt?: string | null;
+  /** Certificado censal aportado solo con su código CSV (sin archivo). */
+  verificationCode?: string | null;
+  issuedAt?: string | null;
+  /** Fin de la cortesía de 15 días tras vencer: hasta entonces el perfil sigue visible. */
+  graceEndsAt?: string | null;
   /** Motivo con el que el equipo de Origen rechazó el documento. */
   rejectedReason?: string | null;
 }
@@ -78,7 +83,7 @@ interface LegalDocItem {
 const DOC_META: Record<DocType, { label: string; description: string; category: string }> = {
   CIF: {
     label: 'CIF / NIF',
-    description: 'Documento de identificación fiscal',
+    description: 'Opcional · ya no hace falta subirlo: validamos tu número de NIF/CIF y Stripe comprueba tu identidad',
     category: 'documents/cif',
   },
   SEGURO_RC: {
@@ -88,7 +93,7 @@ const DOC_META: Record<DocType, { label: string; description: string; category: 
   },
   CENSAL_AEAT: {
     label: 'Certificado de situación censal',
-    description: 'Obligatorio · descárgalo en la sede de la Agencia Tributaria (lleva un código seguro de verificación)',
+    description: 'Obligatorio · descárgalo en la sede de la Agencia Tributaria. Puedes subir el archivo o, más rápido, indicar solo su código seguro de verificación (CSV)',
     category: 'documents/censal-aeat',
   },
   MANIPULADOR_ALIMENTOS: {
@@ -98,7 +103,22 @@ const DOC_META: Record<DocType, { label: string; description: string; category: 
   },
 };
 
-function getStatusBadge(status: DocStatus | null, expiresAt: string | null = null) {
+/** ¿Venció ya, pero sigue dentro de la cortesía de 15 días (perfil visible, con aviso)? */
+function isInGrace(status: DocStatus | null, expiresAt: string | null, graceEndsAt: string | null | undefined): boolean {
+  if (status !== 'VERIFIED' || !expiresAt || !graceEndsAt) return false;
+  const now = Date.now();
+  return new Date(expiresAt).getTime() < now && new Date(graceEndsAt).getTime() >= now;
+}
+
+function getStatusBadge(status: DocStatus | null, expiresAt: string | null = null, graceEndsAt: string | null = null) {
+  if (isInGrace(status, expiresAt, graceEndsAt)) {
+    return (
+      <Badge variant="warning" size="sm" className="flex items-center gap-1 w-fit">
+        <AlertTriangle className="w-3 h-3" />
+        Vencido · renuévalo
+      </Badge>
+    );
+  }
   if (status === 'VERIFIED' && isExpiringSoon(expiresAt)) {
     const days = daysUntilExpiry(expiresAt);
     return (
@@ -197,6 +217,10 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
   // Fechas de caducidad para nuevos uploads
   const [expiresAtInputs, setExpiresAtInputs] = useState<Partial<Record<DocType, string>>>({});
   const [expiresAtCertInputs, setExpiresAtCertInputs] = useState<Record<string, string>>({});
+  // Certificado censal: fecha de emisión (de ella se deduce la caducidad) y, opcionalmente, solo su código CSV en vez del archivo
+  const [censalIssuedAt, setCensalIssuedAt] = useState('');
+  const [censalMode, setCensalMode] = useState<'file' | 'csv'>('csv');
+  const [censalCsv, setCensalCsv] = useState('');
   // CIF/NIF: las dos caras se eligen antes de guardar (una sola revisión para ambas)
   const [cifSides, setCifSides] = useState<{ front?: UploadedFile; back?: UploadedFile }>({});
 
@@ -338,6 +362,9 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
           existing.status = d.status as DocStatus;
           existing.verifiedAt = d.verifiedAt ?? null;
           existing.expiresAt = d.expiresAt ?? null;
+          existing.verificationCode = d.verificationCode ?? null;
+          existing.issuedAt = d.issuedAt ?? null;
+          existing.graceEndsAt = d.graceEndsAt ?? null;
           existing.pendingDocumentRef = d.pendingDocumentKey ?? null; // ADR-009
           existing.pendingExpiresAt = d.pendingExpiresAt ?? null;
           existing.rejectedReason = d.rejectedReason ?? null;
@@ -443,9 +470,9 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
     const nativeFile = (files[0] as unknown as { file?: File }).file;
     if (!nativeFile) return;
 
-    // Validar que la fecha de caducidad está presente (requerida)
-    if (!expiresAtInputs[type]) {
-      setSaveError('Debes indicar la fecha de caducidad del documento antes de subirlo.');
+    // Validar que la fecha de caducidad está presente (requerida). En el certificado censal se pide la fecha de emisión.
+    if (type === 'CENSAL_AEAT' ? !censalIssuedAt : !expiresAtInputs[type]) {
+      setSaveError(type === 'CENSAL_AEAT' ? 'Indica la fecha de emisión del certificado antes de subirlo.' : 'Debes indicar la fecha de caducidad del documento antes de subirlo.');
       return;
     }
 
@@ -454,7 +481,11 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
     setUploadingFor(null);
     try {
       const { key } = await uploadFile(nativeFile, DOC_META[type].category);
-      await updateProducerDocument(type, key, expiresAtInputs[type] ?? undefined);
+      await updateProducerDocument(type, key, expiresAtInputs[type] ?? undefined, undefined, type === 'CENSAL_AEAT' ? censalIssuedAt : undefined);
+      if (type === 'CENSAL_AEAT') {
+        setCensalIssuedAt('');
+        setCensalCsv('');
+      }
       // Limpiar la fecha de caducidad después de subir
       setExpiresAtInputs((prev) => {
         const next = { ...prev };
@@ -464,6 +495,27 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
       await fetchData();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Error al guardar el documento.');
+    } finally {
+      setSavingFor(null);
+    }
+  };
+
+  // ── Certificado censal solo con su código CSV ────────────────────────────────
+  const handleCensalCsvSave = async () => {
+    if (!censalCsv.trim() || !censalIssuedAt) {
+      setSaveError('Indica el código CSV y la fecha de emisión del certificado.');
+      return;
+    }
+    setSavingFor('CENSAL_AEAT');
+    setSaveError(null);
+    setUploadingFor(null);
+    try {
+      await submitCensalByCsv(censalCsv.trim(), censalIssuedAt);
+      setCensalCsv('');
+      setCensalIssuedAt('');
+      await fetchData();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'No se pudo enviar el código del certificado.');
     } finally {
       setSavingFor(null);
     }
@@ -562,7 +614,9 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
   const renderLegalDocs = (docs: LegalDocItem[]) => (
     <DocList label="Documentos">
       {docs.map((doc) => {
-        const hasUploadedDocument = hasDocumentReference(doc.documentRef, doc.documentUrl);
+        const hasFile = hasDocumentReference(doc.documentRef, doc.documentUrl);
+        // Certificado censal aportado solo con su código CSV: cuenta como presentado aunque no haya archivo que abrir.
+        const hasUploadedDocument = hasFile || !!doc.verificationCode;
         const showUploadZone = uploadingFor === doc.type;
         const showUploadButton = !hasUploadedDocument && !showUploadZone;
         return (
@@ -572,18 +626,24 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
             icon={FileBadge}
             title={doc.label}
             subtitle={doc.description}
-            status={getStatusBadge(hasUploadedDocument ? doc.status : null, doc.expiresAt)}
+            status={getStatusBadge(hasUploadedDocument ? doc.status : null, doc.expiresAt, doc.graceEndsAt)}
             meta={
-              doc.expiresAt ? (
-                <span className={doc.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(doc.expiresAt) ? 'text-feedback-warning-text' : undefined}>
-                  Caduca el {formatDate(doc.expiresAt)}
-                </span>
+              doc.expiresAt || doc.verificationCode ? (
+                <>
+                  {doc.verificationCode && !hasFile && <span>Código CSV: {doc.verificationCode}</span>}
+                  {doc.expiresAt && (
+                    <span className={doc.status === 'EXPIRED' ? 'text-feedback-danger-text' : isExpiringSoon(doc.expiresAt) || isInGrace(doc.status, doc.expiresAt, doc.graceEndsAt) ? 'text-feedback-warning-text' : undefined}>
+                      {isInGrace(doc.status, doc.expiresAt, doc.graceEndsAt) ? 'Venció' : 'Caduca'} el {formatDate(doc.expiresAt)}
+                    </span>
+                  )}
+                </>
               ) : undefined
             }
             actions={
               <>
                 {hasUploadedDocument && !showUploadZone && (
                             <>
+                              {hasFile && (
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -595,6 +655,7 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                               >
                                 {doc.type === 'CIF' ? 'Ver anverso' : 'Ver'}
                               </Button>
+                              )}
                               {doc.type === 'CIF' && hasDocumentReference(doc.documentRefBack ?? null, doc.documentUrlBack ?? null) && (
                                 <Button
                                   variant="outline"
@@ -659,6 +720,12 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                             </StatusNote>
                           )}
 
+                          {isInGrace(doc.status, doc.expiresAt, doc.graceEndsAt) && (
+                            <StatusNote tone="warning" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
+                              Este documento venció el {formatDate(doc.expiresAt)}. Tu perfil sigue visible hasta el {formatDate(doc.graceEndsAt ?? null)}: renuévalo antes para que no se oculte.
+                            </StatusNote>
+                          )}
+
                           {doc.status === 'EXPIRED' && (
                             <StatusNote tone="danger" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
                               Este documento caducó el {formatDate(doc.expiresAt)}. Renuévalo para recuperar visibilidad.
@@ -675,9 +742,92 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
             expanded={showUploadZone}
           >
             <div className="space-y-3">
+              {doc.type === 'CENSAL_AEAT' ? (
+                <div className="space-y-3" data-testid="censal-form">
+                  <DateInput
+                    id="censal-issued-at"
+                    label="Fecha de emisión del certificado (obligatoria)"
+                    min={new Date(Date.now() - 90 * 86_400_000).toISOString().split('T')[0]}
+                    max={today}
+                    value={censalIssuedAt}
+                    onChange={(e) => setCensalIssuedAt(e.target.value)}
+                    required
+                  />
+                  <p className="text-xs text-text-subtle">
+                    Debe haberse emitido hace menos de 90 días (si es más antiguo, descarga uno nuevo en la sede de la Agencia Tributaria: es inmediato). Vale 12 meses desde su emisión.
+                  </p>
+                  <div role="group" aria-label="Cómo presentar el certificado" className="flex flex-wrap gap-2">
+                    {([
+                      ['csv', 'Indicar solo el código CSV'],
+                      ['file', 'Subir el archivo PDF'],
+                    ] as const).map(([mode, label]) => (
+                      <Button
+                        key={mode}
+                        variant={censalMode === mode ? 'primary' : 'outline'}
+                        size="sm"
+                        aria-pressed={censalMode === mode}
+                        className={censalMode === mode ? undefined : TINTED_BUTTON}
+                        onClick={() => setCensalMode(mode)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                  {savingFor === 'CENSAL_AEAT' ? (
+                    <div className="flex flex-col items-center justify-center gap-2 py-6">
+                      <Spinner size="sm" variant="primary" />
+                      <span className="text-xs text-text-subtle">Enviando…</span>
+                    </div>
+                  ) : censalMode === 'csv' ? (
+                    <div className="space-y-2">
+                      <Input
+                        id="censal-csv"
+                        label="Código seguro de verificación (CSV)"
+                        value={censalCsv}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCensalCsv(e.target.value)}
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        helperText="Aparece en el pie del certificado. Nosotros lo comprobamos en la sede de la Agencia Tributaria."
+                      />
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Button variant="outline" size="sm" className={TINTED_BUTTON} onClick={() => setUploadingFor(null)}>
+                          Cancelar
+                        </Button>
+                        <Button size="sm" disabled={!censalCsv.trim() || !censalIssuedAt} onClick={() => void handleCensalCsvSave()}>
+                          Enviar código
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {censalIssuedAt ? (
+                        <FileUpload
+                          value={[]}
+                          onChange={(files) => handleLegalDocUpload('CENSAL_AEAT', files)}
+                          helperText="Sólo PDF · Máx 5MB"
+                          accept=".pdf"
+                          multiple={false}
+                          maxSize={5}
+                        />
+                      ) : (
+                        <p className="text-xs text-text-subtle" role="status">
+                          Indica la fecha de emisión para poder seleccionar el archivo.
+                        </p>
+                      )}
+                      <div className="flex justify-end">
+                        <Button variant="outline" size="sm" className={TINTED_BUTTON} onClick={() => setUploadingFor(null)}>
+                          Cancelar
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <>
               <DateInput
                                 id={`expires-${doc.type}`}
-                                label={doc.type === 'CENSAL_AEAT' ? 'Válido hasta (obligatoria; por ejemplo, 3 meses desde su emisión)' : 'Fecha de caducidad (obligatoria)'}
+                                label="Fecha de caducidad (obligatoria)"
                                 min={today}
                                 value={expiresAtInputs[doc.type] ?? ''}
                                 onChange={(e) => setExpiresAtInputs((prev) => ({ ...prev, [doc.type]: e.target.value }))}
@@ -773,6 +923,8 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                                   </div>
                                 </>
                               )}
+                </>
+              )}
             </div>
           </DocRow>
         );
@@ -834,10 +986,10 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                   <span className="rounded-full bg-feedback-danger-subtle px-2.5 py-0.5 text-xs font-semibold text-feedback-danger-text">Obligatorio</span>
                 </h2>
                 <p className="text-sm text-text-subtle">
-                  Sin el CIF/NIF, el certificado de situación censal y los registros de tu actividad verificados, tu tienda y tus productos no se mostrarán en la web.
+                  {censalRequired ? 'Sin el certificado de situación censal y los registros de tu actividad verificados, tu tienda y tus productos no se mostrarán en la web.' : 'Sin el CIF/NIF, el certificado de situación censal y los registros de tu actividad verificados, tu tienda y tus productos no se mostrarán en la web.'}
                 </p>
               </div>
-          {(() => {
+          {!censalRequired && (() => {
             const cif = legalDocs.find((d) => d.type === 'CIF');
             const cifOk = !!cif && hasDocumentReference(cif.documentRef, cif.documentUrl) && cif.status === 'VERIFIED';
             if (cifOk) return null;
@@ -860,7 +1012,7 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
             );
           })()}
 
-              {renderLegalDocs(legalDocs.filter((d) => d.type === 'CIF' || (censalRequired && d.type === 'CENSAL_AEAT')))}
+              {renderLegalDocs(legalDocs.filter((d) => (!censalRequired && d.type === 'CIF') || (censalRequired && d.type === 'CENSAL_AEAT')))}
               {requiredSlot}
             </section>
           )}
@@ -878,7 +1030,7 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                   No hacen falta para vender, pero si los subes y los verificamos, tu perfil muestra un sello de confianza.
                 </p>
               </div>
-              {renderLegalDocs(legalDocs.filter((d) => d.type !== 'CIF' && d.type !== 'CENSAL_AEAT'))}
+              {renderLegalDocs(legalDocs.filter((d) => (censalRequired ? true : d.type !== 'CIF') && d.type !== 'CENSAL_AEAT'))}
             </section>
           )}
 
