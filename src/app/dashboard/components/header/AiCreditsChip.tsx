@@ -8,6 +8,7 @@
 
 'use client';
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { useState } from 'react';
 import { Coins } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -34,7 +35,7 @@ export function AiCreditsChipButton({
       onClick={onClick}
       data-testid="ai-credits-chip"
       aria-label={`${creditsLabel(remaining)}. Añadir créditos`}
-      title="Créditos (asistente de IA y publicidad) · Añadir créditos"
+      title={ADS_ENABLED ? 'Créditos (asistente de IA y publicidad) · Añadir créditos' : 'Créditos del asistente de IA · Añadir créditos'}
       className={cn(
         'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',

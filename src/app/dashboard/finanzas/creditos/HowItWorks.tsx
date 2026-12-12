@@ -1,6 +1,7 @@
 'use client';
 
 /** «Cómo funciona» en tres pasos con icono: vendes → esperas el plazo → ganas créditos. Poco texto, flechas entre pasos. */
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { ArrowDown, ArrowRight, Clock, Coins, ShoppingBag, Sparkles, Megaphone } from 'lucide-react';
 
 export function HowItWorks({ settleDays }: { settleDays: number }) {
@@ -34,7 +35,7 @@ export function HowItWorks({ settleDays }: { settleDays: number }) {
       <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-origen-oscuro">
         <strong className="text-origen-bosque">Úsalos en:</strong>
         <span className="inline-flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />Asistente de IA</span>
-        <span className="inline-flex items-center gap-1.5"><Megaphone className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />Publicidad</span>
+        {ADS_ENABLED && <span className="inline-flex items-center gap-1.5"><Megaphone className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />Publicidad</span>}
       </p>
     </section>
   );

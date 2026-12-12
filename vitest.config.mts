@@ -28,6 +28,8 @@ export default defineConfig({
       NEXT_PUBLIC_APP_URL: 'http://localhost:3001',
       NEXT_PUBLIC_API_GATEWAY_URL: 'http://localhost:3001',
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_dummy',
+      // Las pruebas de las pantallas de publicidad las ejercitan activadas; el modo aparcado se prueba en ads-parked.test.tsx.
+      NEXT_PUBLIC_ADS_ENABLED: 'true',
     },
     include: ['tests/unit/**/*.test.{ts,tsx}', 'tests/integration/**/*.test.{ts,tsx}'],
     exclude: ['tests/e2e/**', 'node_modules/**'],

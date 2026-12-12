@@ -7,6 +7,7 @@
 
 'use client';
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -48,7 +49,7 @@ const DESCRIPTIONS: Record<string, string> = {
   disputas: 'Conversación con compradores y el equipo de Origen',
   'perfil-productor': 'Tus datos, tu negocio, certificaciones y documentación',
   'cobros-y-pagos': 'Próximos cobros, pagos pendientes e historial',
-  facturacion: 'Tus facturas de venta y las que Origen te emite por comisión, publicidad y créditos',
+  facturacion: ADS_ENABLED ? 'Tus facturas de venta y las que Origen te emite por comisión, publicidad y créditos' : 'Tus facturas de venta y las que Origen te emite por comisión y créditos',
   'creditos-rewards': 'Tu saldo, los premios por vender y tus movimientos',
   'oferta-flash': 'Descuentos por tiempo limitado en tus productos',
   'ofertas-cantidad': 'Descuentos al comprar varias unidades',

@@ -3,6 +3,7 @@
  * @description Fuente unica de navegacion del dashboard
  */
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import {
   BarChart3,
   CalendarPlus,
@@ -215,28 +216,33 @@ const ANALYTICS_ITEMS: MenuItem[] = [
       },
     ],
   },
-  {
-    id: 'publicidad',
-    label: 'Publicidad',
-    icon: Megaphone,
-    submenu: [
-      {
-        id: 'publicidad-campanas',
-        label: 'Campañas y rendimiento',
-        href: '/dashboard/account/publicidad',
-        icon: BarChart3,
-        // Solo la página principal: «Reservar» tiene su propia entrada.
-        matchPaths: ['/dashboard/account/publicidad'],
-      },
-      {
-        id: 'publicidad-reservar',
-        label: 'Reservar publicidad',
-        href: '/dashboard/account/publicidad/reservar',
-        icon: CalendarPlus,
-        matchPaths: ['/dashboard/account/publicidad/reservar*'],
-      },
-    ],
-  },
+  // Publicidad aparcada en la primera fase (ver `lib/ads-enabled`).
+  ...(ADS_ENABLED
+    ? [
+        {
+          id: 'publicidad',
+          label: 'Publicidad',
+          icon: Megaphone,
+          submenu: [
+            {
+              id: 'publicidad-campanas',
+              label: 'Campañas y rendimiento',
+              href: '/dashboard/account/publicidad',
+              icon: BarChart3,
+              // Solo la página principal: «Reservar» tiene su propia entrada.
+              matchPaths: ['/dashboard/account/publicidad'],
+            },
+            {
+              id: 'publicidad-reservar',
+              label: 'Reservar publicidad',
+              href: '/dashboard/account/publicidad/reservar',
+              icon: CalendarPlus,
+              matchPaths: ['/dashboard/account/publicidad/reservar*'],
+            },
+          ],
+        },
+      ]
+    : []),
 ];
 
 // Finanzas: el dinero del negocio (qué cobro, qué me facturan, qué facturo). Fuera de «Cuenta», que queda para quién eres y

@@ -6,6 +6,7 @@
 
 'use client';
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import React from 'react';
 import { ArrowUpDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -30,7 +31,7 @@ const TYPE_OPTIONS: Array<{ value: OriginDocType | 'all'; label: string }> = [
   { value: 'all', label: 'Todos' },
   { value: 'commission', label: 'Comisión' },
   { value: 'credit-note', label: 'Rectificativas' },
-  { value: 'advertising', label: 'Publicidad' },
+  ...(ADS_ENABLED ? [{ value: 'advertising' as const, label: 'Publicidad' }] : []),
   { value: 'ai-credits', label: 'Créditos' },
 ];
 

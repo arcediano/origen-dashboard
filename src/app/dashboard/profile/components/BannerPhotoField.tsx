@@ -1,5 +1,6 @@
 'use client';
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, ImagePlus, Loader2, RefreshCw, Wand2 } from 'lucide-react';
 import { assessBannerPhoto, type BannerPhotoVerdict } from '@/lib/profile/banner-photo';
@@ -55,7 +56,7 @@ export function BannerPhotoField({ file, verdict, onChange, disabled }: Props) {
       <div className="rounded-xl bg-origen-pastel/40 p-3 text-sm text-origen-oscuro">
         <p className="font-semibold text-origen-bosque">La foto tiene que ser horizontal</p>
         <p className="mt-0.5">
-          Tu foto de cabecera se muestra en horizontal en tu perfil y en la publicidad. {describeBannerRequirement()}. Si tu foto no es horizontal, el asistente la ajusta por
+          Tu foto de cabecera se muestra en horizontal en tu perfil{ADS_ENABLED ? ' y en la publicidad' : ''}. {describeBannerRequirement()}. Si tu foto no es horizontal, el asistente la ajusta por
           ti sin deformarla, sin coste extra.
         </p>
       </div>

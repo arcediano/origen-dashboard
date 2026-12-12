@@ -7,6 +7,7 @@
 
 'use client';
 
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { useEffect, useMemo, useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import {
@@ -599,8 +600,8 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
             {succeeded
               ? 'Créditos añadidos a tu cuenta.'
               : pricing
-                ? `Para el asistente de IA (foto: ${creditsLabel(pricing.costs.image)}, perfil: ${pricing.costs.profileAndHeader}, producto: ${pricing.costs.product}) y para publicidad. No caducan.`
-                : 'Úsalos en el asistente de IA y en publicidad. No caducan.'}
+                ? `Para el asistente de IA (foto: ${creditsLabel(pricing.costs.image)}, perfil: ${pricing.costs.profileAndHeader}, producto: ${pricing.costs.product})${ADS_ENABLED ? ' y para publicidad' : ''}. No caducan.`
+                : (ADS_ENABLED ? 'Úsalos en el asistente de IA y en publicidad. No caducan.' : 'Úsalos en el asistente de IA. No caducan.')}
           </DialogDescription>
         </DialogHeaderWithClose>
 

@@ -5,6 +5,7 @@
  * productor sepa qué compra, qué factura recibe y cuándo se le devuelven. Debe reflejar siempre el comportamiento real del sistema
  * (precio con IVA incluido, factura en la compra, créditos comprados no reembolsables, devolución de créditos —nunca de dinero— al rechazar o cancelar una reserva).
  */
+import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { Info } from 'lucide-react';
 
 export type CreditsLegalVariant = 'purchase' | 'reservation';
@@ -13,7 +14,9 @@ const POINTS: Record<CreditsLegalVariant, { title: string; items: string[] }> = 
   purchase: {
     title: 'Qué estás comprando',
     items: [
-      'Créditos para usar los servicios de Origen: el asistente de IA (productos, fotos y perfil) y la publicidad dentro de Origen.',
+      ADS_ENABLED
+        ? 'Créditos para usar los servicios de Origen: el asistente de IA (productos, fotos y perfil) y la publicidad dentro de Origen.'
+        : 'Créditos para usar el asistente de IA de Origen (productos, fotos y perfil).',
       'El precio de cada pack ya incluye el IVA (21 %). Te mostramos el desglose antes de pagar.',
       'Tu factura es la de esta compra de créditos. La encontrarás en Finanzas → Facturación → Comisiones y servicios. Usar los créditos después no genera otra factura.',
       'Los créditos no caducan y no son dinero. Una vez comprados no se reembolsan, ni se canjean por euros ni se transfieren a otra cuenta.',
