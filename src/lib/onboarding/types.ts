@@ -1,5 +1,5 @@
 /**
- * Tipos del formulario del onboarding de productores (ADR-020, 5 pasos).
+ * Tipos del formulario del onboarding de productores (3 pasos).
  *
  * Viven en `lib/` (no en los componentes de cada paso) para que el cliente de
  * API, la hidratación, la validación y los componentes compartan un único
@@ -125,38 +125,7 @@ export interface ShippingCoverage {
   currentChoice: DeliveryChoice | null;
 }
 
-// ─── Paso 4 — Documentación y certificaciones ────────────────────────────────
-
-export type DocumentStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'EXPIRED';
-
-export interface DocumentSlot {
-  /** Archivo nuevo (con `file`) o ya subido/hidratado (con `key`). */
-  file?: UploadedFile;
-  /** Reverso del documento. Solo lo usa el CIF/NIF (anverso en `file`, reverso aquí). */
-  fileBack?: UploadedFile;
-  /** Caducidad en formato `YYYY-MM-DD` (lo que edita el `DateInput`). */
-  expiresAt?: string;
-  /** Caducidad ISO tal como la devolvió el servidor (para reenviarla intacta si no cambia). */
-  originalExpiresAt?: string | null;
-  status?: DocumentStatus;
-  rejectedReason?: string | null;
-}
-
-export interface CertificationSlot extends DocumentSlot {
-  certificationId: string;
-}
-
-export type LegalDocumentKey = 'cif' | 'seguroRc' | 'manipulador';
-
-export interface DocumentsData {
-  cif: DocumentSlot;
-  seguroRc: DocumentSlot;
-  manipulador: DocumentSlot;
-  /** Certificaciones declaradas (catálogo por `certificationId`). */
-  certifications: CertificationSlot[];
-}
-
-// ─── Paso 5 — Pagos ──────────────────────────────────────────────────────────
+// ─── Cobros (Stripe): se conectan desde el panel, ya no son un paso del alta ───
 
 export interface StripeData {
   /** Solo lo escribe el webhook de Stripe: nunca se envía al backend. */
@@ -173,8 +142,6 @@ export interface OnboardingFormData {
   step1: LocationData;
   step2: VisualData;
   step3: ShippingData;
-  step4: DocumentsData;
-  step5: StripeData;
   /** Datos de solo lectura que precargan Stripe y el resumen (vienen del registro / perfil comercial). */
   meta: { businessName: string; website: string };
 }
@@ -207,7 +174,5 @@ export const INITIAL_FORM_DATA: OnboardingFormData = {
     includedZones: [],
     excludedZones: [],
   },
-  step4: { cif: {}, seguroRc: {}, manipulador: {}, certifications: [] },
-  step5: { stripeConnected: false, acceptTerms: false },
   meta: { businessName: '', website: '' },
 };

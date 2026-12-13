@@ -1,18 +1,15 @@
 /**
  * Rehidratación del formulario del onboarding desde `GET onboarding/data`
- * (ADR-020 §7). Función pura: recibe la respuesta y el estado previo y
+ * . Función pura: recibe la respuesta y el estado previo y
  * devuelve el nuevo estado, sin perder lo que el productor haya escrito en
  * campos que el servidor no devuelva.
  */
 
 import type { UploadedFile } from '@/components/shared/upload/file-upload';
-import type { ApiDocumentStatus, OnboardingData } from '@/lib/api/onboarding';
+import type { OnboardingData } from '@/lib/api/onboarding';
 import { freeShippingFromApi } from './free-shipping';
 import type {
-  CertificationSlot,
   DeliveryOption,
-  DocumentSlot,
-  DocumentStatus,
   EntityType,
   OnboardingFormData,
   ShippingZone,
@@ -40,46 +37,6 @@ function imageList(
 ): UploadedFile[] {
   const list = inline && inline.length > 0 ? inline : separate && separate.length > 0 ? separate : [];
   return list.map((img) => fileFromKey(img.key, img.url, fallbackName));
-}
-
-function docType(key: string): string {
-  return key.toLowerCase().endsWith('.pdf') ? 'application/pdf' : FALLBACK_IMAGE_TYPE;
-}
-
-/**
- * Un documento "vigente" para el formulario: si hay una sustitución pendiente
- * de revisión (ADR-009) se muestra esa. Un documento RECHAZADO o CADUCADO
- * obliga a subir uno nuevo, así que no se precarga como archivo válido.
- */
-function slotFromApi(doc: {
-  status: ApiDocumentStatus;
-  documentKey?: string | null;
-  documentKeyBack?: string | null;
-  expiresAt?: string | null;
-  rejectedReason?: string | null;
-  pendingDocumentKey?: string | null;
-  pendingDocumentKeyBack?: string | null;
-  pendingExpiresAt?: string | null;
-} | undefined): DocumentSlot {
-  if (!doc) return {};
-  const key = doc.pendingDocumentKey ?? doc.documentKey ?? null;
-  // Reverso (solo CIF): sigue la misma sustitución pendiente (ADR-009) que el anverso.
-  const keyBack = doc.pendingDocumentKey ? doc.pendingDocumentKeyBack ?? doc.documentKeyBack : doc.documentKeyBack;
-  const expires = doc.pendingDocumentKey ? doc.pendingExpiresAt ?? doc.expiresAt : doc.expiresAt;
-  const status: DocumentStatus = doc.pendingDocumentKey ? 'PENDING' : doc.status;
-  const reusable = Boolean(key) && (status === 'PENDING' || status === 'VERIFIED');
-  return {
-    status,
-    rejectedReason: doc.rejectedReason ?? null,
-    file: reusable && key
-      ? { ...fileFromKey(key, null, 'documento', docType(key)), status: status.toLowerCase() }
-      : undefined,
-    fileBack: reusable && keyBack
-      ? { ...fileFromKey(keyBack, null, 'documento', docType(keyBack)), status: status.toLowerCase() }
-      : undefined,
-    expiresAt: reusable && expires ? expires.slice(0, 10) : undefined,
-    originalExpiresAt: reusable ? expires ?? null : null,
-  };
 }
 
 const zoneFromApi = (z: NonNullable<NonNullable<OnboardingData['logistics']>['shippingZones']>[number], i: number): ShippingZone => ({
@@ -114,12 +71,6 @@ export function hydrateOnboardingForm(d: OnboardingData, prev: OnboardingFormDat
     estimatedDaysUnit: o.estimatedDaysUnit ?? 'DAYS',
   }));
   const zones = logistics?.shippingZones ?? [];
-
-  const certifications: CertificationSlot[] = (d.certifications ?? []).map((c) => ({
-    certificationId: c.certificationId,
-    ...slotFromApi(c),
-  }));
-  const docByType = (type: 'CIF' | 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS') => d.documents?.find((x) => x.type === type);
 
   const billing = fiscal?.billingAddress;
 
@@ -173,21 +124,6 @@ export function hydrateOnboardingForm(d: OnboardingData, prev: OnboardingFormDat
           excludedZones: zones.filter((z) => z.isExcluded).map(zoneFromApi),
         }
       : prev.step3,
-    step4: {
-      cif: slotFromApi(docByType('CIF')),
-      seguroRc: slotFromApi(docByType('SEGURO_RC')),
-      manipulador: slotFromApi(docByType('MANIPULADOR_ALIMENTOS')),
-      certifications,
-    },
-    step5: d.payment
-      ? {
-          stripeConnected: Boolean(d.payment.stripeConnected),
-          // Necesario para que el polling del paso 5 sepa que hay una cuenta que vigilar tras recargar.
-          stripeAccountId: d.payment.stripeAccountId ?? undefined,
-          stripeNeedsAttention: Boolean(d.payment.stripeNeedsAttention),
-          acceptTerms: !!d.payment.acceptedTermsAt,
-        }
-      : prev.step5,
     meta: {
       businessName: fiscal?.businessName ?? story?.businessName ?? prev.meta.businessName,
       website: story?.website ?? prev.meta.website,

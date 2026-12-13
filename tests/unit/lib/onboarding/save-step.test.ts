@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const uploadFile = vi.fn();
-const saveStep1 = vi.fn(); const saveStep2 = vi.fn(); const saveStep3 = vi.fn(); const saveStep4 = vi.fn(); const saveStep5 = vi.fn();
+const saveStep1 = vi.fn(); const saveStep2 = vi.fn(); const saveStep3 = vi.fn();
 vi.mock('@/lib/api/media', () => ({ uploadFile: (...a: unknown[]) => uploadFile(...a) }));
 vi.mock('@/lib/api/onboarding', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api/onboarding')>('@/lib/api/onboarding');
-  return { ...actual, saveStep1: (...a: unknown[]) => saveStep1(...a), saveStep2: (...a: unknown[]) => saveStep2(...a), saveStep3: (...a: unknown[]) => saveStep3(...a), saveStep4: (...a: unknown[]) => saveStep4(...a), saveStep5: (...a: unknown[]) => saveStep5(...a) };
+  return { ...actual, saveStep1: (...a: unknown[]) => saveStep1(...a), saveStep2: (...a: unknown[]) => saveStep2(...a), saveStep3: (...a: unknown[]) => saveStep3(...a) };
 });
 
 import { saveOnboardingStep } from '@/lib/onboarding/save-step';
@@ -40,34 +40,9 @@ describe('saveOnboardingStep', () => {
     expect(saveStep3).not.toHaveBeenCalled();
   });
 
-  it('paso 4: documentos hidratados no se resuben; certificación sin documento se declara sin clave', async () => {
-    const form = {
-      ...INITIAL_FORM_DATA,
-      step4: {
-        cif: { file: stored('cif-key'), expiresAt: '2030-01-01' },
-        seguroRc: { file: newFile('rc'), expiresAt: '2030-01-01' },
-        manipulador: { file: stored('m-key'), expiresAt: '2030-01-01' },
-        certifications: [{ certificationId: 'ecologico' }, { certificationId: 'vegano', file: newFile('v'), expiresAt: '2031-01-01' }],
-      },
-    };
-    const patch = await saveOnboardingStep(3, form);
-    expect(uploadFile).toHaveBeenCalledTimes(2);
-    const keys = saveStep4.mock.calls[0][1];
-    expect(keys).toMatchObject({ cifKey: 'cif-key', seguroRcKey: 'up-1', manipuladorAlimentosKey: 'm-key' });
-    expect(keys.certifications).toEqual([
-      { certificationId: 'ecologico', documentKey: undefined, expiresAt: undefined },
-      { certificationId: 'vegano', documentKey: 'up-2', expiresAt: '2031-01-01' },
-    ]);
-    expect(patch.step4?.seguroRc.file).toMatchObject({ key: 'up-1', file: undefined });
-  });
-
-  it('paso 5: no envía stripeConnected', async () => {
-    await saveOnboardingStep(4, { ...INITIAL_FORM_DATA, step5: { stripeConnected: true, stripeAccountId: 'acct', acceptTerms: true } });
-    expect(saveStep5).toHaveBeenCalledWith({ stripeAccountId: 'acct', acceptTerms: true });
-  });
-
-  it('rechaza pasos que ya no existen (numeración vieja: 6 y 7)', async () => {
+  it('rechaza pasos que ya no existen (documentos y pagos salieron del alta: 4 y 5, y la numeración vieja 6 y 7)', async () => {
+    await expect(saveOnboardingStep(3, INITIAL_FORM_DATA)).rejects.toThrow();
+    await expect(saveOnboardingStep(4, INITIAL_FORM_DATA)).rejects.toThrow();
     await expect(saveOnboardingStep(5, INITIAL_FORM_DATA)).rejects.toThrow();
-    await expect(saveOnboardingStep(6, INITIAL_FORM_DATA)).rejects.toThrow();
   });
 });

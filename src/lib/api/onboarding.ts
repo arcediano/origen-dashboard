@@ -13,8 +13,6 @@ import { freeShippingToApi } from '@/lib/onboarding/free-shipping';
 import type {
   DeliveryChoice,
   DeliveryTimeUnit,
-  DocumentsData,
-  DocumentSlot,
   LocationData,
   ShippingCoverage,
   ShippingData,
@@ -316,45 +314,7 @@ export async function getShippingCoverage(): Promise<ShippingCoverage> {
   return res.data;
 }
 
-// ─── Paso 4: Documentación y certificaciones ──────────────────────────────────
-
-export interface Step4Keys {
-  cifKey?: string;
-  /** Reverso del CIF/NIF. Obligatorio en el servidor en cuanto se envía `cifKey`. */
-  cifBackKey?: string;
-  seguroRcKey?: string;
-  manipuladorAlimentosKey?: string;
-  /** Lista completa de certificaciones declaradas (reemplaza la del servidor). */
-  certifications: Array<{ certificationId: string; documentKey?: string; expiresAt?: string }>;
-}
-
-/** Fecha a enviar: la ISO original si el día no ha cambiado (no-op en servidor), si no `YYYY-MM-DD`. */
-export function resolveExpiresAt(slot: Pick<DocumentSlot, 'expiresAt' | 'originalExpiresAt'>): string | undefined {
-  if (!slot.expiresAt) return undefined;
-  if (slot.originalExpiresAt && slot.originalExpiresAt.slice(0, 10) === slot.expiresAt) {
-    return slot.originalExpiresAt;
-  }
-  return slot.expiresAt;
-}
-
-export function buildStep4Body(data: DocumentsData, keys: Step4Keys) {
-  return {
-    cifKey: keys.cifKey,
-    cifBackKey: keys.cifBackKey,
-    cifExpiresAt: resolveExpiresAt(data.cif),
-    seguroRcKey: keys.seguroRcKey,
-    seguroRcExpiresAt: resolveExpiresAt(data.seguroRc),
-    manipuladorAlimentosKey: keys.manipuladorAlimentosKey,
-    manipuladorAlimentosExpiresAt: resolveExpiresAt(data.manipulador),
-    certifications: keys.certifications,
-  };
-}
-
-export async function saveStep4(data: DocumentsData, keys: Step4Keys): Promise<StepSaveResponse> {
-  return gatewayClient.post('/producers/onboarding/step/4', buildStep4Body(data, keys));
-}
-
-// ─── Paso 5: Pagos ────────────────────────────────────────────────────────────
+// ─── Cobros: vincular la cuenta de Stripe (desde el panel) ─────────────────────
 
 /** `stripeConnected` no se envía: solo lo escribe el webhook de Stripe (el backend lo rechaza con 400). */
 export function buildStep5Body(data: Pick<StripeData, 'stripeAccountId' | 'acceptTerms'>) {

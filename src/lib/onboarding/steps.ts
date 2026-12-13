@@ -1,15 +1,16 @@
 /**
- * Definición de los 5 pasos del onboarding (ADR-020) y utilidades de
- * navegación (`?step=N`, paso inicial, hasta dónde se puede llegar).
+ * Definición de los 3 pasos del onboarding y utilidades de navegación
+ * (`?step=N`, paso inicial, hasta dónde se puede llegar).
  *
- * Numeración única: 1 Ubicación e identidad legal · 2 Perfil visual ·
- * 3 Envíos · 4 Documentación y certificaciones · 5 Pagos. Los pasos
- * "Historia" y "Productos" ya no existen.
+ * Numeración única: 1 Ubicación e identidad legal · 2 Perfil visual · 3 Envíos.
+ * La documentación y los cobros (Stripe) se piden dentro del panel, no en el
+ * alta, para que el onboarding no sea un punto de abandono (decisión del
+ * humano, 2026-12-13).
  */
 
-export const ONBOARDING_TOTAL_STEPS = 5;
+export const ONBOARDING_TOTAL_STEPS = 3;
 
-export type OnboardingStepId = 1 | 2 | 3 | 4 | 5;
+export type OnboardingStepId = 1 | 2 | 3;
 
 export interface OnboardingStepMeta {
   id: OnboardingStepId;
@@ -45,30 +46,16 @@ export const ONBOARDING_STEPS: readonly OnboardingStepMeta[] = [
     purpose: 'Elige quién entrega tus pedidos y a dónde llegas. Lo ajustamos según tu código postal.',
     time: '3 min',
   },
-  {
-    id: 4,
-    title: 'Documentación y certificaciones',
-    label: 'Documentos',
-    purpose: 'Sube los documentos legales para que podamos verificar tu negocio y declara las certificaciones que tengas.',
-    time: '4 min',
-  },
-  {
-    id: 5,
-    title: 'Pagos',
-    label: 'Pagos',
-    purpose: 'Conecta tu cuenta de cobro para recibir el dinero de tus ventas.',
-    time: '3 min',
-  },
 ];
 
-/** Valida el parámetro `?step=N` (1..5). Devuelve `null` si no es válido. */
+/** Valida el parámetro `?step=N` (1..3). Devuelve `null` si no es válido. */
 export function parseStepParam(raw: string | null | undefined): OnboardingStepId | null {
   if (raw == null || !/^\d+$/.test(raw.trim())) return null;
   const n = Number(raw);
   return n >= 1 && n <= ONBOARDING_TOTAL_STEPS ? (n as OnboardingStepId) : null;
 }
 
-/** Normaliza `completedSteps` del backend: solo 1..5, sin duplicados, ordenado. */
+/** Normaliza `completedSteps` del backend: solo 1..3, sin duplicados, ordenado. */
 export function normalizeCompletedSteps(steps: unknown): number[] {
   if (!Array.isArray(steps)) return [];
   const valid = steps.filter(
@@ -91,7 +78,7 @@ export function getMaxReachableIndex(completedSteps: number[], currentStep?: num
  * Paso (índice 0-based) en el que se abre el wizard. `?step=N` manda (los
  * emails de recordatorio enlazan a `/onboarding?step=<currentStep>`), pero
  * nunca más allá de lo alcanzable; si no hay parámetro, el `currentStep` del
- * backend (máx. 5); sin datos guardados, el primero.
+ * backend (máx. 3); sin datos guardados, el primero.
  */
 export function resolveInitialStepIndex(input: {
   urlStep: OnboardingStepId | null;

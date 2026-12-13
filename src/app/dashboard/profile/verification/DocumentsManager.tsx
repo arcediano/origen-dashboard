@@ -40,7 +40,7 @@ import {
   EXPIRING_SOON_DAYS,
 } from './certification-utils';
 
-type DocType = 'CIF' | 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS' | 'CENSAL_AEAT';
+type DocType = 'SEGURO_RC' | 'MANIPULADOR_ALIMENTOS' | 'CENSAL_AEAT';
 
 interface CertItem {
   certificationId: string;
@@ -63,9 +63,6 @@ interface LegalDocItem {
   description: string;
   documentRef: string | null;
   documentUrl: string | null;
-  /** Reverso — solo lo rellena el CIF. */
-  documentRefBack?: string | null;
-  documentUrlBack?: string | null;
   status: DocStatus | null;
   verifiedAt: string | null;
   expiresAt: string | null;
@@ -81,11 +78,6 @@ interface LegalDocItem {
 }
 
 const DOC_META: Record<DocType, { label: string; description: string; category: string }> = {
-  CIF: {
-    label: 'CIF / NIF',
-    description: 'Opcional · ya no hace falta subirlo: validamos tu número de NIF/CIF y Stripe comprueba tu identidad',
-    category: 'documents/cif',
-  },
   SEGURO_RC: {
     label: 'Seguro de Responsabilidad Civil',
     description: 'Recomendado (no obligatorio) · mínimo 150.000€ de cobertura',
@@ -184,26 +176,21 @@ function StatusNote({ tone, icon, children }: { tone: 'danger' | 'warning'; icon
   );
 }
 
-/** Motivo visible por el que el botón de guardar está desactivado. */
-function missingHint(missing: string[]): string | null {
-  if (missing.length === 0) return null;
-  return `Para guardar falta: ${missing.join(' y ')}.`;
-}
-
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 interface DocumentsManagerProps {
-  /** Contenido que va justo después del CIF/NIF dentro del bloque «Para poder vender» (registro sanitario). */
-  requiredSlot?: React.ReactNode;
-  /** Pide también el certificado de situación censal (productores con actividad declarada). */
-  censalRequired?: boolean;
+  /** Pasos obligatorios que van ANTES del certificado censal (actividad y registros). */
+  requiredBefore?: React.ReactNode;
+  /** Pasos obligatorios que van DESPUÉS del certificado censal (declaración responsable). */
+  requiredAfter?: React.ReactNode;
 }
 
 /**
- * Gestión de documentos del productor: CIF/NIF (obligatorio para vender) y, aparte, los sellos de confianza
- * opcionales (seguro, formación y certificados de calidad). Vive dentro de «Documentación y verificación».
+ * Bloque de «Documentación y verificación»: lo obligatorio para vender (los pasos que le pasa la página y, en medio, el
+ * certificado de situación censal) y, plegado aparte, los sellos de confianza opcionales (seguro, formación y certificados de
+ * calidad). El NIF/CIF no se pide a nadie.
  */
-export function DocumentsManager({ requiredSlot, censalRequired = false }: DocumentsManagerProps) {
+export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsManagerProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -221,8 +208,6 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
   const [censalIssuedAt, setCensalIssuedAt] = useState('');
   const [censalMode, setCensalMode] = useState<'file' | 'csv'>('csv');
   const [censalCsv, setCensalCsv] = useState('');
-  // CIF/NIF: las dos caras se eligen antes de guardar (una sola revisión para ambas)
-  const [cifSides, setCifSides] = useState<{ front?: UploadedFile; back?: UploadedFile }>({});
 
   // Confirmación de reemplazo de documento verificado
   const [confirmReplace, setConfirmReplace] = useState<{
@@ -261,7 +246,6 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
             setLegalDocs((prev) =>
               prev.map((d) => {
                 if (d.documentRef === documentRef) return { ...d, documentRef: null, documentUrl: null };
-                if (d.documentRefBack === documentRef) return { ...d, documentRefBack: null, documentUrlBack: null };
                 return d;
               }),
             );
@@ -337,9 +321,9 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
         rejectedReason: c.rejectedReason ?? null,
       }));
 
-      // Documentos legales (solo CIF es obligatorio): construct from known types + merge API data
+      // Documentos legales: construct from known types + merge API data
       const docMap = new Map<DocType, LegalDocItem>();
-      for (const type of ['CIF', 'CENSAL_AEAT', 'SEGURO_RC', 'MANIPULADOR_ALIMENTOS'] as DocType[]) {
+      for (const type of ['CENSAL_AEAT', 'SEGURO_RC', 'MANIPULADOR_ALIMENTOS'] as DocType[]) {
         const meta = DOC_META[type];
         docMap.set(type, {
           type,
@@ -357,8 +341,6 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
         if (existing) {
           existing.documentRef = d.documentKey ?? null;
           existing.documentUrl = d.documentUrl ?? null;
-          existing.documentRefBack = d.documentKeyBack ?? null;
-          existing.documentUrlBack = d.documentUrlBack ?? null;
           existing.status = d.status as DocStatus;
           existing.verifiedAt = d.verifiedAt ?? null;
           existing.expiresAt = d.expiresAt ?? null;
@@ -521,42 +503,6 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
     }
   };
 
-  // ── Guardar CIF/NIF (anverso + reverso + caducidad en una sola petición) ─────
-  const handleCifSave = async () => {
-    const front = (cifSides.front as unknown as { file?: File } | undefined)?.file;
-    const back = (cifSides.back as unknown as { file?: File } | undefined)?.file;
-    if (!front || !back) {
-      setSaveError('Sube las dos caras del CIF/NIF (anverso y reverso) para guardarlo.');
-      return;
-    }
-    if (!expiresAtInputs.CIF) {
-      setSaveError('Debes indicar la fecha de caducidad del documento antes de guardarlo.');
-      return;
-    }
-
-    setSavingFor('CIF');
-    setSaveError(null);
-    try {
-      const [frontUpload, backUpload] = await Promise.all([
-        uploadFile(front, DOC_META.CIF.category),
-        uploadFile(back, DOC_META.CIF.category),
-      ]);
-      await updateProducerDocument('CIF', frontUpload.key, expiresAtInputs.CIF, backUpload.key);
-      setExpiresAtInputs((prev) => {
-        const next = { ...prev };
-        delete next.CIF;
-        return next;
-      });
-      setCifSides({});
-      setUploadingFor(null);
-      await fetchData();
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Error al guardar el documento.');
-    } finally {
-      setSavingFor(null);
-    }
-  };
-
   // ── Upload de certificaciones ───────────────────────────────────────────────
   const handleCertUpload = async (certificationId: string, files: UploadedFile[]) => {
     if (files.length === 0) return;
@@ -651,23 +597,10 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                                 aria-label={`Ver documento ${doc.label}`}
                                 disabled={openingDoc === doc.documentRef}
                                 leftIcon={<Eye className="w-4 h-4" />}
-                                onClick={() => handleOpenDocument(doc.documentRef, doc.documentUrl, false, doc.type === 'CIF' ? `${doc.label} · anverso` : doc.label)}
+                                onClick={() => handleOpenDocument(doc.documentRef, doc.documentUrl, false, doc.label)}
                               >
-                                {doc.type === 'CIF' ? 'Ver anverso' : 'Ver'}
+                                Ver
                               </Button>
-                              )}
-                              {doc.type === 'CIF' && hasDocumentReference(doc.documentRefBack ?? null, doc.documentUrlBack ?? null) && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className={TINTED_BUTTON}
-                                  aria-label={`Ver reverso del documento ${doc.label}`}
-                                  disabled={openingDoc === doc.documentRefBack}
-                                  leftIcon={<Eye className="w-4 h-4" />}
-                                  onClick={() => handleOpenDocument(doc.documentRefBack ?? null, doc.documentUrlBack ?? null, false, `${doc.label} · reverso`)}
-                                >
-                                  Ver reverso
-                                </Button>
                               )}
                               <Button
                                 variant="outline"
@@ -838,68 +771,6 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                                   <Spinner size="sm" variant="primary" />
                                   <span className="text-xs text-text-subtle">Subiendo documento…</span>
                                 </div>
-                              ) : doc.type === 'CIF' ? (
-                                <>
-                                  <p className="text-xs text-text-subtle">
-                                    El CIF/NIF necesita las dos caras. Sube anverso y reverso y pulsa «Guardar».
-                                  </p>
-                                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    {([
-                                      ['Anverso', 'front'],
-                                      ['Reverso', 'back'],
-                                    ] as const).map(([label, side]) => (
-                                      <div key={side} className="min-w-0 space-y-1.5">
-                                        <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle">{label}</p>
-                                        <FileUpload
-                                          value={cifSides[side] ? [cifSides[side] as UploadedFile] : []}
-                                          onChange={(files) => setCifSides((prev) => ({ ...prev, [side]: files[0] }))}
-                                          helperText="PDF, JPG o PNG · Máx 5MB"
-                                          accept=".pdf,.jpg,.jpeg,.png"
-                                          multiple={false}
-                                          maxSize={5}
-                                        />
-                                      </div>
-                                    ))}
-                                  </div>
-                                  {(() => {
-                                    const missing = [
-                                      !cifSides.front && 'el anverso',
-                                      !cifSides.back && 'el reverso',
-                                      !expiresAtInputs.CIF && 'la fecha de caducidad',
-                                    ].filter(Boolean) as string[];
-                                    const hint = missingHint(missing);
-                                    return (
-                                      <div className="space-y-2">
-                                        {hint && (
-                                          <p id="cif-save-hint" role="status" className="text-xs text-feedback-warning-text">
-                                            {hint}
-                                          </p>
-                                        )}
-                                        <div className="flex flex-wrap items-center justify-end gap-2">
-                                          <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className={TINTED_BUTTON}
-                                            onClick={() => {
-                                              setCifSides({});
-                                              setUploadingFor(null);
-                                            }}
-                                          >
-                                            Cancelar
-                                          </Button>
-                                          <Button
-                                            size="sm"
-                                            disabled={missing.length > 0}
-                                            aria-describedby={hint ? 'cif-save-hint' : undefined}
-                                            onClick={() => void handleCifSave()}
-                                          >
-                                            Guardar CIF/NIF
-                                          </Button>
-                                        </div>
-                                      </div>
-                                    );
-                                  })()}
-                                </>
                               ) : (
                                 <>
                                   {expiresAtInputs[doc.type] ? (
@@ -986,40 +857,31 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                   <span className="rounded-full bg-feedback-danger-subtle px-2.5 py-0.5 text-xs font-semibold text-feedback-danger-text">Obligatorio</span>
                 </h2>
                 <p className="text-sm text-text-subtle">
-                  {censalRequired ? 'Sin el certificado de situación censal y los registros de tu actividad verificados, tu tienda y tus productos no se mostrarán en la web.' : 'Sin el CIF/NIF, el certificado de situación censal y los registros de tu actividad verificados, tu tienda y tus productos no se mostrarán en la web.'}
+                  Solo necesitas esto. No hace falta que subas tu DNI ni tu NIF: validamos tu número y Stripe comprueba tu identidad. Cuando lo
+                  tengas, el equipo de Origen lo revisa en 24-48 h laborables.
                 </p>
               </div>
-          {!censalRequired && (() => {
-            const cif = legalDocs.find((d) => d.type === 'CIF');
-            const cifOk = !!cif && hasDocumentReference(cif.documentRef, cif.documentUrl) && cif.status === 'VERIFIED';
-            if (cifOk) return null;
-            const cifUploaded = !!cif && hasDocumentReference(cif.documentRef, cif.documentUrl);
-            const message = !cifUploaded
-              ? 'Sin el CIF/NIF (anverso y reverso) tu perfil y tus productos no son visibles para los compradores. Súbelo para poder operar.'
-              : cif?.status === 'REJECTED'
-                ? 'Tu CIF/NIF ha sido rechazado. Sube una nueva versión para que tu perfil vuelva a ser visible.'
-                : cif?.status === 'EXPIRED'
-                  ? 'Tu CIF/NIF ha caducado. Renuévalo para recuperar la visibilidad de tu perfil.'
-                  : 'Tu CIF/NIF está en revisión. Tu perfil será visible cuando el equipo de Origen lo verifique.';
-            return (
-              <div role="alert" className="flex items-start gap-3 rounded-2xl border border-feedback-danger/30 border-l-4 border-l-feedback-danger bg-surface-alt p-4 shadow-subtle">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-feedback-danger-text" />
-                <div>
-                  <p className="font-semibold text-origen-bosque">CIF/NIF obligatorio</p>
-                  <p className="text-sm text-text-subtle">{message}</p>
-                </div>
+              {requiredBefore}
+              <div id="censal" className="scroll-mt-24">
+                {renderLegalDocs(legalDocs.filter((d) => d.type === 'CENSAL_AEAT'))}
               </div>
-            );
-          })()}
-
-              {renderLegalDocs(legalDocs.filter((d) => (!censalRequired && d.type === 'CIF') || (censalRequired && d.type === 'CENSAL_AEAT')))}
-              {requiredSlot}
+              {requiredAfter}
             </section>
           )}
 
           {/* ═══ OPCIONAL: seguro y formación ═══ */}
           {!loading && !error && (
-            <section id="opcionales" aria-labelledby="legal-docs-title" className="scroll-mt-24 space-y-3">
+            <details id="opcionales" className="scroll-mt-24 rounded-2xl border border-border-subtle bg-surface-alt shadow-subtle">
+              <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+                <span className="flex items-center gap-2 text-base font-semibold text-origen-bosque">
+                  <Award className="w-5 h-5 text-hoja-tinta" />
+                  Sellos de confianza
+                  <span className="rounded-full bg-origen-pastel px-2.5 py-0.5 text-xs font-semibold text-hoja-tinta">Opcional</span>
+                </span>
+                <span className="text-xs font-medium text-text-subtle">Seguro, formación y certificados de calidad</span>
+              </summary>
+              <div className="space-y-6 border-t border-border-subtle p-4 sm:p-5">
+            <section aria-labelledby="legal-docs-title" className="space-y-3">
               <div>
                 <h2 id="legal-docs-title" className="flex items-center gap-2 text-lg font-semibold text-origen-bosque">
                   <Shield className="w-5 h-5 text-hoja-tinta" />
@@ -1030,12 +892,10 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                   No hacen falta para vender, pero si los subes y los verificamos, tu perfil muestra un sello de confianza.
                 </p>
               </div>
-              {renderLegalDocs(legalDocs.filter((d) => (censalRequired ? true : d.type !== 'CIF') && d.type !== 'CENSAL_AEAT'))}
+              {renderLegalDocs(legalDocs.filter((d) => d.type !== 'CENSAL_AEAT'))}
             </section>
-          )}
 
-          {/* Certificaciones */}
-          {!loading && !error && (
+            {/* Certificaciones */}
             <section aria-labelledby="quality-certs-title" className="space-y-3">
               <div>
                 <h2 id="quality-certs-title" className="flex items-center gap-2 text-lg font-semibold text-origen-bosque">
@@ -1199,6 +1059,8 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
                 )}
               </div>
             </section>
+              </div>
+            </details>
           )}
 
         </div>
@@ -1248,11 +1110,9 @@ export function DocumentsManager({ requiredSlot, censalRequired = false }: Docum
         title="¿Reemplazar documento verificado?"
         description={confirmReplace?.label}
         icon={<AlertTriangle className="w-5 h-5" />}
-        body={confirmReplace?.id === 'CIF'
-          ? 'Al subir un nuevo CIF/NIF, tu perfil y tus productos dejarán de ser visibles hasta que el equipo de Origen revise y verifique el nuevo archivo. Suele tardar entre 24 y 48 horas.'
-          : 'El equipo de Origen volverá a revisar el nuevo archivo. Mientras tanto no se verá el sello de verificado. Tu perfil y tus productos siguen visibles.'}
+        body={'El equipo de Origen volverá a revisar el nuevo archivo. Mientras tanto no se verá el sello de verificado. Tu perfil y tus productos siguen visibles.'}
         highlightLabel="Impacto"
-        highlightValue={confirmReplace?.id === 'CIF' ? 'Perfil y productos ocultos hasta nueva verificación' : 'Sin impacto en la visibilidad'}
+        highlightValue="Sin impacto en la visibilidad"
         confirmLabel="Sí, reemplazar documento"
         confirmVariant="danger"
         cancelLabel="Cancelar"

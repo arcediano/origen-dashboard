@@ -9,11 +9,7 @@ import { MIN_TAGLINE_LENGTH } from '@/lib/profile/tagline';
 import { isDeliveryOptionComplete } from './shipping';
 import { isValidVideoUrl } from './video';
 import { validateFreeShipping } from './free-shipping';
-import type {
-  DocumentSlot,
-  OnboardingFormData,
-  ShippingCoverage,
-} from './types';
+import type { OnboardingFormData, ShippingCoverage } from './types';
 
 export interface StepIssue {
   message: string;
@@ -24,50 +20,13 @@ export interface StepIssue {
 export interface ValidationContext {
   /** Cobertura de Origen (paso 3). `null` mientras no se haya podido comprobar. */
   coverage: ShippingCoverage | null;
-  /** Hoy en formato `YYYY-MM-DD` (inyectable para tests). */
-  today?: string;
 }
 
 const PHONE_RE = /^[6789]\d{8}$/;
 const POSTAL_RE = /^\d{5}$/;
 
-export const todayISO = (): string => new Date().toISOString().slice(0, 10);
-
-function validateDocumentSlot(
-  slot: DocumentSlot,
-  label: string,
-  idBase: string,
-  today: string,
-  out: StepIssue[],
-  /** El CIF/NIF exige también el reverso. */
-  requireBack = false,
-  /** Solo el CIF/NIF es obligatorio (petición del humano, 2026-10-13): el
-   * Seguro de RC y la formación en manipulación de alimentos son
-   * recomendados -- si el productor no sube nada, no bloquea el paso; si
-   * sube algo, se valida igual que antes (caducidad presente y futura). */
-  required = true,
-) {
-  if (!slot.file) {
-    if (required) {
-      out.push({ message: `Sube el documento: ${label}.`, fieldId: idBase });
-    }
-    return;
-  }
-  if (requireBack && !slot.fileBack) {
-    out.push({ message: `Sube también el reverso: ${label}.`, fieldId: `${idBase}-back` });
-    return;
-  }
-  if (slot.status === 'VERIFIED') return; // verificado: no se toca
-  if (!slot.expiresAt) {
-    out.push({ message: `Indica la fecha de caducidad: ${label}.`, fieldId: `${idBase}-expires` });
-  } else if (slot.expiresAt <= today) {
-    out.push({ message: `La fecha de caducidad debe ser posterior a hoy: ${label}.`, fieldId: `${idBase}-expires` });
-  }
-}
-
 export function validateStep(stepIndex: number, form: OnboardingFormData, ctx: ValidationContext): StepIssue[] {
   const issues: StepIssue[] = [];
-  const today = ctx.today ?? todayISO();
 
   switch (stepIndex) {
     case 0: {
@@ -129,25 +88,6 @@ export function validateStep(stepIndex: number, form: OnboardingFormData, ctx: V
         if (freeShippingError) issues.push({ message: freeShippingError, fieldId: 'onb-free-shipping-amount' });
       }
       if (s.sustainablePackaging && !s.packagingDescription.trim()) issues.push({ message: 'Describe tu packaging sostenible.', fieldId: 'onb-packaging-description' });
-      break;
-    }
-    case 3: {
-      const d = form.step4;
-      validateDocumentSlot(d.cif, 'CIF / NIF', 'onb-doc-cif', today, issues, true);
-      validateDocumentSlot(d.seguroRc, 'seguro de responsabilidad civil', 'onb-doc-seguroRc', today, issues, false, false);
-      validateDocumentSlot(d.manipulador, 'formación en manipulación de alimentos', 'onb-doc-manipulador', today, issues, false, false);
-      for (const cert of d.certifications) {
-        if (!cert.file || cert.status === 'VERIFIED') continue; // documento opcional por certificación
-        const id = `onb-cert-${cert.certificationId}`;
-        if (!cert.expiresAt) issues.push({ message: 'Indica la fecha de caducidad de cada certificación con documento.', fieldId: `${id}-expires` });
-        else if (cert.expiresAt <= today) issues.push({ message: 'La caducidad de las certificaciones debe ser posterior a hoy.', fieldId: `${id}-expires` });
-      }
-      break;
-    }
-    case 4: {
-      if (!form.step5.acceptTerms) {
-        issues.push({ message: 'Acepta los términos para finalizar (conectar Stripe puedes dejarlo para después).', fieldId: 'accept-terms' });
-      }
       break;
     }
   }

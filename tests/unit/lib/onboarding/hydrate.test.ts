@@ -20,13 +20,6 @@ const data: OnboardingData = {
       { type: 'CUSTOM', value: 'X', label: 'X', isExcluded: true },
     ],
   },
-  documents: [
-    { type: 'CIF', status: 'VERIFIED', documentKey: 'documents/cif/a.pdf', expiresAt: '2030-01-01T00:00:00.000Z' },
-    { type: 'SEGURO_RC', status: 'REJECTED', documentKey: 'documents/rc/b.pdf', expiresAt: '2030-01-01T00:00:00.000Z', rejectedReason: 'Ilegible' },
-    { type: 'MANIPULADOR_ALIMENTOS', status: 'PENDING', documentKey: 'documents/m/old.pdf', expiresAt: '2029-01-01T00:00:00.000Z', pendingDocumentKey: 'documents/m/new.pdf', pendingExpiresAt: '2031-01-01T00:00:00.000Z' },
-  ],
-  certifications: [{ certificationId: 'ecologico', name: 'Eco', status: 'PENDING', documentKey: null }],
-  payment: { stripeConnected: true, stripeAccountId: 'acct_1', acceptedTermsAt: '2026-09-01' },
 };
 
 describe('hydrateOnboardingForm', () => {
@@ -50,28 +43,6 @@ describe('hydrateOnboardingForm', () => {
     expect(f.step3.deliveryOptions[0]).toMatchObject({ name: 'E', price: 5 });
     expect(f.step3.includedZones).toHaveLength(1);
     expect(f.step3.excludedZones).toHaveLength(1);
-  });
-
-  it('paso 4: documentos hidratados, sin obligar a resubir; fecha en YYYY-MM-DD', () => {
-    expect(f.step4.cif.file?.key).toBe('documents/cif/a.pdf');
-    expect(f.step4.cif.expiresAt).toBe('2030-01-01');
-    expect(f.step4.cif.originalExpiresAt).toBe('2030-01-01T00:00:00.000Z');
-    expect(f.step4.cif.status).toBe('VERIFIED');
-  });
-
-  it('paso 4: un documento rechazado obliga a subir uno nuevo; una sustitución pendiente manda', () => {
-    expect(f.step4.seguroRc.file).toBeUndefined();
-    expect(f.step4.seguroRc.rejectedReason).toBe('Ilegible');
-    expect(f.step4.manipulador.file?.key).toBe('documents/m/new.pdf');
-    expect(f.step4.manipulador.expiresAt).toBe('2031-01-01');
-  });
-
-  it('paso 4: certificaciones declaradas', () => {
-    expect(f.step4.certifications).toEqual([expect.objectContaining({ certificationId: 'ecologico', file: undefined })]);
-  });
-
-  it('paso 5: Stripe y términos', () => {
-    expect(f.step5).toEqual({ stripeConnected: true, stripeAccountId: 'acct_1', stripeNeedsAttention: false, acceptTerms: true });
   });
 
   it('conserva lo escrito si el servidor no devuelve el bloque', () => {
