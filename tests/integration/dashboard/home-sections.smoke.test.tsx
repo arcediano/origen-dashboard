@@ -14,6 +14,7 @@ vi.mock('@/contexts/ReadinessContext', () => ({
   useReadiness: () => ({ readiness: null, isLoading: false, refetch: vi.fn() }),
 }));
 
+vi.mock('@/components/features/verification/SellChecklistCard', () => ({ SellChecklistCard: () => <section data-testid="sell-checklist-stub" /> }));
 vi.mock('@/app/dashboard/components/footer/DashboardFooter', () => ({
   DashboardFooter: () => <footer data-testid="dashboard-footer">Footer</footer>,
 }));
@@ -76,7 +77,7 @@ describe('Dashboard home smoke', () => {
     expect(screen.getByTestId('visits-chart')).toBeDefined();
     expect(screen.getByTestId('orders-summary')).toBeDefined();
     expect(screen.getByTestId('top-products')).toBeDefined();
-    expect(screen.getByText('Continuar')).toBeDefined();
+    expect(screen.getByTestId('sell-checklist-stub')).toBeDefined();
   });
 
   it('mantiene cubiertas las rutas smoke de las secciones clave del dashboard', async () => {

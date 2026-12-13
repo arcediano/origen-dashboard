@@ -75,29 +75,7 @@ describe('contrato: solo endpoints y campos vigentes (forbidNonWhitelisted)', ()
     expect(body.packagingDescription).toBeUndefined();
   });
 
-  it('paso 4: endpoint 4, certificaciones por id sin name/issuingBody', async () => {
-    await api.saveStep4(
-      { ...INITIAL_FORM_DATA.step4, cif: { expiresAt: '2030-01-01' } },
-      { cifKey: 'k', certifications: [{ certificationId: 'ecologico', documentKey: 'd', expiresAt: '2030-02-02' }, { certificationId: 'vegano' }] },
-    );
-    const [url, body] = mockPost.mock.calls[0];
-    expect(url).toBe('/producers/onboarding/step/4');
-    expect(body).not.toHaveProperty('certificationDocuments');
-    expect(body.cifKey).toBe('k');
-    expect(body.cifExpiresAt).toBe('2030-01-01');
-    for (const c of body.certifications) {
-      expect(c).not.toHaveProperty('name');
-      expect(c).not.toHaveProperty('issuingBody');
-    }
-  });
-
-  it('paso 4: reenvía la caducidad ISO original si el día no cambia', () => {
-    expect(api.resolveExpiresAt({ expiresAt: '2030-01-01', originalExpiresAt: '2030-01-01T00:00:00.000Z' })).toBe('2030-01-01T00:00:00.000Z');
-    expect(api.resolveExpiresAt({ expiresAt: '2031-05-05', originalExpiresAt: '2030-01-01T00:00:00.000Z' })).toBe('2031-05-05');
-    expect(api.resolveExpiresAt({})).toBeUndefined();
-  });
-
-  it('paso 5: endpoint 5 y sin stripeConnected', async () => {
+  it('cobros: endpoint 5 (se vincula desde el panel) y sin stripeConnected', async () => {
     await api.saveStep5({ stripeAccountId: 'acct_1', acceptTerms: true, ...( { stripeConnected: true } as object) });
     const [url, body] = mockPost.mock.calls[0];
     expect(url).toBe('/producers/onboarding/step/5');

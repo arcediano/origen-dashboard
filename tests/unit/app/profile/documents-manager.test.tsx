@@ -21,27 +21,37 @@ describe('Documentación del productor (dentro de «Documentación y verificaci�
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ downloadUrl: 'https://s/x' }) })));
   });
 
-  it('separa «Para poder vender» (CIF/NIF + el contenido extra) de lo opcional', async () => {
-    api.load.mockResolvedValue({ data: { documents: [doc('CIF')], certifications: [] } });
-    render(<DocumentsManager requiredSlot={<div data-testid="slot-registro">registro sanitario</div>} />);
+  it('separa «Para poder vender» (pasos que le pasa la página + certificado censal) de lo opcional, y no pide el CIF/NIF', async () => {
+    api.load.mockResolvedValue({ data: { documents: [doc('CIF'), doc('CENSAL_AEAT')], certifications: [] } });
+    render(
+      <DocumentsManager
+        requiredBefore={<div data-testid="antes">actividad y registro</div>}
+        requiredAfter={<div data-testid="despues">declaración</div>}
+      />,
+    );
     const required = await screen.findByRole('region', { name: /Para poder vender/ });
     expect(within(required).getByText('Obligatorio')).toBeInTheDocument();
-    expect(within(required).getByText('CIF / NIF')).toBeInTheDocument();
-    expect(within(required).getByTestId('slot-registro')).toBeInTheDocument();
+    expect(within(required).getByTestId('antes')).toBeInTheDocument();
+    expect(within(required).getByText('Certificado de situación censal')).toBeInTheDocument();
+    expect(within(required).getByTestId('despues')).toBeInTheDocument();
     expect(within(required).queryByText('Seguro de Responsabilidad Civil')).not.toBeInTheDocument();
+    expect(required).toHaveAttribute('id', 'documentos-obligatorios');
+    // Nada de NIF/CIF en ningún sitio, aunque el productor tenga uno registrado.
+    expect(screen.queryByText('CIF / NIF')).not.toBeInTheDocument();
+    expect(screen.queryByText('CIF/NIF obligatorio')).not.toBeInTheDocument();
 
-    const optional = screen.getByRole('region', { name: /Seguro y formación/ });
-    expect(within(optional).getByText('Opcional')).toBeInTheDocument();
+    const optional = document.getElementById('opcionales') as HTMLDetailsElement;
+    expect(optional.tagName).toBe('DETAILS');
+    expect(optional.open).toBe(false);
+    expect(within(optional).getAllByText('Opcional').length).toBeGreaterThan(0);
     expect(within(optional).getByText('Seguro de Responsabilidad Civil')).toBeInTheDocument();
     expect(within(optional).getByText('Formación en manipulación de alimentos')).toBeInTheDocument();
-    expect(within(optional).queryByText('CIF / NIF')).not.toBeInTheDocument();
-    expect(required).toHaveAttribute('id', 'documentos-obligatorios');
   });
 
   it('enseña el motivo con el que el equipo rechazó un documento y una certificación', async () => {
     api.load.mockResolvedValue({
       data: {
-        documents: [doc('CIF'), doc('SEGURO_RC', { status: 'REJECTED', rejectedReason: 'La póliza está caducada' })],
+        documents: [doc('SEGURO_RC', { status: 'REJECTED', rejectedReason: 'La póliza está caducada' })],
         certifications: [{
           certificationId: 'ecologico', name: 'Ecológico', issuingBody: 'CAE', status: 'REJECTED', documentKey: 'producers/P-1/documents/cert/a.pdf',
           documentUrl: null, verifiedAt: null, expiresAt: null, rejectedReason: 'Falta el número de operador', pendingDocumentKey: null, pendingExpiresAt: null,
@@ -52,38 +62,19 @@ describe('Documentación del productor (dentro de «Documentación y verificaci�
     expect(await screen.findByText('La póliza está caducada')).toBeInTheDocument();
     expect(screen.getByText('Falta el número de operador')).toBeInTheDocument();
   });
-
-  it('sin CIF avisa de que sin él la tienda no es visible', async () => {
-    api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
-    render(<DocumentsManager />);
-    expect(await screen.findByText('CIF/NIF obligatorio')).toBeInTheDocument();
-    expect(screen.getByText(/no son visibles para los compradores/)).toBeInTheDocument();
-  });
 });
 
-describe('Documentación con perfil de actividad (alta nueva): menos documentos', () => {
+describe('Certificado censal (el único documento obligatorio)', () => {
   beforeEach(() => {
     api.load.mockReset();
     api.csv.mockReset();
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ downloadUrl: 'https://s/x' }) })));
   });
 
-  it('el NIF/CIF ya no es obligatorio: no sale el aviso rojo y pasa a lo opcional; lo obligatorio es el certificado censal', async () => {
-    api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
-    render(<DocumentsManager censalRequired />);
-    const required = await screen.findByRole('region', { name: /Para poder vender/ });
-    expect(screen.queryByText('CIF/NIF obligatorio')).not.toBeInTheDocument();
-    expect(within(required).getByText('Certificado de situación censal')).toBeInTheDocument();
-    expect(within(required).queryByText('CIF / NIF')).not.toBeInTheDocument();
-    const optional = screen.getByRole('region', { name: /Seguro y formación/ });
-    expect(within(optional).getByText('CIF / NIF')).toBeInTheDocument();
-    expect(within(optional).getByText(/Opcional · ya no hace falta subirlo/)).toBeInTheDocument();
-  });
-
   it('el certificado censal se puede presentar solo con su código CSV y la fecha de emisión', async () => {
     api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
     api.csv.mockResolvedValue({ success: true });
-    render(<DocumentsManager censalRequired />);
+    render(<DocumentsManager />);
     const row = await screen.findByTestId('doc-row-CENSAL_AEAT');
     fireEvent.click(within(row).getByRole('button', { name: /Subir documento/ }));
     const form = await screen.findByTestId('censal-form');
@@ -106,7 +97,7 @@ describe('Documentación con perfil de actividad (alta nueva): menos documentos'
         certifications: [],
       },
     });
-    render(<DocumentsManager censalRequired />);
+    render(<DocumentsManager />);
     const row = await screen.findByTestId('doc-row-CENSAL_AEAT');
     expect(within(row).getByText(/Código CSV: ABCD1234EFGH5678/)).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: /Ver documento/ })).not.toBeInTheDocument();
@@ -121,7 +112,7 @@ describe('Documentación con perfil de actividad (alta nueva): menos documentos'
         certifications: [],
       },
     });
-    render(<DocumentsManager censalRequired />);
+    render(<DocumentsManager />);
     const row = await screen.findByTestId('doc-row-CENSAL_AEAT');
     expect(within(row).getByText('Vencido · renuévalo')).toBeInTheDocument();
     expect(within(row).getByText(/Tu perfil sigue visible hasta el/)).toBeInTheDocument();

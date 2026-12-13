@@ -7,10 +7,9 @@ vi.mock('@/lib/api/onboarding', () => ({ saveActivity: api.saveActivity, declare
 
 import { ActivitySection } from '@/app/dashboard/profile/verification/ActivitySection';
 import { RegistrationsPanel } from '@/app/dashboard/profile/verification/RegistrationsPanel';
-import { activityItem } from '@/components/features/onboarding/components/OnboardingDone';
 import { buildVerificationSteps } from '@/app/dashboard/profile/verification/verification-utils';
 import { selectableTypes, validateActivity } from '@/app/dashboard/profile/verification/activity-utils';
-import type { ActivityView, RegistrationRequirementView, SellerVerificationView } from '@/lib/api/onboarding';
+import type { ActivityView, RegistrationRequirementView, RequirementView, SellerVerificationView } from '@/lib/api/onboarding';
 
 const emptyActivity = (over: Partial<ActivityView> = {}): ActivityView => ({
   profile: null, requirements: [], notices: [], localDeliveryOnly: false, missingRegistrations: [], registrations: [], ...over,
@@ -134,27 +133,48 @@ describe('utilidades y pasos', () => {
     expect(selectableTypes(req, [{ type: 'REGISTRO_AUTONOMICO' } as never])).toEqual(['MINORISTA_AUTONOMICO', 'REGISTRO_AUTONOMICO']);
   });
 
-  it('sin actividad el primer paso pendiente es indicarla; con actividad aparece el certificado censal', () => {
+  it('los pasos obligatorios son solo los necesarios y en orden: actividad, registro, censal, declaración y cobros', () => {
     const base = { status: 'IDENTITY_PENDING' as const, taxIdStatus: 'NIF_VALID' as const };
-    const none = buildVerificationSteps(base, 'VERIFIED', emptyActivity());
-    expect(none.map((s) => s.key)).toEqual(['fiscal', 'activity', 'document', 'food', 'review']);
+    const none = buildVerificationSteps(base, emptyActivity(), 'NOT_CONNECTED');
+    expect(none.map((s) => s.key)).toEqual(['activity', 'censal', 'declaration', 'payments']);
     expect(none.find((s) => s.key === 'activity')?.action?.href).toBe('#activity');
+    const censalReq = { kind: 'DOCUMENT', code: 'DOC_CENSAL', mandatory: true, title: 'c', description: '', legalBasis: '', whereToGet: [], documentType: 'CENSAL_AEAT', status: 'MISSING', verified: false } as RequirementView;
     const withProfile = buildVerificationSteps(
-      base, 'VERIFIED',
+      base,
       emptyActivity({
         profile: { activities: ['CULTIVO'], premises: null, sellsToBusinesses: false, declaredAt: '2026-12-11' },
-        requirements: [{ kind: 'DOCUMENT', code: 'DOC_CENSAL', mandatory: true, title: 'c', description: '', legalBasis: '', whereToGet: [], documentType: 'CENSAL_AEAT', status: 'MISSING', verified: false }],
+        requirements: [regaReq, censalReq],
       }),
+      'NOT_CONNECTED',
     );
-    expect(withProfile.map((s) => s.key)).toEqual(['fiscal', 'activity', 'document', 'censal', 'food', 'review']);
+    expect(withProfile.map((s) => s.key)).toEqual(['activity', 'registrations', 'censal', 'declaration', 'payments']);
+    expect(withProfile.find((s) => s.key === 'activity')?.state).toBe('done');
+    expect(withProfile.find((s) => s.key === 'registrations')?.state).toBe('todo');
     expect(withProfile.find((s) => s.key === 'censal')?.state).toBe('todo');
+    // Jamás se pide el NIF/CIF ni el DNI como paso.
+    expect(withProfile.some((s) => /DNI|NIF|CIF/.test(s.title))).toBe(false);
   });
 
-  it('la lista de «qué falta» pide la actividad solo si el backend la ofrece y aún no está declarada', () => {
-    expect(activityItem(undefined)).toBeNull();
-    expect(activityItem({ status: 'IDENTITY_PENDING' } as SellerVerificationView)).toBeNull();
-    const pending = activityItem({ activity: emptyActivity() } as SellerVerificationView);
-    expect(pending?.href).toBe('/dashboard/profile/verification#activity');
-    expect(activityItem({ activity: emptyActivity({ profile: { activities: ['CULTIVO'], premises: null, sellsToBusinesses: false, declaredAt: '' } }) } as SellerVerificationView)).toBeNull();
+  it('lo ya aportado y pendiente de revisión cuenta como «en revisión», no como tarea del productor', () => {
+    const base = { status: 'IDENTITY_PENDING' as const, taxIdStatus: 'NIF_VALID' as const, declaration: { accepted: true } as never };
+    const steps = buildVerificationSteps(
+      base,
+      emptyActivity({
+        profile: { activities: ['CULTIVO'], premises: null, sellsToBusinesses: false, declaredAt: '2026-12-11' },
+        requirements: [
+          { ...regaReq, status: 'PENDING' },
+          { kind: 'DOCUMENT', code: 'DOC_CENSAL', mandatory: true, title: 'c', description: '', legalBasis: '', whereToGet: [], documentType: 'CENSAL_AEAT', status: 'PENDING', verified: false },
+        ],
+      }),
+      'PENDING_VERIFICATION',
+    );
+    expect(steps.map((s) => s.state)).toEqual(['done', 'waiting', 'waiting', 'done', 'waiting']);
+    expect(steps.every((s) => !s.action)).toBe(true);
+  });
+
+  it('un NIF/CIF inválido solo aparece como paso para corregirlo', () => {
+    const steps = buildVerificationSteps({ status: 'IDENTITY_PENDING', taxIdStatus: 'NIF_INVALID' }, emptyActivity());
+    expect(steps[0]).toMatchObject({ key: 'fiscal', state: 'error' });
+    expect(steps[0].action?.href).toBe('/dashboard/profile/business');
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Página de onboarding de 5 pasos: ?step=N, rehidratación y pasos vigentes.
+ * Página de onboarding de 3 pasos: ?step=N, rehidratación y pasos vigentes.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { waitFor } from '@testing-library/react';
@@ -61,7 +61,7 @@ describe('OnboardingPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Envíos' })).toBeInTheDocument();
     await waitFor(() => expect(getShippingCoverage).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getAllByText(/delegar en origen/i).length).toBeGreaterThan(0));
-    expect(screen.getByText(/Paso 3 de 5/i, { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByText(/Paso 3 de 3/i, { selector: 'p' })).toBeInTheDocument();
   });
 
   it('?step=1 abre la ubicación y precarga el formulario guardado', async () => {
@@ -74,7 +74,7 @@ describe('OnboardingPage', () => {
     expect(getShippingCoverage).not.toHaveBeenCalled();
   });
 
-  it('?step=5 no salta más allá de lo alcanzable (sólo 2 pasos hechos → paso 3)', async () => {
+  it('?step=5 (numeración vieja de 5 pasos) se ignora y abre en el paso guardado', async () => {
     setUrl('?step=5');
     render(<OnboardingPage />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Envíos' })).toBeInTheDocument();
@@ -86,10 +86,12 @@ describe('OnboardingPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Envíos' })).toBeInTheDocument();
   });
 
-  it('el stepper tiene 5 pasos y no hay Historia ni Productos', async () => {
+  it('el stepper tiene 3 pasos: ni documentos ni pagos (se piden en el panel) ni Historia ni Productos', async () => {
     render(<OnboardingPage />);
     await screen.findByRole('heading', { level: 1, name: 'Envíos' });
-    expect(screen.getAllByRole('button', { name: /^Ir al paso/ })).toHaveLength(5);
+    expect(screen.getAllByRole('button', { name: /^Ir al paso/ })).toHaveLength(3);
+    expect(screen.queryByText(/documentaci/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Pagos$/)).not.toBeInTheDocument();
     expect(screen.queryByText(/historia/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/define hasta 5 productos/i)).not.toBeInTheDocument();
   });

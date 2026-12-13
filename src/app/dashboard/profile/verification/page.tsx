@@ -10,12 +10,12 @@ import {
   CheckCircle,
   AlertCircle,
   Circle,
-  FileBadge,
   IdCard,
-  BadgeCheck,
   Leaf,
   Compass,
   FileText,
+  CreditCard,
+  ClipboardCheck,
 } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
@@ -23,7 +23,6 @@ import { Button, PageLoader, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD }
 import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { getMyVerification, type SellerVerificationView } from '@/lib/api/onboarding';
-import { FoodRegistryForm } from './FoodRegistryForm';
 import { ActivitySection } from './ActivitySection';
 import { DeclarationSection } from './DeclarationSection';
 import { RegistrationsPanel } from './RegistrationsPanel';
@@ -34,15 +33,15 @@ import { buildVerificationSteps, getVerificationSummary, type StepState } from '
 const STEP_ICONS: Record<string, typeof IdCard> = {
   fiscal: IdCard,
   activity: Compass,
-  document: FileBadge,
+  registrations: Leaf,
   censal: FileText,
-  food: Leaf,
-  review: BadgeCheck,
+  declaration: ClipboardCheck,
+  payments: CreditCard,
 };
 
 const STATE_STYLE: Record<StepState, { circle: string; label: string }> = {
   done: { circle: 'bg-origen-pradera text-white', label: 'Completado' },
-  current: { circle: 'bg-origen-pastel text-hoja-tinta ring-2 ring-origen-pradera/50', label: 'En curso' },
+  waiting: { circle: 'bg-origen-pastel text-hoja-tinta ring-2 ring-origen-pradera/50', label: 'Enviado · en revisión' },
   error: { circle: 'bg-feedback-danger-subtle text-feedback-danger', label: 'Requiere acción' },
   todo: { circle: 'bg-surface text-hoja-tinta border border-border-subtle', label: 'Pendiente' },
 };
@@ -50,7 +49,7 @@ const STATE_STYLE: Record<StepState, { circle: string; label: string }> = {
 function StateIcon({ state }: { state: StepState }) {
   if (state === 'done') return <CheckCircle className="h-5 w-5" aria-hidden="true" />;
   if (state === 'error') return <AlertCircle className="h-5 w-5" aria-hidden="true" />;
-  if (state === 'current') return <Clock className="h-5 w-5" aria-hidden="true" />;
+  if (state === 'waiting') return <Clock className="h-5 w-5" aria-hidden="true" />;
   return <Circle className="h-5 w-5" aria-hidden="true" />;
 }
 
@@ -79,10 +78,13 @@ export default function VerificationPage() {
 
   if (loading) return <PageLoader message="Cargando verificación..." />;
 
-  const summary = data ? getVerificationSummary(data.status) : null;
-  const steps = data ? buildVerificationSteps(data, readiness?.documentChecks?.CIF, data.activity) : [];
+  const steps = data ? buildVerificationSteps(data, data.activity, readiness?.payment?.status) : [];
   const hasProfile = !!data?.activity?.profile;
-  const doneCount = steps.filter((st) => st.state === 'done').length;
+  // «Hecho» desde el punto de vista del productor: lo ha aportado (aunque aún lo esté revisando Origen o Stripe).
+  const isSent = (st: { state: StepState }) => st.state === 'done' || st.state === 'waiting';
+  const doneCount = steps.filter(isSent).length;
+  const allSent = steps.filter((st) => st.key !== 'payments').every(isSent);
+  const summary = data ? getVerificationSummary(data.status, allSent) : null;
   const progressPct = steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : 0;
 
   return (
@@ -91,11 +93,11 @@ export default function VerificationPage() {
         <div>
           <PageHeader
             title="Documentación y verificación"
-            description="Lo que necesitas para vender y los sellos de confianza opcionales de tu tienda."
+            description="Lo mínimo que necesitas para vender, y los sellos de confianza opcionales."
             badgeText="Perfil comercial"
             badgeIcon={ShieldCheck}
             tooltip="Documentación y verificación"
-            tooltipDetailed="Solo son obligatorios los datos fiscales, el CIF/NIF, el certificado de situación censal y los registros que correspondan a tu actividad. Hasta que el equipo de Origen los verifique, tu perfil y tus productos no son visibles en el marketplace. El seguro, la formación y los certificados de calidad son opcionales."
+            tooltipDetailed="Para vender solo necesitas: indicar tu actividad, el registro que ella requiera, el certificado de situación censal, aceptar la declaración responsable y conectar tu cuenta de cobro. No hace falta subir tu DNI ni tu NIF. Hasta que el equipo de Origen lo verifique, tu perfil y tus productos no son visibles en el marketplace. El seguro, la formación y los certificados de calidad son opcionales."
           />
           <ProfileSectionNav className="mt-3" />
         </div>
@@ -185,7 +187,7 @@ export default function VerificationPage() {
                           <Icon className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
                           <span className="truncate">{step.title}</span>
                         </span>
-                        <span className="block truncate text-xs text-text-subtle">{step.state === 'error' || step.state === 'current' ? step.description : style.label}</span>
+                        <span className="block truncate text-xs text-text-subtle">{step.state === 'error' || step.state === 'todo' ? step.description : style.label}</span>
                       </span>
                     </>
                   );
@@ -211,9 +213,8 @@ export default function VerificationPage() {
 
             <nav aria-label="Ir a una sección" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
               {[
-                ['#activity', 'Actividad'],
                 ['#documentos-obligatorios', 'Para vender'],
-                ['#opcionales', 'Opcionales'],
+                ['#opcionales', 'Opcional'],
                 ['#historial', 'Historial'],
               ].map(([href, label]) => (
                 <a
@@ -226,23 +227,24 @@ export default function VerificationPage() {
               ))}
             </nav>
 
-            {data.activity && <ActivitySection activity={data.activity} status={data.status} onSaved={setData} />}
-
-            {hasProfile && data.declaration && (
-              <DeclarationSection
-                declaration={data.declaration}
-                onAccepted={(declaration) => setData((prev) => (prev ? { ...prev, declaration } : prev))}
-              />
-            )}
-
             <DocumentsManager
-              censalRequired={hasProfile}
-              requiredSlot={
-                hasProfile && data.activity ? (
-                  <RegistrationsPanel activity={data.activity} onSaved={setData} />
-                ) : (
-                  <FoodRegistryForm current={data.foodRegistry} timeline={data.timeline} onSaved={setData} />
-                )
+              requiredBefore={
+                <>
+                  {data.activity && <ActivitySection activity={data.activity} status={data.status} onSaved={setData} />}
+                  {hasProfile && data.activity && (
+                    <div id="registros" className="scroll-mt-24">
+                      <RegistrationsPanel activity={data.activity} onSaved={setData} />
+                    </div>
+                  )}
+                </>
+              }
+              requiredAfter={
+                data.declaration ? (
+                  <DeclarationSection
+                    declaration={data.declaration}
+                    onAccepted={(declaration) => setData((prev) => (prev ? { ...prev, declaration } : prev))}
+                  />
+                ) : null
               }
             />
 

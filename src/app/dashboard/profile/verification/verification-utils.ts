@@ -1,9 +1,9 @@
-import type { ActivityView, SellerVerificationStatus, SellerVerificationView } from '@/lib/api/onboarding';
+import type { ActivityView, PaymentReadinessStatus, SellerVerificationStatus, SellerVerificationView } from '@/lib/api/onboarding';
 
-export type StepState = 'done' | 'current' | 'error' | 'todo';
+export type StepState = 'done' | 'waiting' | 'error' | 'todo';
 
 export interface VerificationStep {
-  key: 'fiscal' | 'activity' | 'document' | 'censal' | 'food' | 'review';
+  key: 'fiscal' | 'activity' | 'registrations' | 'censal' | 'declaration' | 'payments';
   title: string;
   description: string;
   state: StepState;
@@ -16,7 +16,11 @@ export interface VerificationSummary {
   description: string;
 }
 
-export function getVerificationSummary(status: SellerVerificationStatus): VerificationSummary {
+/**
+ * `allSent`: el productor ya ha aportado todo lo que le toca y solo falta la revisión del equipo de Origen
+ * (distingue «te faltan pasos» de «lo estamos revisando» cuando el estado sigue siendo pendiente).
+ */
+export function getVerificationSummary(status: SellerVerificationStatus, allSent = false): VerificationSummary {
   switch (status) {
     case 'VERIFIED':
       return {
@@ -49,126 +53,141 @@ export function getVerificationSummary(status: SellerVerificationStatus): Verifi
         description: 'Un documento clave ha caducado. Súbelo de nuevo para volver a ser visible.',
       };
     default:
-      return {
-        tone: 'warning',
-        title: 'Verificación pendiente',
-        description: 'Estamos revisando tus datos. Mientras tanto, tu perfil y tus productos no son visibles en el marketplace.',
-      };
+      return allSent
+        ? {
+            tone: 'warning',
+            title: 'Estamos revisando tus datos',
+            description: 'El equipo de Origen lo comprueba en 24-48 h laborables. No tienes que hacer nada más: te avisamos cuando esté listo.',
+          }
+        : {
+            tone: 'warning',
+            title: 'Te faltan algunos pasos para vender',
+            description: 'Completa los pasos obligatorios de abajo. Hasta que los revisemos, tu tienda y tus productos no son visibles en la web.',
+          };
   }
 }
 
-/** Cuatro pasos a partir del NIF, el documento CIF/NIF, el registro sanitario y la decisión final del equipo. */
+/**
+ * Pasos OBLIGATORIOS para vender, en el orden en que se hacen. Nada más: el NIF/CIF no se pide (lo cubren la validación del
+ * número, el certificado censal y Stripe) y el seguro, la formación y los certificados de calidad son opcionales.
+ *
+ *  1. Tu actividad · 2. Registro(s) de tu actividad (si la actividad lo pide) · 3. Certificado censal ·
+ *  4. Declaración responsable · 5. Cobros (Stripe).
+ *
+ * `waiting` = ya lo has aportado y el equipo de Origen (o Stripe) lo está comprobando: no tienes que hacer nada.
+ */
 export function buildVerificationSteps(
-  data: Pick<SellerVerificationView, 'status' | 'taxIdStatus'> & Partial<Pick<SellerVerificationView, 'foodRegistry'>>,
-  cifStatus?: string,
+  data: Pick<SellerVerificationView, 'status' | 'taxIdStatus'> & Partial<Pick<SellerVerificationView, 'declaration'>>,
   activity?: ActivityView | null,
+  payment?: PaymentReadinessStatus['status'] | null,
 ): VerificationStep[] {
-  const fiscalOk = data.taxIdStatus === 'NIF_VALID' || data.taxIdStatus === 'NIF_VERIFIED';
-  const fiscalBad = data.taxIdStatus === 'NIF_INVALID' || data.taxIdStatus === 'MISMATCH';
-  const fiscal: VerificationStep = {
-    key: 'fiscal',
-    title: 'Datos fiscales',
-    description: fiscalOk
-      ? 'Tu NIF/CIF tiene un formato válido y encaja con tu tipo de negocio.'
-      : fiscalBad
-        ? 'Tu NIF/CIF no es válido o no encaja con tu tipo de negocio (autónomo: NIF/NIE; sociedad: CIF).'
-        : 'Indica tu NIF/CIF y el tipo de negocio en tu perfil.',
-    state: fiscalOk ? 'done' : fiscalBad ? 'error' : 'current',
-    action: fiscalOk ? undefined : { label: 'Revisar datos fiscales', href: '/dashboard/profile/business' },
-  };
+  const steps: VerificationStep[] = [];
 
-  const docState: StepState =
-    cifStatus === 'VERIFIED'
-      ? 'done'
-      : cifStatus === 'REJECTED' || cifStatus === 'EXPIRED'
-        ? 'error'
-        : cifStatus === 'PENDING'
-          ? 'current'
-          : 'todo';
-  const document: VerificationStep = {
-    key: 'document',
-    title: 'Documento CIF/NIF',
-    description:
-      docState === 'done'
-        ? 'Tu documento ha sido revisado y aceptado.'
-        : docState === 'error'
-          ? 'Tu documento fue rechazado o ha caducado. Súbelo de nuevo.'
-          : docState === 'current'
-            ? 'Hemos recibido tu documento y el equipo de Origen lo está revisando.'
-            : 'Sube una imagen o PDF legible de tu CIF/NIF.',
-    state: docState,
-    action: docState === 'done' || docState === 'current' ? undefined : { label: 'Subir documento', href: '#documentos-obligatorios' },
-  };
+  // El NIF/CIF solo aparece si hay un problema que corregir (no es un paso para el productor que lo tiene bien).
+  if (data.taxIdStatus === 'NIF_INVALID' || data.taxIdStatus === 'MISMATCH') {
+    steps.push({
+      key: 'fiscal',
+      title: 'Revisa tus datos fiscales',
+      description: 'Tu NIF/CIF no es válido o no encaja con tu tipo de negocio (autónomo: NIF/NIE; sociedad: CIF).',
+      state: 'error',
+      action: { label: 'Corregir', href: '/dashboard/profile/business' },
+    });
+  }
 
   const hasProfile = !!activity?.profile;
-  const activityStep: VerificationStep = {
+  steps.push({
     key: 'activity',
-    title: 'Tu actividad',
+    title: 'Cuéntanos qué vendes',
     description: hasProfile
-      ? 'Ya sabemos qué haces: te pedimos solo los registros y documentos que te corresponden.'
-      : 'Cuéntanos qué haces (cultivo, ganadería, colmenas, elaboración o reventa) para saber qué registros necesitas.',
-    state: hasProfile ? 'done' : 'current',
-    action: hasProfile ? undefined : { label: 'Indicar mi actividad', href: '#activity' },
-  };
-  const censalReq = activity?.requirements.find((r) => r.code === 'DOC_CENSAL');
+      ? 'Ya sabemos qué haces: solo te pedimos lo que te corresponde.'
+      : 'Cultivo, ganadería, colmenas, elaboración o reventa: de ello depende qué registro necesitas.',
+    state: hasProfile ? 'done' : 'todo',
+    action: hasProfile ? undefined : { label: 'Indicar', href: '#activity' },
+  });
+
+  const registrations = (activity?.requirements ?? []).filter((r) => r.kind === 'REGISTRATION');
+  if (hasProfile && registrations.length > 0) {
+    const statuses = registrations.map((r) => r.status);
+    const state: StepState = statuses.some((st) => st === 'REJECTED' || st === 'EXPIRED')
+      ? 'error'
+      : statuses.some((st) => st === 'MISSING')
+        ? 'todo'
+        : statuses.every((st) => st === 'VERIFIED')
+          ? 'done'
+          : 'waiting';
+    steps.push({
+      key: 'registrations',
+      title: registrations.length > 1 ? 'Tus registros' : 'Tu registro',
+      description:
+        state === 'done'
+          ? 'Comprobado por el equipo de Origen.'
+          : state === 'waiting'
+            ? 'Recibido: lo estamos contrastando con el registro oficial.'
+            : state === 'error'
+              ? 'No se ha podido validar. Corrígelo y vuelve a enviarlo.'
+              : 'Escribe tu número de registro. Si no lo tienes, te explicamos dónde conseguirlo.',
+      state,
+      action: state === 'todo' || state === 'error' ? { label: state === 'error' ? 'Corregir' : 'Indicar', href: '#registros' } : undefined,
+    });
+  }
+
+  const censal = activity?.requirements.find((r) => r.kind === 'DOCUMENT' && r.documentType === 'CENSAL_AEAT');
   const censalState: StepState =
-    censalReq?.status === 'VERIFIED'
+    censal?.status === 'VERIFIED'
       ? 'done'
-      : censalReq?.status === 'REJECTED' || censalReq?.status === 'EXPIRED'
+      : censal?.status === 'REJECTED' || censal?.status === 'EXPIRED'
         ? 'error'
-        : censalReq?.status === 'PENDING'
-          ? 'current'
+        : censal?.status === 'PENDING'
+          ? 'waiting'
           : 'todo';
-  const censalStep: VerificationStep = {
+  steps.push({
     key: 'censal',
     title: 'Certificado de situación censal',
     description:
       censalState === 'done'
-        ? 'Tu certificado ha sido comprobado.'
-        : censalState === 'error'
-          ? 'Tu certificado fue rechazado o ha caducado. Descarga uno nuevo de la sede de la Agencia Tributaria y súbelo.'
-          : censalState === 'current'
-            ? 'Hemos recibido tu certificado y el equipo de Origen lo está comprobando.'
-            : 'Descárgalo al momento en la sede de la Agencia Tributaria (lleva un código de verificación) y súbelo en PDF.',
+        ? 'Comprobado por el equipo de Origen.'
+        : censalState === 'waiting'
+          ? 'Recibido: lo estamos comprobando en la sede de la Agencia Tributaria.'
+          : censalState === 'error'
+            ? 'No es válido o ha caducado. Descarga uno nuevo en la sede de la Agencia Tributaria.'
+            : 'Descárgalo gratis en la sede de la Agencia Tributaria. Basta con escribir su código CSV.',
     state: censalState,
-    action: censalState === 'done' || censalState === 'current' ? undefined : { label: 'Subir certificado', href: '#documentos-obligatorios' },
-  };
+    action: censalState === 'todo' || censalState === 'error' ? { label: censalState === 'error' ? 'Renovar' : 'Aportar', href: '#censal' } : undefined,
+  });
 
-  const foodStatus = data.foodRegistry?.status ?? 'NOT_PROVIDED';
-  const food: VerificationStep = {
-    key: 'food',
-    title: hasProfile ? 'Registros de tu actividad (obligatorio)' : 'Registro sanitario alimentario (obligatorio)',
-    description:
-      foodStatus === 'VERIFIED'
-        ? 'Tu registro sanitario ha sido comprobado por el equipo de Origen.'
-        : foodStatus === 'REJECTED'
-          ? `Tu registro no se ha podido validar${data.foodRegistry?.reason ? `: ${data.foodRegistry.reason}` : '.'} Corrígelo y vuelve a enviarlo.`
-          : foodStatus === 'PENDING'
-            ? 'Hemos recibido tu registro y el equipo de Origen lo está contrastando con el registro oficial.'
-            : hasProfile
-              ? 'Es obligatorio para vender: indica el número de cada registro que te corresponde según tu actividad.'
-              : 'Es obligatorio para vender: indica tu número de registro sanitario (RGSEAA, REGA o autonómico) o explica por qué estás exento.',
-    state: foodStatus === 'VERIFIED' ? 'done' : foodStatus === 'REJECTED' ? 'error' : foodStatus === 'PENDING' ? 'current' : 'todo',
-    action: foodStatus === 'VERIFIED' || foodStatus === 'PENDING' ? undefined : { label: 'Indicar registro sanitario', href: '#food-registry' },
-  };
+  const accepted = data.declaration?.accepted === true;
+  steps.push({
+    key: 'declaration',
+    title: 'Declaración responsable',
+    description: accepted ? 'Aceptada.' : 'Un clic para confirmar que cumples la normativa.',
+    state: accepted ? 'done' : 'todo',
+    action: accepted ? undefined : { label: 'Aceptar', href: '#declaration' },
+  });
 
-  const reviewBad = data.status === 'REJECTED' || data.status === 'SUSPENDED';
-  const review: VerificationStep = {
-    key: 'review',
-    title: 'Revisión del equipo de Origen',
-    description:
-      data.status === 'VERIFIED'
-        ? 'Tu cuenta está verificada.'
-        : reviewBad
-          ? 'Tu cuenta no ha superado la revisión. Consulta el motivo arriba.'
-          : data.status === 'FOOD_PENDING'
-            ? 'Tu identidad está aprobada. Solo falta que confirmemos tu registro sanitario.'
-            : data.status === 'REQUIRES_REVIEW' || data.status === 'DOCUMENT_EXPIRED'
-            ? 'Necesitamos que completes los pasos anteriores para continuar.'
-            : 'Cuando tus datos y tu documento estén listos, el equipo de Origen aprobará tu cuenta.',
-    state: data.status === 'VERIFIED' ? 'done' : reviewBad ? 'error' : fiscalOk && docState === 'current' ? 'current' : 'todo',
-  };
+  if (payment !== undefined) {
+    const state: StepState =
+      payment === 'OK'
+        ? 'done'
+        : payment === 'PENDING_VERIFICATION'
+          ? 'waiting'
+          : payment === 'ACTION_REQUIRED' || payment === 'RESTRICTED'
+            ? 'error'
+            : 'todo';
+    steps.push({
+      key: 'payments',
+      title: 'Cuenta de cobro (Stripe)',
+      description:
+        state === 'done'
+          ? 'Lista para recibir tus pagos.'
+          : state === 'waiting'
+            ? 'Stripe está validando tus datos (suele tardar unos minutos).'
+            : state === 'error'
+              ? 'Stripe necesita más información para mantener tus cobros.'
+              : 'Conéctala para recibir el dinero de tus ventas. Stripe comprueba tu identidad: no hace falta subir tu DNI.',
+      state,
+      action: state === 'todo' || state === 'error' ? { label: state === 'error' ? 'Resolver' : 'Conectar', href: '/dashboard/account/cobro' } : undefined,
+    });
+  }
 
-  if (!activity) return [fiscal, document, food, review];
-  return hasProfile ? [fiscal, activityStep, document, censalStep, food, review] : [fiscal, activityStep, document, food, review];
+  return steps;
 }

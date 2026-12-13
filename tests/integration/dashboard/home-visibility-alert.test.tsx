@@ -20,6 +20,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/contexts/ReadinessContext', () => ({
   useReadiness: () => ({ readiness: state.readiness, isLoading: false, refetch: vi.fn() }),
 }));
+vi.mock('@/components/features/verification/SellChecklistCard', () => ({
+  SellChecklistCard: () => <section data-testid="sell-checklist-stub" />,
+}));
 vi.mock('@/app/dashboard/components/footer/DashboardFooter', () => ({ DashboardFooter: () => <footer /> }));
 vi.mock('@/components/features/dashboard/hooks', () => ({
   useDashboardStats: () => ({ stats: [], isLoading: false, pendingOrders: 0, totalRevenue: 0 }),
@@ -73,13 +76,11 @@ describe('Home del dashboard: visibilidad del perfil', () => {
     expect(screen.getByTestId('alert-profile-not-visible').querySelector('a')).toHaveAttribute('href', '/dashboard/profile/certifications');
   });
 
-  it('si el perfil no es visible, muestra la alerta con los motivos y el enlace para resolverlo', async () => {
+  it('sin campañas activas no se duplica el aviso: la tarjeta «Qué te falta para vender» ya explica por qué no se ve', async () => {
     state.readiness = report({ blockers: ['MISSING_LOGO'] });
     render(<DashboardHomePage />);
-    const alert = await screen.findByTestId('alert-profile-not-visible');
-    expect(alert).toHaveTextContent('Tu perfil no es visible para los compradores');
-    expect(alert).toHaveTextContent('Sube el logo de tu negocio');
-    expect(alert.querySelector('a')).toHaveAttribute('href', '/dashboard/profile/business');
+    expect(await screen.findByTestId('sell-checklist-stub')).toBeInTheDocument();
+    expect(screen.queryByTestId('alert-profile-not-visible')).toBeNull();
   });
 
   it('si el perfil es visible, no hay alerta de visibilidad', async () => {
@@ -92,15 +93,7 @@ describe('Home del dashboard: visibilidad del perfil', () => {
   it('la home ya no ofrece completar el perfil con IA', async () => {
     state.readiness = report({ blockers: ['MISSING_LOGO'] });
     render(<DashboardHomePage />);
-    await screen.findByTestId('alert-profile-not-visible');
+    await screen.findByTestId('sell-checklist-stub');
     expect(screen.queryByText(/Mejorar con IA|Redactar mi perfil con IA|perfil comercial está al/)).toBeNull();
-  });
-
-  it('durante el alta (onboarding sin completar) no se duplica el aviso: ya hay un banner de progreso', async () => {
-    state.onboardingCompleted = false;
-    state.readiness = report({ blockers: ['MISSING_LOGO'] });
-    render(<DashboardHomePage />);
-    await waitFor(() => expect(screen.getByText('Hola')).toBeTruthy());
-    expect(screen.queryByTestId('alert-profile-not-visible')).toBeNull();
   });
 });

@@ -2,11 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { INITIAL_FORM_DATA, type OnboardingFormData, type ShippingCoverage } from '@/lib/onboarding/types';
 import { issuesToFieldErrors, validateStep } from '@/lib/onboarding/validation';
 
-const TODAY = '2026-09-30';
 const covered: ShippingCoverage = { status: 'COVERED', postalCode: '41001', canDelegate: true, pickupRoute: null, currentChoice: null };
 const form = (patch: Partial<OnboardingFormData> = {}): OnboardingFormData => ({ ...INITIAL_FORM_DATA, ...patch });
 const ids = (i: number, f: OnboardingFormData, coverage: ShippingCoverage | null = covered) =>
-  validateStep(i, f, { coverage, today: TODAY }).map((x) => x.fieldId);
+  validateStep(i, f, { coverage }).map((x) => x.fieldId);
 
 describe('paso 1', () => {
   it('vacío: pide forma jurídica, NIF, teléfono, dirección, CP y categorías', () => {
@@ -72,38 +71,14 @@ describe('paso 3 (envíos)', () => {
   });
 });
 
-describe('paso 4 (documentación)', () => {
-  const file = { id: 'k', key: 'k', name: 'd.pdf', size: 0, type: 'application/pdf' };
-  it('solo el CIF/NIF es obligatorio -- Seguro de RC y formación en manipulación de alimentos son recomendados, no bloquean (petición del humano, 2026-10-13)', () => {
-    expect(ids(3, form())).toEqual(['onb-doc-cif']);
-  });
-  it('si se sube el Seguro de RC o la formación (opcionales) igualmente se les exige caducidad', () => {
-    const base = { ...INITIAL_FORM_DATA.step4, cif: { file, fileBack: file, expiresAt: '2030-01-01' }, seguroRc: { file } };
-    expect(ids(3, form({ step4: base }))).toEqual(['onb-doc-seguroRc-expires']);
-  });
-  it('la caducidad es obligatoria y futura; un verificado no la exige', () => {
-    const base = { ...INITIAL_FORM_DATA.step4, cif: { file, fileBack: file, expiresAt: '2030-01-01' }, seguroRc: { file }, manipulador: { file, expiresAt: '2026-01-01' } };
-    expect(ids(3, form({ step4: base }))).toEqual(['onb-doc-seguroRc-expires', 'onb-doc-manipulador-expires']);
-    const verified = { ...base, seguroRc: { file, status: 'VERIFIED' as const }, manipulador: { file, expiresAt: '2031-01-01' } };
-    expect(ids(3, form({ step4: verified }))).toEqual([]);
-  });
-  it('el CIF con solo el anverso pide el reverso (sin llegar a pedir la caducidad)', () => {
-    const base = { ...INITIAL_FORM_DATA.step4, cif: { file, expiresAt: '2030-01-01' }, seguroRc: { file, expiresAt: '2030-01-01' }, manipulador: { file, expiresAt: '2030-01-01' } };
-    expect(ids(3, form({ step4: base }))).toEqual(['onb-doc-cif-back']);
-    expect(ids(3, form({ step4: { ...base, cif: { ...base.cif, fileBack: file } } }))).toEqual([]);
-  });
-  it('una certificación con documento necesita caducidad; sin documento no pide nada', () => {
-    const docs = { cif: { file, fileBack: file, expiresAt: '2030-01-01' }, seguroRc: { file, expiresAt: '2030-01-01' }, manipulador: { file, expiresAt: '2030-01-01' } };
-    expect(ids(3, form({ step4: { ...docs, certifications: [{ certificationId: 'ecologico' }] } }))).toEqual([]);
-    expect(ids(3, form({ step4: { ...docs, certifications: [{ certificationId: 'ecologico', file }] } }))).toEqual(['onb-cert-ecologico-expires']);
+describe('el alta termina en el paso 3', () => {
+  it('no existen pasos de documentación ni de pagos: nada que validar más allá del paso 3', () => {
+    expect(ids(3, form())).toEqual([]);
+    expect(ids(4, form())).toEqual([]);
   });
 });
 
-describe('paso 5 y errores por campo', () => {
-  it('exige aceptar términos, no tener Stripe conectado', () => {
-    expect(ids(4, form())).toEqual(['accept-terms']);
-    expect(ids(4, form({ step5: { stripeConnected: false, acceptTerms: true } }))).toEqual([]);
-  });
+describe('errores por campo', () => {
   it('issuesToFieldErrors conserva el primer mensaje por campo', () => {
     expect(issuesToFieldErrors([{ message: 'a', fieldId: 'x' }, { message: 'b', fieldId: 'x' }, { message: 'c' }])).toEqual({ x: 'a' });
   });

@@ -1,14 +1,15 @@
 // 📁 /src/app/onboarding/page.tsx
 /**
- * @page Onboarding de productores (ADR-020, 5 pasos)
+ * @page Onboarding de productores (3 pasos)
  *
- * 1 Ubicación e identidad legal · 2 Perfil visual · 3 Envíos ·
- * 4 Documentación y certificaciones · 5 Pagos.
+ * 1 Ubicación e identidad legal · 2 Perfil visual · 3 Envíos.
+ * La documentación y los cobros (Stripe) se piden después, dentro del panel:
+ * el alta no debe ser un punto de abandono.
  *
  * - `?step=N` abre el wizard en ese paso (los emails de recordatorio lo usan).
  * - Cada paso se guarda al continuar y se rehidrata entero desde
  *   `GET onboarding/data`, así que recargar no pierde nada.
- * - Al terminar se muestra una pantalla con lo que falta para publicar.
+ * - Al terminar se muestra una pantalla con lo que falta para vender.
  */
 
 'use client';
@@ -21,10 +22,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { GatewayError } from '@/lib/api/client';
 import {
   completeOnboarding as apiCompleteOnboarding,
-  getMyReadiness,
   getShippingCoverage,
   loadOnboardingData,
-  type ProducerReadinessReport,
 } from '@/lib/api/onboarding';
 import { hydrateOnboardingForm } from '@/lib/onboarding/hydrate';
 import { saveOnboardingStep } from '@/lib/onboarding/save-step';
@@ -45,9 +44,7 @@ import { StepValidationPanel } from '@/components/features/onboarding/components
 import { EnhancedStep1Location } from '@/components/features/onboarding/components/steps/step-location';
 import { EnhancedStep2Visual } from '@/components/features/onboarding/components/steps/step-visual';
 import { EnhancedStep3Shipping } from '@/components/features/onboarding/components/steps/step-shipping';
-import { EnhancedStep4Documents } from '@/components/features/onboarding/components/steps/step-documents';
-import { EnhancedStep5Payments } from '@/components/features/onboarding/components/steps/step-stripe';
-import { Camera, CheckCircle, Clock, CreditCard, FileText, MapPin, Sparkles, Truck } from 'lucide-react';
+import { Camera, CheckCircle, Clock, MapPin, Sparkles, Truck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
@@ -55,7 +52,7 @@ import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 // CONFIGURACIÓN
 // ============================================================================
 
-const STEP_ICONS = [MapPin, Camera, Truck, FileText, CreditCard];
+const STEP_ICONS = [MapPin, Camera, Truck];
 
 const WIZARD_STEPS = ONBOARDING_STEPS.map((step, i) => {
   const Icon = STEP_ICONS[i];
@@ -140,7 +137,6 @@ export default function OnboardingPage() {
   const [done, setDone] = useState(false);
   /** Evita que la guarda de "ya completado" interrumpa la pantalla final recién alcanzada. */
   const justCompletedRef = useRef(false);
-  const [readiness, setReadiness] = useState<ProducerReadinessReport | null | undefined>(undefined);
 
   // Cobertura de Origen (paso 3)
   const [coverage, setCoverage] = useState<ShippingCoverage | null>(null);
@@ -245,32 +241,6 @@ export default function OnboardingPage() {
     if (!isLoading && !done) titleRef.current?.focus({ preventScroll: true });
   }, [currentStep, isLoading, done]);
 
-  /**
-   * Refresco acotado al estado de Stripe del paso 5. No reutiliza el cargador
-   * completo: ese restaura el paso y reescribe todo el formulario, pisando
-   * ediciones sin guardar. Solo toca `stripeConnected`/`stripeAccountId` (datos
-   * que manda el servidor; el webhook de Stripe es su única fuente de verdad);
-   * `acceptTerms` es una casilla local que no debe revertirse.
-   */
-  const refreshStripeState = useCallback(async () => {
-    try {
-      const res = await loadOnboardingData();
-      const payment = res?.data?.payment;
-      if (!payment) return;
-      setFormData((prev) => ({
-        ...prev,
-        step5: {
-          ...prev.step5,
-          stripeConnected: payment.stripeConnected ?? prev.step5.stripeConnected,
-          stripeAccountId: payment.stripeAccountId ?? prev.step5.stripeAccountId,
-          stripeNeedsAttention: payment.stripeNeedsAttention ?? prev.step5.stripeNeedsAttention,
-        },
-      }));
-    } catch {
-      // Refresco en segundo plano: un fallo puntual no debe interrumpir al productor.
-    }
-  }, []);
-
   // ── Validación del paso actual ────────────────────────────────────────────
 
   const issues = useMemo(() => validateStep(currentStep, formData, { coverage }), [currentStep, formData, coverage]);
@@ -363,7 +333,6 @@ export default function OnboardingPage() {
       if (user) setUser({ ...user, onboardingCompleted: true });
       setDone(true);
       if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
-      getMyReadiness().then(setReadiness).catch(() => setReadiness(null));
     } catch (error) {
       handleError(error, 'Error al completar el onboarding. Inténtalo de nuevo.');
     } finally {
@@ -373,7 +342,7 @@ export default function OnboardingPage() {
 
   // ── Cambios por paso ──────────────────────────────────────────────────────
 
-  const setStep = <K extends 'step1' | 'step2' | 'step3' | 'step4' | 'step5'>(key: K) =>
+  const setStep = <K extends 'step1' | 'step2' | 'step3'>(key: K) =>
     (data: OnboardingFormData[K]) => setFormData((prev) => ({ ...prev, [key]: data }));
 
   const renderStep = () => {
@@ -403,22 +372,6 @@ export default function OnboardingPage() {
             errors={fieldErrors}
           />
         );
-      case 3:
-        return <EnhancedStep4Documents data={formData.step4} onChange={setStep('step4')} errors={fieldErrors} />;
-      case 4:
-        return (
-          <EnhancedStep5Payments
-            data={formData.step5}
-            onChange={setStep('step5')}
-            userEmail={user?.email}
-            firstName={user?.firstName}
-            lastName={user?.lastName}
-            businessName={formData.meta.businessName}
-            website={formData.meta.website}
-            onRequestRefresh={refreshStripeState}
-            errors={fieldErrors}
-          />
-        );
       default:
         return null;
     }
@@ -444,11 +397,7 @@ export default function OnboardingPage() {
       <div className="min-h-screen bg-origen-crema">
         <OnboardingHeader title="Configuración inicial completada" />
         <main className="px-4 py-6 pb-10 sm:px-6 lg:py-10">
-          <OnboardingDone
-            readiness={readiness}
-            businessName={formData.meta.businessName}
-            stripeConnected={formData.step5.stripeConnected}
-          />
+          <OnboardingDone businessName={formData.meta.businessName} />
         </main>
       </div>
     );
@@ -635,12 +584,6 @@ export default function OnboardingPage() {
               </motion.div>
             </AnimatePresence>
 
-            {isLastStep && formData.step5.acceptTerms && !formData.step5.stripeConnected && (
-              <Alert variant="warning" className="mt-4">
-                Puedes finalizar sin Stripe ahora, pero no podrás publicar productos hasta conectarlo desde tu panel.
-              </Alert>
-            )}
-
             {saveError && (
               <Alert variant="error" dismissible onDismiss={() => setSaveError(null)} className="mt-6">
                 {saveError}
@@ -665,7 +608,7 @@ export default function OnboardingPage() {
                 aria-describedby={!isStepValid && showErrors ? 'onboarding-step-validation' : undefined}
                 className={!isStepValid && !isSubmitting ? 'opacity-60' : undefined}
               >
-                {isLastStep ? 'Finalizar' : 'Guardar y continuar'}
+                {isLastStep ? 'Entrar en mi panel' : 'Guardar y continuar'}
               </Button>
             </div>
           </div>
@@ -679,6 +622,7 @@ export default function OnboardingPage() {
         canContinue={isStepValid}
         isSubmitting={isSubmitting}
         isLastStep={isLastStep}
+        finishLabel="Entrar en mi panel"
       />
     </div>
   );
