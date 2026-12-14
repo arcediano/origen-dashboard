@@ -100,7 +100,7 @@ export function buildVerificationSteps(
     title: 'Cuéntanos qué vendes',
     description: hasProfile
       ? 'Ya sabemos qué haces: solo te pedimos lo que te corresponde.'
-      : 'Cultivo, ganadería, colmenas, elaboración o reventa: de ello depende qué registro necesitas.',
+      : 'Cultivo, ganadería, colmenas, elaboración o cosmética natural: de ello depende qué registro necesitas.',
     state: hasProfile ? 'done' : 'todo',
     action: hasProfile ? undefined : { label: 'Indicar', href: '#activity' },
   });

@@ -5,13 +5,12 @@ export const ACTIVITY_OPTIONS: { value: ActivityKind; label: string; help: strin
   { value: 'GANADERIA', label: 'Crío animales (carne, leche, huevos…)', help: 'Tienes una explotación ganadera.' },
   { value: 'APICULTURA', label: 'Tengo colmenas (miel y derivados)', help: 'Tienes una explotación apícola.' },
   { value: 'ELABORACION', label: 'Elaboro o transformo alimentos', help: 'Conservas, quesos, embutidos, pan, dulces, bebidas…' },
-  { value: 'REVENTA', label: 'Vendo productos elaborados por otros', help: 'Distribuyes o revendes alimentos que no produces tú.' },
+  { value: 'COSMETICA', label: 'Elaboro cosmética natural', help: 'Jabones, cremas, bálsamos y otros cosméticos naturales que fabricas tú.' },
 ];
 
 export const PREMISES_OPTIONS: { value: ActivityPremises; label: string; help: string }[] = [
   { value: 'OWN', label: 'En mi obrador o instalación propia', help: 'Un local, nave o cocina independiente de tu vivienda.' },
   { value: 'HOME', label: 'En mi vivienda', help: 'Con las condiciones y límites que permite la normativa.' },
-  { value: 'THIRD_PARTY', label: 'Lo elabora otra empresa para mí', help: 'Tú lo vendes con tu marca.' },
 ];
 
 export const REGISTRATION_LABEL: Record<FoodRegistryType, string> = {
@@ -21,6 +20,7 @@ export const REGISTRATION_LABEL: Record<FoodRegistryType, string> = {
   MINORISTA_AUTONOMICO: 'Registro autonómico de comercio minorista',
   REGISTRO_AUTONOMICO: 'Registro sanitario autonómico',
   AUTORIZACION_853: 'Autorización sanitaria (origen animal)',
+  COSMETICOS_AEMPS: 'Declaración de cosméticos (AEMPS)',
   EXEMPT: 'Exención',
 };
 
@@ -31,18 +31,17 @@ export const REGISTRATION_STATUS_LABEL: Record<string, string> = {
   REJECTED: 'Rechazado',
 };
 
-/** Resumen de la actividad en una frase corta («Elaboración en vivienda · vende a empresas»). */
+/** Resumen de la actividad en una frase corta («Elaboración — en mi vivienda»). */
 export function describeActivity(profile: NonNullable<ActivityView['profile']>): string {
-  const short: Record<string, string> = { CULTIVO: 'Cultivo', GANADERIA: 'Ganadería', APICULTURA: 'Apicultura', ELABORACION: 'Elaboración', REVENTA: 'Reventa' };
+  const short: Record<string, string> = { CULTIVO: 'Cultivo', GANADERIA: 'Ganadería', APICULTURA: 'Apicultura', ELABORACION: 'Elaboración', COSMETICA: 'Cosmética natural' };
   const names = profile.activities.map((a) => short[a] ?? a);
   const premises = profile.premises ? PREMISES_OPTIONS.find((o) => o.value === profile.premises)?.label.toLowerCase() : null;
-  return [names.join(' · '), premises, profile.sellsToBusinesses ? 'también vendes a empresas' : null].filter(Boolean).join(' — ');
+  return [names.join(' · '), premises].filter(Boolean).join(' — ');
 }
 
 export interface ActivityFormState {
   activities: ActivityKind[];
   premises: ActivityPremises | null;
-  sellsToBusinesses: boolean;
 }
 
 /** Validación del formulario de actividad: devuelve el mensaje de error o null. */

@@ -28,13 +28,12 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
   const [editing, setEditing] = useState(!profile);
   const [activities, setActivities] = useState<ActivityKind[]>(profile?.activities ?? []);
   const [premises, setPremises] = useState<ActivityPremises | null>(profile?.premises ?? null);
-  const [sellsToBusinesses, setSellsToBusinesses] = useState(profile?.sellsToBusinesses ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
   const elaborates = activities.includes('ELABORACION');
-  const validation = validateActivity({ activities, premises: elaborates ? premises : null, sellsToBusinesses });
+  const validation = validateActivity({ activities, premises: elaborates ? premises : null });
   const wasVerified = status === 'VERIFIED';
 
   function toggle(a: ActivityKind) {
@@ -48,7 +47,7 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
     setSaving(true);
     setError(null);
     try {
-      onSaved(await saveActivity({ activities, premises: elaborates ? premises : null, sellsToBusinesses }));
+      onSaved(await saveActivity({ activities, premises: elaborates ? premises : null }));
       setEditing(false);
     } catch (err) {
       setError(err instanceof GatewayError ? err.message : 'No se pudo guardar tu actividad. Inténtalo de nuevo.');
@@ -108,8 +107,8 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
         )}
       </div>
       <p className="mt-2 text-sm text-text-subtle">
-        No todos los productores necesitan lo mismo: cultivar, criar animales, tener colmenas, elaborar o revender se registran de
-        forma distinta. Cuéntanos qué haces y te pediremos <strong className="font-semibold text-origen-bosque">solo lo que te corresponde</strong>.
+        No todos los productores necesitan lo mismo: cultivar, criar animales, tener colmenas, elaborar alimentos o fabricar cosmética se registran de
+        forma distinta. En Origen vendes lo que cultivas, crías o elaboras tú, a consumidores finales. Cuéntanos qué haces y te pediremos <strong className="font-semibold text-origen-bosque">solo lo que te corresponde</strong>.
       </p>
 
       {editing && (
@@ -150,7 +149,7 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
           {elaborates && (
             <fieldset disabled={saving} className="space-y-2">
               <legend className="mb-2 text-sm font-semibold text-origen-bosque">¿Dónde elaboras?</legend>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2">
                 {PREMISES_OPTIONS.map((o) => {
                   const checked = premises === o.value;
                   return (
@@ -166,20 +165,6 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
               </div>
             </fieldset>
           )}
-
-          <label className={cn(OPTION_BASE, sellsToBusinesses ? 'border-origen-pradera bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt hover:bg-surface')}>
-            <input
-              type="checkbox"
-              checked={sellsToBusinesses}
-              disabled={saving}
-              onChange={(e) => setSellsToBusinesses(e.target.checked)}
-              className="mt-1 h-4 w-4 shrink-0 accent-origen-bosque"
-            />
-            <span className="min-w-0">
-              <span className="block font-semibold text-origen-bosque">También vendo a tiendas, restaurantes u otras empresas</span>
-              <span className="block text-xs text-text-subtle">Además de vender a consumidores finales.</span>
-            </span>
-          </label>
 
           {touched && validation && (
             <p role="alert" className="text-sm font-medium text-feedback-danger-text">

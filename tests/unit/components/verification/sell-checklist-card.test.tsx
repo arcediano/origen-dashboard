@@ -46,7 +46,7 @@ describe('«Qué te falta para vender»', () => {
     api.verification.mockResolvedValue(verification({
       declaration: { accepted: true },
       activity: {
-        profile: { activities: ['CULTIVO'], premises: null, sellsToBusinesses: false, declaredAt: '2026-12-13' },
+        profile: { activities: ['CULTIVO'], premises: null, declaredAt: '2026-12-13' },
         requirements: [{ kind: 'DOCUMENT', code: 'DOC_CENSAL', documentType: 'CENSAL_AEAT', status: 'PENDING' }],
         notices: [], localDeliveryOnly: false, missingRegistrations: [], registrations: [],
       },
