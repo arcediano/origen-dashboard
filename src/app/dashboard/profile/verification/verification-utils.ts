@@ -88,7 +88,7 @@ export function buildVerificationSteps(
     steps.push({
       key: 'fiscal',
       title: 'Revisa tus datos fiscales',
-      description: 'Tu NIF/CIF no es válido o no encaja con tu tipo de negocio (autónomo: NIF/NIE; sociedad: CIF).',
+      description: 'Tu NIF/CIF no es válido o no encaja con tu tipo de negocio (un autónomo no usa CIF).',
       state: 'error',
       action: { label: 'Corregir', href: '/dashboard/profile/business' },
     });
