@@ -90,6 +90,24 @@ describe('Certificado censal (el único documento obligatorio)', () => {
     await waitFor(() => expect(api.csv).toHaveBeenCalledWith('ABCD1234EFGH5678', today));
   });
 
+  it('si el código CSV se rechaza, el motivo se ve junto al campo (no solo arriba de la página)', async () => {
+    api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
+    api.csv.mockRejectedValue(new Error('El código CSV no es válido: son entre 12 y 20 letras y números, tal como aparece en el certificado.'));
+    render(<DocumentsManager />);
+    const row = await screen.findByTestId('doc-row-CENSAL_AEAT');
+    fireEvent.click(within(row).getByRole('button', { name: /Subir documento/ }));
+    const form = await screen.findByTestId('censal-form');
+    const today = new Date().toISOString().split('T')[0];
+    fireEvent.change((form.querySelector('#censal-issued-at') ?? form.querySelector('input[type="date"]')) as HTMLInputElement, { target: { value: today } });
+    fireEvent.change(within(form).getByLabelText(/Código seguro de verificación/), { target: { value: 'ABC' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Enviar código' }));
+    // Con la librería UX simulada en tests, la prop `error` del campo llega como atributo.
+    // El formulario sigue abierto y el motivo aparece junto al campo.
+    expect(await screen.findByRole('alert')).toHaveTextContent(/El código CSV no es válido/);
+    expect(screen.getByTestId('censal-form')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Código seguro de verificación/)).toHaveValue('ABC');
+  });
+
   it('un certificado presentado solo con CSV se ve como presentado, con su código y sin botón «Ver»', async () => {
     api.load.mockResolvedValue({
       data: {
