@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Button, Card, CardIconHeader } from '@arcediano/ux-library';
+import { ReadinessProvider } from '@/contexts/ReadinessContext';
 import { SellChecklistCard } from '@/components/features/verification/SellChecklistCard';
 import { ProfileVisibilityCard } from '@/app/dashboard/profile/components/ProfileVisibilityCard';
 import { getProducerProfile, type ProducerProfileData } from '@/lib/api/producers';
@@ -18,7 +19,17 @@ interface OnboardingDoneProps {
  * Pantalla final del alta: lo que falta para vender (con enlace directo a cada paso: la documentación y los cobros se piden en el
  * panel, no aquí) y los siguientes pasos útiles.
  */
-export function OnboardingDone({ businessName }: OnboardingDoneProps) {
+export function OnboardingDone(props: OnboardingDoneProps) {
+  // La pantalla final se muestra en /onboarding, fuera del layout del panel que provee la readiness: sin este proveedor
+  // `SellChecklistCard` lanzaba un error de renderizado al completar el alta.
+  return (
+    <ReadinessProvider>
+      <OnboardingDoneContent {...props} />
+    </ReadinessProvider>
+  );
+}
+
+function OnboardingDoneContent({ businessName }: OnboardingDoneProps) {
   // Perfil real para marcar qué ya está hecho en «Cómo destacar en Productores».
   const [profile, setProfile] = React.useState<ProducerProfileData | null | undefined>(undefined);
   React.useEffect(() => {
