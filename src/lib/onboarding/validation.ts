@@ -42,6 +42,14 @@ export function validateStep(stepIndex: number, form: OnboardingFormData, ctx: V
       else if (!s.province) issues.push({ message: 'No reconocemos ese código postal. Revísalo.', fieldId: 'onb-postal-code' });
       if (!s.city.trim()) issues.push({ message: 'Completa la ciudad o municipio.', fieldId: 'onb-city' });
       if (s.categories.length < 1) issues.push({ message: 'Selecciona al menos una categoría de productos.', fieldId: 'onb-categories' });
+      if (!(s.returnContactName ?? '').trim()) issues.push({ message: 'Indica quién recibirá las devoluciones (persona o nombre en el paquete).', fieldId: 'onb-return-contact' });
+      if (s.returnAddressSameAsProduction === false) {
+        const r = s.returnAddress;
+        if (!r?.street.trim()) issues.push({ message: 'Completa la vía de la dirección de devoluciones.', fieldId: 'onb-return-street' });
+        if (!r?.streetNumber.trim()) issues.push({ message: 'Completa el número de la dirección de devoluciones.', fieldId: 'onb-return-street-number' });
+        if (!POSTAL_RE.test(r?.postalCode ?? '')) issues.push({ message: 'El código postal de devoluciones debe tener 5 dígitos.', fieldId: 'onb-return-postal-code' });
+        if (!r?.city.trim()) issues.push({ message: 'Completa la ciudad de la dirección de devoluciones.', fieldId: 'onb-return-city' });
+      }
       if (!s.billingAddressSameAsProduction) {
         const b = s.billingAddress;
         if (!b?.street.trim()) issues.push({ message: 'Completa la vía de facturación.', fieldId: 'onb-billing-street' });

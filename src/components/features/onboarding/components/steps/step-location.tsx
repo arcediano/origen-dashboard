@@ -18,7 +18,7 @@ import { PRODUCER_CATEGORIES } from '@/constants/categories';
 import { getProvinciaFromCP } from '@/constants/cp-provincias';
 import { ENTITY_TYPE_LABELS, type EntityType, type LocationData } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
-import { Building2, FileText, Home, Info, Store } from 'lucide-react';
+import { Building2, FileText, Home, Info, Store, Undo2 } from 'lucide-react';
 import { FieldError, OptionalBadge, SelectField } from '../FormBits';
 import { StepSection } from '../StepSection';
 
@@ -43,10 +43,26 @@ const capitalizeWords = (str: string) =>
 
 export function EnhancedStep1Location({ data, onChange, businessName, errors = {} }: EnhancedStep1LocationProps) {
   const billingSame = data.billingAddressSameAsProduction ?? true;
+  const returnSame = data.returnAddressSameAsProduction ?? true;
   const [phoneTouched, setPhoneTouched] = React.useState(false);
   const [taxIdTouched, setTaxIdTouched] = React.useState(false);
 
+  // Sugerencia inicial del nombre en el paquete: el representante legal o, si no hay, el nombre del negocio (editable).
+  const suggestedContact = (data.legalRepresentativeName || businessName || '').trim();
+  React.useEffect(() => {
+    if (!(data.returnContactName ?? '').trim() && suggestedContact) onChange({ ...data, returnContactName: suggestedContact });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestedContact]);
+
   const update = (patch: Partial<LocationData>) => onChange({ ...data, billingAddressSameAsProduction: billingSame, ...patch });
+  const updateReturn = (patch: Partial<NonNullable<LocationData['returnAddress']>>) =>
+    update({
+      returnAddress: {
+        street: '', streetNumber: '', city: '', province: '', postalCode: '',
+        ...data.returnAddress,
+        ...patch,
+      },
+    });
   const updateBilling = (patch: Partial<NonNullable<LocationData['billingAddress']>>) =>
     update({
       billingAddress: {
@@ -344,6 +360,125 @@ export function EnhancedStep1Location({ data, onChange, businessName, errors = {
                   value={data.billingAddress?.city || ''}
                   onChange={(e) => updateBilling({ city: e.target.value })}
                   error={errors['onb-billing-city']}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </StepSection>
+
+      {/* ── Dirección de devoluciones ───────────────────────────────────── */}
+      <StepSection
+        icon={<Undo2 className="h-5 w-5" />}
+        title="Dirección de devoluciones"
+        description="Adonde un comprador te envía un pedido que quiere devolver."
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl bg-origen-pastel/60 p-3 text-sm text-origen-oscuro" data-testid="return-address-why">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+            <p>
+              <strong>¿Para qué la pedimos?</strong> Cuando un comprador devuelve un pedido, se le indica esta dirección para que te envíe el
+              producto directamente. Es obligatoria para poder marcar pedidos como enviados, y solo la ve el comprador que ha pedido una devolución.
+            </p>
+          </div>
+
+          <Input
+            id="onb-return-contact"
+            label="Persona o nombre que figurará en el paquete"
+            required
+            value={data.returnContactName || ''}
+            onChange={(e) => update({ returnContactName: e.target.value })}
+            placeholder="Ej.: Ana Pérez o Quesería La Dehesa"
+            autoComplete="name"
+            error={errors['onb-return-contact']}
+          />
+          <Input
+            id="onb-return-phone"
+            label="Teléfono de contacto"
+            type="tel"
+            value={data.returnPhone || ''}
+            onChange={(e) => update({ returnPhone: e.target.value })}
+            inputMode="tel"
+            autoComplete="tel"
+            helperText="Opcional. Solo lo ve el comprador que devuelve el pedido, para coordinar la entrega."
+          />
+
+          <div className="rounded-xl border border-border-subtle bg-origen-crema/30 p-3">
+            <CheckboxWithLabel
+              id="onb-return-same"
+              label="Es la misma que la dirección de producción"
+              checked={returnSame}
+              onCheckedChange={(same) => {
+                const isSame = same === true;
+                onChange({ ...data, returnAddressSameAsProduction: isSame, returnAddress: isSame ? undefined : data.returnAddress });
+              }}
+              variant="seed"
+            />
+          </div>
+
+          {!returnSame && (
+            <div className="space-y-3">
+              <Input
+                id="onb-return-street"
+                label="Nombre de la vía"
+                required
+                value={data.returnAddress?.street || ''}
+                onChange={(e) => updateReturn({ street: e.target.value })}
+                placeholder="Polígono Industrial, Calle Mayor"
+                error={errors['onb-return-street']}
+              />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <Input
+                  id="onb-return-street-number"
+                  label="Número"
+                  required
+                  value={data.returnAddress?.streetNumber || ''}
+                  onChange={(e) => updateReturn({ streetNumber: e.target.value })}
+                  className="font-mono"
+                  error={errors['onb-return-street-number']}
+                />
+                <div className="sm:col-span-2">
+                  <Input
+                    id="onb-return-complement"
+                    label="Nave, piso / puerta"
+                    value={data.returnAddress?.streetComplement || ''}
+                    onChange={(e) => updateReturn({ streetComplement: e.target.value })}
+                    placeholder="Nave 3"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Input
+                  id="onb-return-postal-code"
+                  label="Código postal"
+                  required
+                  value={data.returnAddress?.postalCode || ''}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '').slice(0, 5);
+                    const province = value.length === 5 ? getProvinciaFromCP(value) ?? data.returnAddress?.province ?? '' : data.returnAddress?.province ?? '';
+                    updateReturn({ postalCode: value, province });
+                  }}
+                  inputMode="numeric"
+                  maxLength={5}
+                  className="font-mono"
+                  error={errors['onb-return-postal-code']}
+                />
+                <Input
+                  id="onb-return-province"
+                  label="Provincia"
+                  value={data.returnAddress?.province || ''}
+                  readOnly
+                  tabIndex={-1}
+                  placeholder="Se rellena con el código postal"
+                  className="bg-surface text-text-subtle"
+                />
+                <Input
+                  id="onb-return-city"
+                  label="Ciudad"
+                  required
+                  value={data.returnAddress?.city || ''}
+                  onChange={(e) => updateReturn({ city: e.target.value })}
+                  error={errors['onb-return-city']}
                 />
               </div>
             </div>

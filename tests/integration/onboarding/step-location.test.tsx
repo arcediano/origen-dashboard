@@ -26,6 +26,8 @@ function buildInitialData(): EnhancedLocationData {
     businessPhone: '',
     billingAddressSameAsProduction: true,
     billingAddress: undefined,
+    returnAddressSameAsProduction: true,
+    returnContactName: '',
   };
 }
 
@@ -43,7 +45,8 @@ describe('EnhancedStep1Location — Dirección de facturación', () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    const checkbox = screen.getByLabelText(/es la misma que la dirección de producción/i);
+    const checkbox = document.getElementById('onb-billing-same') as HTMLInputElement;
+    expect(screen.getAllByLabelText(/es la misma que la dirección de producción/i)).toHaveLength(2);
 
     expect(checkbox).toBeChecked();
     expect(screen.queryByPlaceholderText(/^3º A$/i)).not.toBeInTheDocument();
