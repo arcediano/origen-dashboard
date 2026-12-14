@@ -59,8 +59,6 @@ export interface LocationData {
   billingAddress?: AddressFields;
 
   categories: string[];
-  /** Fotos del entorno (opcional). Las hidratadas traen `key`. */
-  locationImages: UploadedFile[];
 }
 
 // ─── Paso 2 — Perfil visual ──────────────────────────────────────────────────
@@ -70,6 +68,8 @@ export interface VisualData {
   banner: UploadedFile | null;
   /** Fotos del equipo (antes en el paso de historia). */
   teamPhotos: UploadedFile[];
+  /** Fotos del entorno (huerta, taller, establecimiento; opcional). Las hidratadas traen `key`. Antes se pedían en el paso 1. */
+  locationImages: UploadedFile[];
   /** Eslogan del negocio: obligatorio (sin él la ficha queda pobre en el listado de productores y no se publica). */
   tagline?: string;
   introVideo?: string;
@@ -155,7 +155,6 @@ export const INITIAL_FORM_DATA: OnboardingFormData = {
     province: '',
     postalCode: '',
     categories: [],
-    locationImages: [],
     taxId: '',
     entityType: undefined,
     legalRepresentativeName: '',
@@ -163,7 +162,7 @@ export const INITIAL_FORM_DATA: OnboardingFormData = {
     billingAddressSameAsProduction: true,
     billingAddress: undefined,
   },
-  step2: { logo: null, banner: null, teamPhotos: [], tagline: '', introVideo: '' },
+  step2: { logo: null, banner: null, teamPhotos: [], locationImages: [], tagline: '', introVideo: '' },
   step3: {
     deliveryChoice: undefined,
     minOrderAmount: 0,

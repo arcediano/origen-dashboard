@@ -243,6 +243,28 @@ export function EnhancedStep2Visual({ data, onChange, errors = {}, businessName 
         />
       </StepSection>
 
+      {/* ── Fotos del entorno (opcional) ────────────────────────────────── */}
+      <StepSection
+        icon={<Camera className="h-5 w-5" />}
+        title="Fotos del entorno"
+        description="Tu huerta, taller o establecimiento (hasta 10). Enseñan dónde y cómo trabajas y dan confianza al comprador."
+        badge={<OptionalBadge />}
+      >
+        <FileUpload
+          optimizeImages
+          title="Sube fotos de tu entorno"
+          value={data.locationImages}
+          onChange={(files) => update({ locationImages: files })}
+          helperText="Vale una foto del móvil, vertical u horizontal. Las reducimos nosotros si pesan mucho."
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          maxFiles={10}
+          maxSize={12}
+          qualityRequirement={IMAGE_QUALITY_PRESETS.profileGallery}
+          dimensionsHint={getImageQualityHint(IMAGE_QUALITY_PRESETS.profileGallery)}
+        />
+      </StepSection>
+
       {/* ── Vídeo de presentación (opcional, plegado) ───────────────────── */}
       <div className="overflow-hidden rounded-2xl border border-border bg-surface-alt shadow-xs">
         <button

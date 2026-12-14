@@ -99,13 +99,13 @@ export function hydrateOnboardingForm(d: OnboardingData, prev: OnboardingFormDat
             postalCode: billing.postalCode ?? '',
           }
         : prev.step1.billingAddress,
-      locationImages: locationImages.length > 0 ? locationImages : prev.step1.locationImages,
     },
     step2: {
       ...prev.step2,
       logo: logoKey && logoUrl ? fileFromKey(logoKey, logoUrl, 'logo') : prev.step2.logo,
       banner: bannerKey && bannerUrl ? fileFromKey(bannerKey, bannerUrl, 'banner') : prev.step2.banner,
       teamPhotos: teamPhotos.length > 0 ? teamPhotos : prev.step2.teamPhotos,
+      locationImages: locationImages.length > 0 ? locationImages : prev.step2.locationImages,
       tagline: story?.tagline ?? prev.step2.tagline,
       introVideo: story?.introVideoUrl ?? prev.step2.introVideo,
     },

@@ -33,27 +33,28 @@ export type StepPatch = Partial<OnboardingFormData>;
 export async function saveOnboardingStep(stepIndex: number, form: OnboardingFormData): Promise<StepPatch> {
   switch (stepIndex) {
     case 0: {
-      const keys = await Promise.all(
-        form.step1.locationImages.map((f) => ensureKey(f, 'visual/location')),
-      ).catch((e) => {
-        throw new Error(`No se pudieron subir las fotos del local: ${e instanceof Error ? e.message : 'error desconocido'}`);
-      });
-      await saveStep1(form.step1, keys.filter((k): k is string => Boolean(k)));
-      return {
-        step1: { ...form.step1, locationImages: form.step1.locationImages.map((f, i) => withKey(f, keys[i])) },
-      };
+      // Las fotos del entorno ya no se piden aquí (van en el paso «Perfil visual»): sin `locationImageKeys` no se tocan.
+      await saveStep1(form.step1);
+      return {};
     }
 
     case 1: {
-      const [logoKey, bannerKey, ...teamKeys] = await Promise.all([
+      const teamCount = form.step2.teamPhotos.length;
+      const [logoKey, bannerKey, ...photoKeys] = await Promise.all([
         ensureKey(form.step2.logo, 'visual/logo'),
         ensureKey(form.step2.banner, 'visual/banner'),
         ...form.step2.teamPhotos.map((f) => ensureKey(f, 'visual/team')),
-      ]);
+        ...form.step2.locationImages.map((f) => ensureKey(f, 'visual/location')),
+      ]).catch((e) => {
+        throw new Error(`No se pudieron subir las imágenes: ${e instanceof Error ? e.message : 'error desconocido'}`);
+      });
+      const teamKeys = photoKeys.slice(0, teamCount);
+      const locationKeys = photoKeys.slice(teamCount);
       await saveStep2({
         logoKey,
         bannerKey,
         teamPhotoKeys: teamKeys.filter((k): k is string => Boolean(k)),
+        locationImageKeys: locationKeys.filter((k): k is string => Boolean(k)),
         tagline: form.step2.tagline?.trim(),
         introVideoUrl: form.step2.introVideo,
       });
@@ -63,6 +64,7 @@ export async function saveOnboardingStep(stepIndex: number, form: OnboardingForm
           logo: form.step2.logo ? withKey(form.step2.logo, logoKey) : null,
           banner: form.step2.banner ? withKey(form.step2.banner, bannerKey) : null,
           teamPhotos: form.step2.teamPhotos.map((f, i) => withKey(f, teamKeys[i])),
+          locationImages: form.step2.locationImages.map((f, i) => withKey(f, locationKeys[i])),
         },
       };
     }
