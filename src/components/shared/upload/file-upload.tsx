@@ -15,11 +15,13 @@ import * as React from 'react';
 import { useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { optimizeImageFile } from '@/lib/validations/optimize-image';
 import {
   buildImageAspectRatioError,
   buildImageResolutionError,
   getImageDimensions,
   getImageQualityHint,
+  meetsMinDimensions,
   type ImageQualityRequirement,
   isImageFile,
 } from '@/lib/validations/image-quality';
@@ -82,6 +84,12 @@ export interface FileUploadProps {
   dimensionsHint?: string;
   /** Requisito de calidad para imagenes visibles en el escaparate publico */
   qualityRequirement?: ImageQualityRequirement;
+  /** Reduce en el navegador las fotos pesadas o muy grandes antes de validarlas (evita rechazar fotos de móvil por peso). */
+  optimizeImages?: boolean;
+  /** Zona de subida compacta (sin cabecera ni icono grande): para logos y campos pequeños. */
+  compact?: boolean;
+  /** Título de la zona de subida (por defecto «Sube tus archivos»). */
+  title?: string;
 }
 
 // ============================================================================
@@ -133,6 +141,9 @@ export function FileUpload({
   minDimensions,
   dimensionsHint,
   qualityRequirement,
+  optimizeImages = false,
+  compact = false,
+  title = 'Sube tus archivos',
 }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,7 +179,7 @@ export function FileUpload({
       const newFiles: UploadedFile[] = [];
       const errors: string[] = [];
 
-      for (const file of files) {
+      for (const picked of files) {
         // Límite de archivos
         if (!multiple && newFiles.length + value.length >= 1) {
           errors.push('Solo se permite un archivo');
@@ -180,8 +191,11 @@ export function FileUpload({
         }
 
         // Validar formato
-        const typeError = validateFileType(file);
+        const typeError = validateFileType(picked);
         if (typeError) { errors.push(typeError); continue; }
+
+        // Fotos pesadas o enormes (móvil): se reducen aquí, antes de validar peso y medidas.
+        const file = optimizeImages ? await optimizeImageFile(picked) : picked;
 
         // Validar tamaño
         const maxSizeBytes = maxSize * 1024 * 1024;
@@ -199,7 +213,7 @@ export function FileUpload({
               errors.push(ratioError);
               continue;
             }
-            if (width < resolvedMinDimensions.width || height < resolvedMinDimensions.height) {
+            if (!meetsMinDimensions({ width, height }, resolvedMinDimensions)) {
               if (qualityRequirement) {
                 errors.push(buildImageResolutionError(file.name, { width, height }, qualityRequirement));
               } else {
@@ -234,7 +248,7 @@ export function FileUpload({
       if (errors.length > 0) setError(errors[0]);
       onChange([...value, ...newFiles]);
     },
-    [value, onChange, validateFileType, multiple, maxFiles, maxSize, resolvedMinDimensions, qualityRequirement, showPreview]
+    [value, onChange, validateFileType, multiple, maxFiles, maxSize, resolvedMinDimensions, qualityRequirement, showPreview, optimizeImages]
   );
 
   // Manejar drag & drop
@@ -311,7 +325,8 @@ export function FileUpload({
       {/* Área de subida */}
       <div
         className={cn(
-          'relative border-2 border-dashed rounded-xl p-8 transition-all duration-200',
+          'relative border-2 border-dashed rounded-xl transition-all duration-200',
+          compact ? 'p-4' : 'p-8',
           isDragging
             ? 'border-origen-pradera bg-origen-pastel/50'
             : 'border-border hover:border-origen-pradera hover:bg-origen-crema/30',
@@ -335,13 +350,13 @@ export function FileUpload({
         {/* Contenido del área de subida */}
         <div className="text-center">
           {/* Icono de subida con gradiente de marca */}
-          <div className="mx-auto mb-4 w-16 h-16 rounded-xl bg-linear-to-br from-origen-bosque to-origen-pino flex items-center justify-center shadow-md">
-            <Upload className="w-8 h-8 text-white" />
+          <div className={cn('mx-auto rounded-xl bg-linear-to-br from-origen-bosque to-origen-pino flex items-center justify-center shadow-md', compact ? 'mb-2 w-10 h-10' : 'mb-4 w-16 h-16')}>
+            <Upload className={compact ? 'w-5 h-5 text-white' : 'w-8 h-8 text-white'} />
           </div>
 
           {/* Título */}
           <h3 className="text-sm font-semibold text-origen-bosque mb-2">
-            Sube tus archivos
+            {title}
           </h3>
 
           {/* Texto de ayuda */}
