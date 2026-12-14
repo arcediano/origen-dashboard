@@ -81,3 +81,49 @@ describe('EnhancedStep3Shipping — cobertura', () => {
     expect(screen.getByLabelText('Nombre')).toHaveValue('');
   });
 });
+
+describe('EnhancedStep3Shipping — métodos de envío y envío gratuito', () => {
+  const own: Partial<ShippingData> = { deliveryChoice: 'own' };
+
+  it('un método de envío nuevo no se puede añadir con los campos vacíos ni sin importe; solo entra en la lista al completarlo', async () => {
+    const user = userEvent.setup();
+    render(<Harness coverage={notCovered} initial={own} />);
+    await user.click(screen.getByRole('button', { name: 'Añadir método de envío' }));
+    const confirm = screen.getByRole('button', { name: 'Añadir este método de envío' });
+    expect(confirm).toBeDisabled();
+    // Aún no hay nada en la lista: el vacío no se ha guardado
+    expect(screen.queryByText('Sin nombre')).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Nombre'), 'Envío estándar');
+    await user.type(screen.getByLabelText('Descripción'), 'Entrega en 2-3 días');
+    await user.type(screen.getByLabelText('Plazo estimado'), '3');
+    expect(confirm).toBeDisabled(); // falta el importe
+    await user.type(screen.getByLabelText('Precio'), '4.5');
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    expect(screen.getByRole('heading', { name: 'Envío estándar' })).toBeInTheDocument();
+    expect(screen.getByText('4.50 €')).toBeInTheDocument();
+  });
+
+  it('descartar un método nuevo no deja nada en la lista', async () => {
+    const user = userEvent.setup();
+    render(<Harness coverage={notCovered} initial={own} />);
+    await user.click(screen.getByRole('button', { name: 'Añadir método de envío' }));
+    await user.type(screen.getByLabelText('Nombre'), 'A medias');
+    await user.click(screen.getByRole('button', { name: 'Descartar el nuevo método de envío' }));
+    expect(screen.queryByText('A medias')).not.toBeInTheDocument();
+    expect(screen.getByText(/Aún no has añadido ningún método de envío/)).toBeInTheDocument();
+  });
+
+  it('el envío gratuito usa tarjetas seleccionables de la librería y el importe solo aparece con «a partir de un importe»', async () => {
+    const user = userEvent.setup();
+    render(<Harness coverage={notCovered} initial={own} />);
+    const group = screen.getByRole('radiogroup', { name: 'Envío gratuito' });
+    expect(group).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Importe a partir del cual/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Envío gratuito a partir de un importe/ }));
+    expect(screen.getByLabelText(/Importe a partir del cual/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Envío siempre gratuito/ }));
+    expect(screen.queryByLabelText(/Importe a partir del cual/)).not.toBeInTheDocument();
+  });
+});

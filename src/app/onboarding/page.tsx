@@ -142,6 +142,7 @@ export default function OnboardingPage() {
   const [coverage, setCoverage] = useState<ShippingCoverage | null>(null);
   const [coverageLoading, setCoverageLoading] = useState(false);
   const [coverageError, setCoverageError] = useState(false);
+  const [shippingEditorOpen, setShippingEditorOpen] = useState(false);
 
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -243,7 +244,7 @@ export default function OnboardingPage() {
 
   // ── Validación del paso actual ────────────────────────────────────────────
 
-  const issues = useMemo(() => validateStep(currentStep, formData, { coverage }), [currentStep, formData, coverage]);
+  const issues = useMemo(() => validateStep(currentStep, formData, { coverage, shippingEditorOpen }), [currentStep, formData, coverage, shippingEditorOpen]);
   const isStepValid = issues.length === 0;
   const showErrors = Boolean(attempted[currentStep]);
   const fieldErrors = useMemo(() => (showErrors ? issuesToFieldErrors(issues) : {}), [showErrors, issues]);
@@ -369,6 +370,7 @@ export default function OnboardingPage() {
             onRetryCoverage={loadCoverage}
             onGoToStep={(id) => goToStep(id - 1, -1)}
             homeProvince={formData.step1.province}
+            onEditingChange={setShippingEditorOpen}
             errors={fieldErrors}
           />
         );
