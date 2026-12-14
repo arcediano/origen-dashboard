@@ -358,7 +358,7 @@ export default function OnboardingPage() {
           />
         );
       case 1:
-        return <EnhancedStep2Visual data={formData.step2} onChange={setStep('step2')} errors={fieldErrors} />;
+        return <EnhancedStep2Visual data={formData.step2} onChange={setStep('step2')} errors={fieldErrors} businessName={formData.meta.businessName} />;
       case 2:
         return (
           <EnhancedStep3Shipping

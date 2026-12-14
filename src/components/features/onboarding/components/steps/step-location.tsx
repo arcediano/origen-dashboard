@@ -402,13 +402,15 @@ export function EnhancedStep1Location({ data, onChange, businessName, errors = {
         {photosExpanded && (
           <div id="onb-location-photos" className="border-t border-border-subtle p-4 sm:p-5">
             <FileUpload
+              optimizeImages
+              title="Sube fotos de tu entorno"
               value={data.locationImages || []}
               onChange={(files) => update({ locationImages: files })}
-              helperText="Arrastra imágenes o toca para subir"
+              helperText="Vale una foto del móvil, vertical u horizontal. Las reducimos nosotros si pesan mucho."
               accept="image/*"
               multiple
               maxFiles={10}
-              maxSize={5}
+              maxSize={12}
               qualityRequirement={IMAGE_QUALITY_PRESETS.profileGallery}
               dimensionsHint={getImageQualityHint(IMAGE_QUALITY_PRESETS.profileGallery)}
             />
