@@ -18,7 +18,7 @@ import { PRODUCER_CATEGORIES } from '@/constants/categories';
 import { getProvinciaFromCP } from '@/constants/cp-provincias';
 import { ENTITY_TYPE_LABELS, type EntityType, type LocationData } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
-import { Building2, Camera, ChevronDown, FileText, Home, Info, Store } from 'lucide-react';
+import { Building2, FileText, Home, Info, Store } from 'lucide-react';
 import { FieldError, OptionalBadge, SelectField } from '../FormBits';
 import { StepSection } from '../StepSection';
 
@@ -43,7 +43,6 @@ const capitalizeWords = (str: string) =>
 
 export function EnhancedStep1Location({ data, onChange, businessName, errors = {} }: EnhancedStep1LocationProps) {
   const billingSame = data.billingAddressSameAsProduction ?? true;
-  const [photosExpanded, setPhotosExpanded] = React.useState((data.locationImages?.length ?? 0) > 0);
   const [phoneTouched, setPhoneTouched] = React.useState(false);
   const [taxIdTouched, setTaxIdTouched] = React.useState(false);
 
@@ -375,46 +374,6 @@ export function EnhancedStep1Location({ data, onChange, businessName, errors = {
         </div>
         <FieldError>{errors['onb-categories']}</FieldError>
       </StepSection>
-
-      {/* ── Fotos del entorno (opcional) ────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface-alt shadow-xs">
-        <button
-          type="button"
-          onClick={() => setPhotosExpanded((e) => !e)}
-          aria-expanded={photosExpanded}
-          aria-controls="onb-location-photos"
-          className="flex min-h-11 w-full items-center justify-between gap-3 p-4 text-left sm:p-5"
-        >
-          <span className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-origen-pradera/20 to-origen-hoja/20 text-hoja-tinta">
-              <Camera className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span>
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-lg font-semibold leading-tight text-origen-bosque">Fotos del entorno</span>
-                <OptionalBadge />
-              </span>
-              <span className="block text-xs text-text-subtle sm:text-sm">Tu huerta, taller o establecimiento.</span>
-            </span>
-          </span>
-          <ChevronDown className={cn('h-4 w-4 shrink-0 text-text-subtle transition-transform', photosExpanded && 'rotate-180')} />
-        </button>
-        {photosExpanded && (
-          <div id="onb-location-photos" className="border-t border-border-subtle p-4 sm:p-5">
-            <FileUpload
-              value={data.locationImages || []}
-              onChange={(files) => update({ locationImages: files })}
-              helperText="Arrastra imágenes o toca para subir"
-              accept="image/*"
-              multiple
-              maxFiles={10}
-              maxSize={5}
-              qualityRequirement={IMAGE_QUALITY_PRESETS.profileGallery}
-              dimensionsHint={getImageQualityHint(IMAGE_QUALITY_PRESETS.profileGallery)}
-            />
-          </div>
-        )}
-      </div>
     </div>
   );
 }

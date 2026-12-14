@@ -22,17 +22,22 @@ beforeEach(() => {
 
 describe('saveOnboardingStep', () => {
   it('paso 2: sube solo lo nuevo, reutiliza claves hidratadas y marca lo subido', async () => {
-    const form = { ...INITIAL_FORM_DATA, step2: { logo: newFile('logo'), banner: stored('b-key'), teamPhotos: [stored('t1'), newFile('t2')], introVideo: '' } };
+    const form = { ...INITIAL_FORM_DATA, step2: { logo: newFile('logo'), banner: stored('b-key'), teamPhotos: [stored('t1'), newFile('t2')], locationImages: [], introVideo: '' } };
     const patch = await saveOnboardingStep(1, form);
     expect(uploadFile).toHaveBeenCalledTimes(2);
-    expect(saveStep2).toHaveBeenCalledWith({ logoKey: 'up-1', bannerKey: 'b-key', teamPhotoKeys: ['t1', 'up-2'], introVideoUrl: '' });
+    expect(saveStep2).toHaveBeenCalledWith({ logoKey: 'up-1', bannerKey: 'b-key', teamPhotoKeys: ['t1', 'up-2'], locationImageKeys: [], introVideoUrl: '' });
     expect(patch.step2?.logo).toMatchObject({ key: 'up-1', file: undefined });
   });
 
-  it('paso 1: fotos del local = hidratadas + nuevas', async () => {
-    const form = { ...INITIAL_FORM_DATA, step1: { ...INITIAL_FORM_DATA.step1, locationImages: [stored('a'), newFile('b')] } };
-    await saveOnboardingStep(0, form);
-    expect(saveStep1.mock.calls[0][1]).toEqual(['a', 'up-1']);
+  it('paso 2: las fotos del entorno = hidratadas + nuevas, separadas de las del equipo', async () => {
+    const form = { ...INITIAL_FORM_DATA, step2: { ...INITIAL_FORM_DATA.step2, teamPhotos: [newFile('t')], locationImages: [stored('a'), newFile('b')] } };
+    await saveOnboardingStep(1, form);
+    expect(saveStep2.mock.calls[0][0]).toMatchObject({ teamPhotoKeys: ['up-1'], locationImageKeys: ['a', 'up-2'] });
+  });
+
+  it('paso 1: ya no toca las fotos del entorno (no envía locationImageKeys)', async () => {
+    await saveOnboardingStep(0, INITIAL_FORM_DATA);
+    expect(saveStep1.mock.calls[0]).toHaveLength(1);
   });
 
   it('paso 3: exige elección', async () => {

@@ -12,9 +12,10 @@ export interface ImageQualityRequirement {
 }
 
 export const IMAGE_QUALITY_PRESETS = {
+  // Se pinta como mucho a 96 px (192 px en pantallas retina): 300 px de lado ya sobra; no hace falta pedir 800.
   businessLogo: {
-    minDimensions: { width: 400, height: 400 },
-    recommendedDimensions: { width: 800, height: 800 },
+    minDimensions: { width: 300, height: 300 },
+    recommendedDimensions: { width: 600, height: 600 },
     usageLabel: 'el perfil publico del productor',
   },
   profileBanner: {
@@ -23,9 +24,11 @@ export const IMAGE_QUALITY_PRESETS = {
     usageLabel: 'la cabecera publica del perfil',
     aspectRatio: { min: 2, max: 4 },
   },
+  // Las fotos del perfil se muestran como mucho a ~900 px de ancho (1800 px en retina). Se pide lo justo y se acepta en
+  // vertical u horizontal (ver `meetsMinDimensions`): una foto de móvil o de WhatsApp (1280×960) ya vale.
   profileGallery: {
-    minDimensions: { width: 1600, height: 900 },
-    recommendedDimensions: { width: 2400, height: 1350 },
+    minDimensions: { width: 1200, height: 800 },
+    recommendedDimensions: { width: 1800, height: 1200 },
     usageLabel: 'las galerias publicas del perfil',
   },
   productImage: {
@@ -46,6 +49,19 @@ export const IMAGE_QUALITY_PRESETS = {
     usageLabel: 'la galeria publica del proceso de elaboracion',
   },
 } as const satisfies Record<string, ImageQualityRequirement>;
+
+/**
+ * ¿Alcanza la imagen el mínimo exigido? Es independiente de la orientación: una foto vertical de 800×1200 cumple un mínimo de
+ * 1200×800 igual que una horizontal (si no, las fotos de personas, casi siempre verticales, se rechazaban sin motivo).
+ * Con proporción obligatoria (cabecera panorámica, producto cuadrado) el comportamiento no cambia.
+ */
+export function meetsMinDimensions(actual: ImageDimensions, min: ImageDimensions): boolean {
+  const aLong = Math.max(actual.width, actual.height);
+  const aShort = Math.min(actual.width, actual.height);
+  const mLong = Math.max(min.width, min.height);
+  const mShort = Math.min(min.width, min.height);
+  return aLong >= mLong && aShort >= mShort;
+}
 
 export function formatImageDimensions(dimensions: ImageDimensions): string {
   return `${dimensions.width}x${dimensions.height} px`;

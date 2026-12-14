@@ -20,7 +20,6 @@ function buildInitialData(): EnhancedLocationData {
     province: '',
     postalCode: '',
     categories: [],
-    locationImages: [],
     taxId: '',
     entityType: undefined,
     legalRepresentativeName: '',

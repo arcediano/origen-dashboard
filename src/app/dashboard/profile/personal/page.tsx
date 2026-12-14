@@ -302,7 +302,6 @@ export default function PersonalInfoPage() {
           }
         : undefined,
       categories: onboardingData.fiscal?.categories ?? [],
-      locationImages: [],
     };
 
     setIsSaving(true);

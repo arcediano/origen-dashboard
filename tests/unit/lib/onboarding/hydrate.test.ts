@@ -27,7 +27,7 @@ describe('hydrateOnboardingForm', () => {
 
   it('paso 1 y nombre del negocio (de fiscal)', () => {
     expect(f.step1).toMatchObject({ entityType: 'sl', street: 'Mayor', postalCode: '41001', billingAddressSameAsProduction: true });
-    expect(f.step1.locationImages[0]).toMatchObject({ key: 'loc1', url: 'https://cdn/loc1' });
+    expect(f.step2.locationImages[0]).toMatchObject({ key: 'loc1', url: 'https://cdn/loc1' });
     expect(f.meta).toEqual({ businessName: 'Huerta', website: 'https://huerta.test' });
   });
 

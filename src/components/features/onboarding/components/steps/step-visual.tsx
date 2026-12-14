@@ -26,11 +26,44 @@ export interface EnhancedStep2VisualProps {
   data: VisualData;
   onChange: (data: VisualData) => void;
   errors?: Record<string, string>;
+  /** Nombre del negocio (de la cuenta) para la vista previa de la tienda. */
+  businessName?: string;
+}
+
+/** Cómo se verá su tienda en el listado de productores: cabecera, logo, nombre y eslogan, al instante. */
+function StorePreview({ name, tagline, logoSrc, bannerSrc }: { name?: string; tagline?: string; logoSrc: string | null; bannerSrc: string | null }) {
+  return (
+    <section aria-label="Así te verán los compradores" data-testid="store-preview" className="overflow-hidden rounded-2xl border border-border bg-surface-alt shadow-xs">
+      <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-text-subtle sm:px-5">Así te verán los compradores</p>
+      <div className="p-3 sm:p-4">
+        <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
+          <div className={cn('h-20 w-full sm:h-28', !bannerSrc && 'bg-linear-to-br from-origen-pino to-origen-bosque')}>
+            {bannerSrc && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={bannerSrc} alt="" className="h-full w-full object-cover" />
+            )}
+          </div>
+          <div className="px-4 pb-4">
+            <div className={cn('-mt-7 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border-2 border-surface-alt shadow-sm', logoSrc ? 'bg-white' : 'bg-origen-pastel')}>
+              {logoSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoSrc} alt="" className="h-full w-full object-contain" />
+              ) : (
+                <ImageIcon className="h-6 w-6 text-hoja-tinta" aria-hidden="true" />
+              )}
+            </div>
+            <p className="mt-2 truncate text-base font-semibold text-origen-bosque">{name?.trim() || 'Nombre de tu negocio'}</p>
+            <p className={cn('line-clamp-2 text-sm', tagline?.trim() ? 'text-text-subtle' : 'text-text-disabled')}>{tagline?.trim() || 'Tu eslogan aparecerá aquí'}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 const kb = (size: number) => (size > 0 ? `${(size / 1024).toFixed(1)} KB` : undefined);
 
-export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedStep2VisualProps) {
+export function EnhancedStep2Visual({ data, onChange, errors = {}, businessName }: EnhancedStep2VisualProps) {
   const [videoExpanded, setVideoExpanded] = React.useState(Boolean(data.introVideo));
   const update = (patch: Partial<VisualData>) => onChange({ ...data, ...patch });
   // Cabecera rechazada (no panorámica o pequeña): se enseña el motivo y el asistente puede darle formato.
@@ -63,6 +96,13 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
           Escribe tu eslogan (obligatorio) y sube el logo y la cabecera; tus valores y tu historia los completas después en tu perfil.
         </p>
       </div>
+
+      <StorePreview
+        name={businessName}
+        tagline={data.tagline}
+        logoSrc={data.logo?.preview ?? data.logo?.url ?? null}
+        bannerSrc={data.banner?.preview ?? data.banner?.url ?? null}
+      />
 
       {/* ── Eslogan (obligatorio) ──────────────────────────────────────── */}
       <StepSection
@@ -106,9 +146,12 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
             />
           ) : (
             <FileUpload
+              compact
+              optimizeImages
+              title="Sube tu logo"
               value={[]}
               onChange={(files) => files[0] && update({ logo: files[0] })}
-              helperText="Arrastra tu logo o toca para subirlo"
+              helperText="Mejor cuadrado y con el fondo transparente (PNG). Se ve pequeño, así que prioriza que se lea bien."
               accept="image/jpeg,image/png,image/webp,image/gif"
               multiple={false}
               maxSize={2}
@@ -143,6 +186,8 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
         ) : (
           <>
           <FileUpload
+            optimizeImages
+            title="Sube tu imagen de cabecera"
             value={[]}
             onChange={async (files) => {
               const picked = files[0];
@@ -155,7 +200,7 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
               setBannerIssue(null);
               update({ banner: picked });
             }}
-            helperText="Arrastra tu imagen o toca para subirla"
+            helperText="Horizontal y nítida. En el móvil se recorta por los lados: coloca lo importante en el centro."
             accept="image/jpeg,image/png,image/webp"
             multiple={false}
             maxSize={5}
@@ -184,13 +229,37 @@ export function EnhancedStep2Visual({ data, onChange, errors = {} }: EnhancedSte
         badge={<OptionalBadge />}
       >
         <FileUpload
+          optimizeImages
+          title="Sube fotos del equipo"
           value={data.teamPhotos}
           onChange={(files) => update({ teamPhotos: files })}
-          helperText="Arrastra imágenes o toca para subir (hasta 3)"
+          helperText="Vale una foto del móvil, vertical u horizontal. Las reducimos nosotros si pesan mucho. Hasta 3."
           accept="image/jpeg,image/png,image/webp"
           multiple
           maxFiles={3}
-          maxSize={5}
+          maxSize={12}
+          qualityRequirement={IMAGE_QUALITY_PRESETS.profileGallery}
+          dimensionsHint={getImageQualityHint(IMAGE_QUALITY_PRESETS.profileGallery)}
+        />
+      </StepSection>
+
+      {/* ── Fotos del entorno (opcional) ────────────────────────────────── */}
+      <StepSection
+        icon={<Camera className="h-5 w-5" />}
+        title="Fotos del entorno"
+        description="Tu huerta, taller o establecimiento (hasta 10). Enseñan dónde y cómo trabajas y dan confianza al comprador."
+        badge={<OptionalBadge />}
+      >
+        <FileUpload
+          optimizeImages
+          title="Sube fotos de tu entorno"
+          value={data.locationImages}
+          onChange={(files) => update({ locationImages: files })}
+          helperText="Vale una foto del móvil, vertical u horizontal. Las reducimos nosotros si pesan mucho."
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          maxFiles={10}
+          maxSize={12}
           qualityRequirement={IMAGE_QUALITY_PRESETS.profileGallery}
           dimensionsHint={getImageQualityHint(IMAGE_QUALITY_PRESETS.profileGallery)}
         />

@@ -237,6 +237,8 @@ export interface Step2Keys {
   logoKey?: string;
   bannerKey?: string;
   teamPhotoKeys: string[];
+  /** Fotos del entorno: reemplaza la lista guardada (también `[]`). */
+  locationImageKeys?: string[];
   /** Eslogan del negocio (obligatorio para publicar). */
   tagline?: string;
   introVideoUrl?: string;
@@ -248,6 +250,7 @@ export function buildStep2Body(keys: Step2Keys) {
     logoKey: keys.logoKey,
     bannerKey: keys.bannerKey ?? null,
     teamPhotoKeys: keys.teamPhotoKeys,
+    ...(keys.locationImageKeys !== undefined && { locationImageKeys: keys.locationImageKeys }),
     tagline: keys.tagline?.trim() || undefined,
     introVideoUrl: keys.introVideoUrl?.trim() || null,
   };
