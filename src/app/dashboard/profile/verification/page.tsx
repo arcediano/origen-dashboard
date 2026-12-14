@@ -76,6 +76,28 @@ export default function VerificationPage() {
     void load();
   }, [load]);
 
+  // Los avisos («Hemos recibido tu certificado…») enlazan a un registro concreto (#censal, #registros…): la página y sus secciones
+  // se pintan tras cargar datos, así que el ancla nativa del navegador llega tarde; se busca el elemento con unos reintentos.
+  const ready = !loading && !!data;
+  useEffect(() => {
+    if (!ready || typeof window === 'undefined') return;
+    const id = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+    if (!id) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(id);
+      tries += 1;
+      if (el) {
+        window.clearInterval(timer);
+        if (el instanceof HTMLDetailsElement) el.open = true;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (tries >= 15) {
+        window.clearInterval(timer);
+      }
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [ready]);
+
   if (loading) return <PageLoader message="Cargando verificación..." />;
 
   const steps = data ? buildVerificationSteps(data, data.activity, readiness?.payment?.status) : [];
