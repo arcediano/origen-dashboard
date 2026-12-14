@@ -82,6 +82,8 @@ export interface EnhancedStep3ShippingProps {
   onGoToStep: (stepId: number) => void;
   /** Provincia de producción (paso 1), para el atajo de zonas. */
   homeProvince?: string;
+  /** Avisa de si hay un método de envío en edición sin confirmar (para no dejar continuar con él a medias). */
+  onEditingChange?: (editing: boolean) => void;
   errors?: Record<string, string>;
 }
 
@@ -94,9 +96,19 @@ export function EnhancedStep3Shipping({
   onRetryCoverage,
   onGoToStep,
   homeProvince,
+  onEditingChange,
   errors = {},
 }: EnhancedStep3ShippingProps) {
+  // Un método de envío solo entra en la lista cuando está completo: se edita siempre sobre un borrador (`draft`), que se confirma con
+  // el ✓ (deshabilitado mientras falten nombre, descripción, precio o plazo) o se descarta con la ✕. Así nunca se añade uno vacío.
   const [editingOption, setEditingOption] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState<DeliveryOption | null>(null);
+  const [draftIsNew, setDraftIsNew] = React.useState(false);
+  React.useEffect(() => {
+    onEditingChange?.(editingOption !== null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingOption]);
+  React.useEffect(() => () => onEditingChange?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   const mode = getShippingUiMode(coverage, { loading: coverageLoading, error: coverageError });
 
   const update = (patch: Partial<ShippingData>) => onChange({ ...data, ...patch });
@@ -112,7 +124,7 @@ export function EnhancedStep3Shipping({
   const showOptions = choice === 'own';
 
   const updateOption = (id: string, patch: Partial<DeliveryOption>) =>
-    update({ deliveryOptions: data.deliveryOptions.map((o) => (o.id === id ? { ...o, ...patch } : o)) });
+    setDraft((d) => (d && d.id === id ? { ...d, ...patch } : d));
 
   const addOption = () => {
     const option: DeliveryOption = {
@@ -123,13 +135,38 @@ export function EnhancedStep3Shipping({
       estimatedDaysValue: null,
       estimatedDaysUnit: 'DAYS',
     };
-    update({ deliveryOptions: [...data.deliveryOptions, option] });
+    setDraft(option);
+    setDraftIsNew(true);
     setEditingOption(option.id);
+  };
+
+  const startEdit = (option: DeliveryOption) => {
+    setDraft({ ...option });
+    setDraftIsNew(false);
+    setEditingOption(option.id);
+  };
+
+  const closeEditor = () => {
+    setDraft(null);
+    setDraftIsNew(false);
+    setEditingOption(null);
+  };
+
+  /** Confirma el borrador: solo si está completo. */
+  const commitDraft = () => {
+    if (!draft || !isDeliveryOptionComplete(draft)) return;
+    const committed: DeliveryOption = { ...draft, name: draft.name.trim(), description: draft.description.trim() };
+    update({
+      deliveryOptions: draftIsNew
+        ? [...data.deliveryOptions, committed]
+        : data.deliveryOptions.map((o) => (o.id === committed.id ? committed : o)),
+    });
+    closeEditor();
   };
 
   const removeOption = (id: string) => {
     update({ deliveryOptions: data.deliveryOptions.filter((o) => o.id !== id) });
-    if (editingOption === id) setEditingOption(null);
+    if (editingOption === id) closeEditor();
   };
 
   const minOrderError = data.minOrderAmount < 0 ? 'El pedido mínimo no puede ser negativo.' : undefined;
@@ -250,9 +287,10 @@ export function EnhancedStep3Shipping({
           id="onb-delivery-options"
         >
           <div className="space-y-3">
-            {data.deliveryOptions.map((option) => {
+            {(draftIsNew && draft ? [...data.deliveryOptions, draft] : data.deliveryOptions).map((row) => {
+              const isEditing = editingOption === row.id;
+              const option = isEditing && draft ? draft : row;
               const Icon = pickDeliveryIcon(option);
-              const isEditing = editingOption === option.id;
               const incomplete = !isDeliveryOptionComplete(option);
               const idBase = `onb-opt-${option.id}`;
               return (
@@ -326,7 +364,9 @@ export function EnhancedStep3Shipping({
                             </div>
                           </div>
                           {incomplete && (
-                            <FieldError>Completa nombre, descripción, precio (mayor que 0 €) y plazo.</FieldError>
+                            <p role="status" className="text-sm text-text-subtle">
+                              Completa nombre, descripción, precio (mayor que 0 €) y plazo para poder {draftIsNew ? 'añadirlo' : 'guardarlo'}.
+                            </p>
                           )}
                         </div>
                       ) : (
@@ -348,24 +388,47 @@ export function EnhancedStep3Shipping({
                       )}
                     </div>
                     <div className="flex shrink-0 items-center">
-                      <button
-                        type="button"
-                        onClick={() => setEditingOption(isEditing ? null : option.id)}
-                        aria-label={isEditing ? 'Confirmar cambios del método de envío' : `Editar el método de envío ${option.name}`}
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
-                          isEditing ? 'bg-origen-bosque text-white hover:bg-origen-pino' : 'text-text-subtle hover:bg-surface hover:text-origen-bosque'
-                        }`}
-                      >
-                        {isEditing ? <Check className="h-5 w-5" /> : <Pencil className="h-5 w-5" />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeOption(option.id)}
-                        aria-label={`Eliminar el método de envío ${option.name}`}
-                        className="flex h-11 w-11 items-center justify-center rounded-xl text-text-subtle transition-colors hover:bg-feedback-danger-subtle hover:text-feedback-danger"
-                      >
-                        <X className="h-5 w-5" />
-                      </button>
+                      {isEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={commitDraft}
+                            disabled={incomplete}
+                            aria-label={draftIsNew ? 'Añadir este método de envío' : 'Guardar los cambios del método de envío'}
+                            className="flex h-11 w-11 items-center justify-center rounded-xl bg-origen-bosque text-white transition-colors hover:bg-origen-pino disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <Check className="h-5 w-5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={closeEditor}
+                            aria-label={draftIsNew ? 'Descartar el nuevo método de envío' : 'Descartar los cambios'}
+                            className="flex h-11 w-11 items-center justify-center rounded-xl text-text-subtle transition-colors hover:bg-surface hover:text-origen-bosque"
+                          >
+                            <X className="h-5 w-5" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(row)}
+                            disabled={editingOption !== null}
+                            aria-label={`Editar el método de envío ${option.name}`}
+                            className="flex h-11 w-11 items-center justify-center rounded-xl text-text-subtle transition-colors hover:bg-surface hover:text-origen-bosque disabled:opacity-40"
+                          >
+                            <Pencil className="h-5 w-5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeOption(option.id)}
+                            aria-label={`Eliminar el método de envío ${option.name}`}
+                            className="flex h-11 w-11 items-center justify-center rounded-xl text-text-subtle transition-colors hover:bg-feedback-danger-subtle hover:text-feedback-danger"
+                          >
+                            <X className="h-5 w-5" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -373,7 +436,7 @@ export function EnhancedStep3Shipping({
             })}
           </div>
 
-          {data.deliveryOptions.length === 0 && (
+          {data.deliveryOptions.length === 0 && !draft && (
             <p className="mb-3 rounded-xl border-2 border-dashed border-border bg-origen-crema/30 p-4 text-center text-sm text-text-subtle">
               Aún no has añadido ningún método de envío.
             </p>

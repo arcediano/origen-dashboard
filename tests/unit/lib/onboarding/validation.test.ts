@@ -83,3 +83,16 @@ describe('errores por campo', () => {
     expect(issuesToFieldErrors([{ message: 'a', fieldId: 'x' }, { message: 'b', fieldId: 'x' }, { message: 'c' }])).toEqual({ x: 'a' });
   });
 });
+
+describe('método de envío en edición (paso 3)', () => {
+  it('no se puede continuar con un método de envío a medias sin confirmar o descartar', () => {
+    const step3 = {
+      ...INITIAL_FORM_DATA.step3,
+      deliveryChoice: 'delegated' as const,
+      minOrderAmount: 0,
+      includedZones: [{ id: 'z', type: 'custom' as const, value: 'ES', label: 'Toda España' }],
+    };
+    expect(validateStep(2, form({ step3 }), { coverage: covered, shippingEditorOpen: true }).map((x) => x.fieldId)).toContain('onb-delivery-options');
+    expect(validateStep(2, form({ step3 }), { coverage: covered, shippingEditorOpen: false }).map((x) => x.fieldId)).not.toContain('onb-delivery-options');
+  });
+});

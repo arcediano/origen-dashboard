@@ -20,6 +20,8 @@ export interface StepIssue {
 export interface ValidationContext {
   /** Cobertura de Origen (paso 3). `null` mientras no se haya podido comprobar. */
   coverage: ShippingCoverage | null;
+  /** Hay un método de envío en edición sin confirmar (paso 3). */
+  shippingEditorOpen?: boolean;
 }
 
 const PHONE_RE = /^[6789]\d{8}$/;
@@ -79,6 +81,9 @@ export function validateStep(stepIndex: number, form: OnboardingFormData, ctx: V
         } else if (!s.deliveryOptions.every(isDeliveryOptionComplete)) {
           issues.push({ message: 'Completa nombre, descripción, precio (mayor que 0 €) y plazo de todos tus métodos de envío.', fieldId: 'onb-delivery-options' });
         }
+      }
+      if (ctx.shippingEditorOpen) {
+        issues.push({ message: 'Confirma (✓) o descarta (✕) el método de envío que estás editando.', fieldId: 'onb-delivery-options' });
       }
       if (s.includedZones.length < 1) issues.push({ message: 'Añade al menos una zona de entrega.', fieldId: 'onb-zone-value' });
       // El pedido mínimo es opcional: 0 (o vacío) = sin pedido mínimo.
