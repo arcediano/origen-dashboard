@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 const api = vi.hoisted(() => ({ verification: vi.fn(), readiness: { current: null as unknown } }));
 vi.mock('@/lib/api/onboarding', () => ({ getMyVerification: api.verification }));
 vi.mock('@/lib/api/producers', () => ({ getProducerProfile: vi.fn().mockResolvedValue({ data: null }) }));
-vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: api.readiness.current, isLoading: false, refetch: vi.fn() }) }));
+vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: api.readiness.current, isLoading: false, refetch: vi.fn() }), ReadinessProvider: ({ children }: any) => <>{children}</> }));
 vi.mock('next/link', () => ({ default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 
 import { SellChecklistCard } from '@/components/features/verification/SellChecklistCard';
