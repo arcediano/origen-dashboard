@@ -440,11 +440,11 @@ export type SellerVerificationStatus =
   | 'FOOD_PENDING' | 'VERIFIED' | 'REQUIRES_REVIEW' | 'REJECTED' | 'SUSPENDED' | 'DOCUMENT_EXPIRED';
 
 export type FoodRegistryType =
-  | 'RGSEAA' | 'REGA' | 'REGISTRO_AUTONOMICO' | 'EXEMPT' | 'REGEPA' | 'MINORISTA_AUTONOMICO' | 'AUTORIZACION_853';
+  | 'RGSEAA' | 'REGA' | 'REGISTRO_AUTONOMICO' | 'EXEMPT' | 'REGEPA' | 'MINORISTA_AUTONOMICO' | 'AUTORIZACION_853' | 'COSMETICOS_AEMPS';
 export type FoodRegistryStatus = 'NOT_PROVIDED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
 
-export type ActivityKind = 'CULTIVO' | 'GANADERIA' | 'APICULTURA' | 'ELABORACION' | 'REVENTA';
-export type ActivityPremises = 'OWN' | 'HOME' | 'THIRD_PARTY';
+export type ActivityKind = 'CULTIVO' | 'GANADERIA' | 'APICULTURA' | 'ELABORACION' | 'COSMETICA';
+export type ActivityPremises = 'OWN' | 'HOME';
 export type RequirementState = 'MISSING' | 'PENDING' | 'VERIFIED' | 'REJECTED' | 'EXPIRED';
 
 export interface RequirementLink {
@@ -485,7 +485,7 @@ export interface RegistrationView {
 }
 
 export interface ActivityView {
-  profile: { activities: ActivityKind[]; premises: ActivityPremises | null; sellsToBusinesses: boolean; declaredAt: string } | null;
+  profile: { activities: ActivityKind[]; premises: ActivityPremises | null; declaredAt: string } | null;
   requirements: RequirementView[];
   notices: string[];
   localDeliveryOnly: boolean;
@@ -538,7 +538,6 @@ export async function declareFoodRegistry(input: {
 export async function saveActivity(input: {
   activities: ActivityKind[];
   premises?: ActivityPremises | null;
-  sellsToBusinesses: boolean;
 }): Promise<SellerVerificationView> {
   return gatewayClient.put<SellerVerificationView>('/producers/me/activity', input);
 }

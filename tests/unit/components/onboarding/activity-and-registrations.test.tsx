@@ -35,24 +35,23 @@ describe('Tu actividad (formulario)', () => {
     expect(api.saveActivity).not.toHaveBeenCalled();
   });
 
-  it('guarda la actividad con dónde elabora y si vende a empresas, y muestra el resumen', async () => {
+  it('guarda la actividad con dónde elabora y muestra el resumen', async () => {
     const next = { status: 'IDENTITY_PENDING' } as SellerVerificationView;
     api.saveActivity.mockResolvedValue(next);
     const onSaved = vi.fn();
     render(<ActivitySection activity={emptyActivity()} status="IDENTITY_PENDING" onSaved={onSaved} />);
     await userEvent.click(screen.getByLabelText(/Elaboro o transformo alimentos/));
     await userEvent.click(screen.getByLabelText(/En mi vivienda/));
-    await userEvent.click(screen.getByLabelText(/También vendo a tiendas/));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
     await waitFor(() =>
-      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['ELABORACION'], premises: 'HOME', sellsToBusinesses: true }),
+      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['ELABORACION'], premises: 'HOME' }),
     );
     expect(onSaved).toHaveBeenCalledWith(next);
   });
 
   it('con actividad declarada muestra el resumen y los avisos, y avisa al cambiarla', async () => {
     const activity = emptyActivity({
-      profile: { activities: ['ELABORACION'], premises: 'HOME', sellsToBusinesses: false, declaredAt: '2026-12-11' },
+      profile: { activities: ['ELABORACION'], premises: 'HOME', declaredAt: '2026-12-11' },
       notices: ['Los alimentos elaborados en una vivienda solo pueden repartirse a domicilio dentro de tu zona.'],
     });
     render(<ActivitySection activity={activity} status="VERIFIED" onSaved={vi.fn()} />);
@@ -60,6 +59,21 @@ describe('Tu actividad (formulario)', () => {
     expect(screen.getByRole('list', { name: 'Avisos sobre tu actividad' })).toHaveTextContent('repartirse a domicilio');
     await userEvent.click(screen.getByRole('button', { name: 'Cambiar actividad' }));
     expect(screen.getByRole('note')).toHaveTextContent('podrías dejar de poder vender');
+  });
+
+  it('ya no ofrece vender productos de otros, vender a empresas ni elaborar por terceros; sí la cosmética natural', async () => {
+    api.saveActivity.mockResolvedValue({ status: 'IDENTITY_PENDING' } as SellerVerificationView);
+    render(<ActivitySection activity={emptyActivity()} status="IDENTITY_PENDING" onSaved={vi.fn()} />);
+    expect(screen.queryByLabelText(/elaborados por otros/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/tiendas, restaurantes/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/Elaboro o transformo alimentos/));
+    expect(screen.queryByLabelText(/otra empresa para mí/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/Elaboro cosmética natural/));
+    await userEvent.click(screen.getByLabelText(/En mi obrador/));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
+    await waitFor(() =>
+      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['ELABORACION', 'COSMETICA'], premises: 'OWN' }),
+    );
   });
 
   it('un productor ya verificado sin actividad recibe el aviso de revisión antes de declararla', () => {
@@ -125,9 +139,9 @@ describe('Registros de tu actividad', () => {
 
 describe('utilidades y pasos', () => {
   it('validateActivity y selectableTypes', () => {
-    expect(validateActivity({ activities: [], premises: null, sellsToBusinesses: false })).toMatch(/al menos una/);
-    expect(validateActivity({ activities: ['ELABORACION'], premises: null, sellsToBusinesses: false })).toMatch(/dónde/);
-    expect(validateActivity({ activities: ['CULTIVO'], premises: null, sellsToBusinesses: false })).toBeNull();
+    expect(validateActivity({ activities: [], premises: null })).toMatch(/al menos una/);
+    expect(validateActivity({ activities: ['ELABORACION'], premises: null })).toMatch(/dónde/);
+    expect(validateActivity({ activities: ['CULTIVO'], premises: null })).toBeNull();
     const req = { ...regaReq, acceptedTypes: ['MINORISTA_AUTONOMICO', 'REGISTRO_AUTONOMICO'] } as RegistrationRequirementView;
     expect(selectableTypes(req, [])).toEqual(['MINORISTA_AUTONOMICO']);
     expect(selectableTypes(req, [{ type: 'REGISTRO_AUTONOMICO' } as never])).toEqual(['MINORISTA_AUTONOMICO', 'REGISTRO_AUTONOMICO']);
@@ -142,7 +156,7 @@ describe('utilidades y pasos', () => {
     const withProfile = buildVerificationSteps(
       base,
       emptyActivity({
-        profile: { activities: ['CULTIVO'], premises: null, sellsToBusinesses: false, declaredAt: '2026-12-11' },
+        profile: { activities: ['CULTIVO'], premises: null, declaredAt: '2026-12-11' },
         requirements: [regaReq, censalReq],
       }),
       'NOT_CONNECTED',
@@ -160,7 +174,7 @@ describe('utilidades y pasos', () => {
     const steps = buildVerificationSteps(
       base,
       emptyActivity({
-        profile: { activities: ['CULTIVO'], premises: null, sellsToBusinesses: false, declaredAt: '2026-12-11' },
+        profile: { activities: ['CULTIVO'], premises: null, declaredAt: '2026-12-11' },
         requirements: [
           { ...regaReq, status: 'PENDING' },
           { kind: 'DOCUMENT', code: 'DOC_CENSAL', mandatory: true, title: 'c', description: '', legalBasis: '', whereToGet: [], documentType: 'CENSAL_AEAT', status: 'PENDING', verified: false },
