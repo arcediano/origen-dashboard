@@ -302,6 +302,9 @@ export default function PersonalInfoPage() {
           }
         : undefined,
       categories: onboardingData.fiscal?.categories ?? [],
+      // Sin nombre de contacto no se envía la dirección de devoluciones: esta pantalla no la modifica.
+      returnAddressSameAsProduction: true,
+      returnContactName: '',
     };
 
     setIsSaving(true);

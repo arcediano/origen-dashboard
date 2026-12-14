@@ -55,6 +55,16 @@ export interface OnboardingData {
     } | null;
   } | null;
   location?: {
+    returnAddress?: {
+      street: string;
+      streetNumber: string;
+      streetComplement?: string | null;
+      city: string;
+      province: string;
+      postalCode: string;
+      contactName: string;
+      phone?: string | null;
+    } | null;
     street?: string;
     streetNumber?: string;
     streetComplement?: string | null;
@@ -195,6 +205,28 @@ export interface OnboardingData {
  * la pantalla de datos personales) no debe pasar `[]` o borraría las del local.
  * `foundedYear`/`teamSize` ya no se envían aquí (se editan en Perfil comercial).
  */
+/**
+ * Dirección de devoluciones del paso 1. Solo se envía si se ha indicado el nombre de contacto (así otras pantallas que reutilizan
+ * `saveStep1`, como los datos personales, no la tocan). Si es la misma que la de producción se envía completa igualmente.
+ */
+function buildReturnAddress(data: LocationData) {
+  const contactName = data.returnContactName?.trim();
+  if (!contactName) return {};
+  const a = data.returnAddressSameAsProduction === false && data.returnAddress ? data.returnAddress : data;
+  return {
+    returnAddress: {
+      street: a.street,
+      streetNumber: a.streetNumber,
+      streetComplement: a.streetComplement || undefined,
+      city: a.city,
+      province: a.province,
+      postalCode: a.postalCode,
+      contactName,
+      phone: data.returnPhone?.trim() || undefined,
+    },
+  };
+}
+
 export function buildStep1Body(data: LocationData, locationImageKeys?: string[]) {
   const billingAddress = data.billingAddressSameAsProduction || !data.billingAddress
     ? undefined
@@ -219,6 +251,7 @@ export function buildStep1Body(data: LocationData, locationImageKeys?: string[])
     province: data.province,
     postalCode: data.postalCode,
     billingAddress,
+    ...buildReturnAddress(data),
     categories: data.categories,
     ...(locationImageKeys !== undefined && { locationImageKeys }),
   };

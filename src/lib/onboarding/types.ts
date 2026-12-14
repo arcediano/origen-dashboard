@@ -58,6 +58,16 @@ export interface LocationData {
   billingAddressSameAsProduction: boolean;
   billingAddress?: AddressFields;
 
+  /**
+   * Dirección de devoluciones: adonde el comprador envía un pedido devuelto (obligatoria para marcar pedidos como enviados).
+   * Por defecto, la de producción; el nombre de contacto es lo único que siempre se pide.
+   */
+  returnAddressSameAsProduction: boolean;
+  returnAddress?: AddressFields;
+  /** Persona o nombre que figurará en el paquete devuelto. */
+  returnContactName: string;
+  returnPhone?: string;
+
   categories: string[];
 }
 
@@ -161,6 +171,10 @@ export const INITIAL_FORM_DATA: OnboardingFormData = {
     businessPhone: '',
     billingAddressSameAsProduction: true,
     billingAddress: undefined,
+    returnAddressSameAsProduction: true,
+    returnAddress: undefined,
+    returnContactName: '',
+    returnPhone: '',
   },
   step2: { logo: null, banner: null, teamPhotos: [], locationImages: [], tagline: '', introVideo: '' },
   step3: {

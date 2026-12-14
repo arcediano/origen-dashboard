@@ -14,8 +14,13 @@ describe('paso 1', () => {
     ]));
   });
   it('completo: sin incidencias', () => {
-    const f = form({ step1: { ...INITIAL_FORM_DATA.step1, entityType: 'autonomo', taxId: '12345678Z', businessPhone: '600123123', street: 'Mayor', streetNumber: '1', city: 'Sevilla', province: 'Sevilla', postalCode: '41001', categories: ['agricola'] } });
+    const f = form({ step1: { ...INITIAL_FORM_DATA.step1, entityType: 'autonomo', taxId: '12345678Z', businessPhone: '600123123', street: 'Mayor', streetNumber: '1', city: 'Sevilla', province: 'Sevilla', postalCode: '41001', categories: ['agricola'], returnContactName: 'Ana Pérez' } });
     expect(ids(0, f)).toEqual([]);
+  });
+  it('devoluciones: pide el nombre del paquete y, si es otra dirección, sus campos', () => {
+    expect(ids(0, form())).toContain('onb-return-contact');
+    const f = form({ step1: { ...INITIAL_FORM_DATA.step1, returnContactName: 'Ana', returnAddressSameAsProduction: false } });
+    expect(ids(0, f)).toEqual(expect.arrayContaining(['onb-return-street', 'onb-return-street-number', 'onb-return-postal-code', 'onb-return-city']));
   });
   it('facturación distinta: exige sus campos', () => {
     const f = form({ step1: { ...INITIAL_FORM_DATA.step1, billingAddressSameAsProduction: false } });

@@ -11,6 +11,7 @@ import { freeShippingFromApi } from './free-shipping';
 import type {
   DeliveryOption,
   EntityType,
+  LocationData,
   OnboardingFormData,
   ShippingZone,
 } from './types';
@@ -45,6 +46,23 @@ const zoneFromApi = (z: NonNullable<NonNullable<OnboardingData['logistics']>['sh
   value: z.value,
   label: z.label,
 });
+
+/** Dirección de devoluciones guardada: «misma que producción» si coincide con ella; si no, se enseña aparte. */
+function hydrateReturnAddress(loc: OnboardingData['location'] | undefined, prev: LocationData) {
+  const r = loc?.returnAddress;
+  if (!r) return {};
+  const same =
+    r.street === loc?.street && r.streetNumber === loc?.streetNumber && (r.streetComplement ?? '') === (loc?.streetComplement ?? '') &&
+    r.city === loc?.city && r.postalCode === loc?.postalCode;
+  return {
+    returnAddressSameAsProduction: same,
+    returnAddress: same
+      ? undefined
+      : { street: r.street, streetNumber: r.streetNumber, streetComplement: r.streetComplement ?? '', city: r.city, province: r.province, postalCode: r.postalCode },
+    returnContactName: r.contactName ?? prev.returnContactName,
+    returnPhone: r.phone ?? prev.returnPhone,
+  };
+}
 
 export function hydrateOnboardingForm(d: OnboardingData, prev: OnboardingFormData): OnboardingFormData {
   const loc = d.location;
@@ -88,6 +106,7 @@ export function hydrateOnboardingForm(d: OnboardingData, prev: OnboardingFormDat
       province: loc?.province ?? fiscal?.legalProvince ?? prev.step1.province,
       postalCode: loc?.postalCode ?? prev.step1.postalCode,
       categories: fiscal?.categories?.length ? fiscal.categories : prev.step1.categories,
+      ...hydrateReturnAddress(loc, prev.step1),
       billingAddressSameAsProduction: billing == null,
       billingAddress: billing
         ? {
