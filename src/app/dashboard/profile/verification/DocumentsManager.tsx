@@ -208,6 +208,13 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
   const [censalIssuedAt, setCensalIssuedAt] = useState('');
   const [censalMode, setCensalMode] = useState<'file' | 'csv'>('csv');
   const [censalCsv, setCensalCsv] = useState('');
+  // Error del envío del código CSV: se muestra pegado al campo (el aviso general va arriba de la página y pasaba desapercibido).
+  const [csvError, setCsvError] = useState<string | null>(null);
+
+  // Un error de guardado general va arriba de la página: se lleva a la vista para que no pase desapercibido.
+  useEffect(() => {
+    if (saveError) document.getElementById('docs-save-error')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }, [saveError]);
 
   // Confirmación de reemplazo de documento verificado
   const [confirmReplace, setConfirmReplace] = useState<{
@@ -454,16 +461,19 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
 
     // Validar que la fecha de caducidad está presente (requerida). En el certificado censal se pide la fecha de emisión.
     if (type === 'CENSAL_AEAT' ? !censalIssuedAt : !expiresAtInputs[type]) {
-      setSaveError(type === 'CENSAL_AEAT' ? 'Indica la fecha de emisión del certificado antes de subirlo.' : 'Debes indicar la fecha de caducidad del documento antes de subirlo.');
+      if (type === 'CENSAL_AEAT') setCsvError('Indica la fecha de emisión del certificado antes de subirlo.');
+      else setSaveError('Debes indicar la fecha de caducidad del documento antes de subirlo.');
       return;
     }
 
     setSavingFor(type);
     setSaveError(null);
-    setUploadingFor(null);
+    setCsvError(null);
     try {
       const { key } = await uploadFile(nativeFile, DOC_META[type].category);
       await updateProducerDocument(type, key, expiresAtInputs[type] ?? undefined, undefined, type === 'CENSAL_AEAT' ? censalIssuedAt : undefined);
+      // El formulario solo se cierra si el envío ha ido bien: con un error se queda abierto y el motivo se ve junto a él.
+      setUploadingFor(null);
       if (type === 'CENSAL_AEAT') {
         setCensalIssuedAt('');
         setCensalCsv('');
@@ -476,7 +486,9 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
       });
       await fetchData();
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Error al guardar el documento.');
+      const message = err instanceof Error ? err.message : 'Error al guardar el documento.';
+      if (type === 'CENSAL_AEAT') setCsvError(message);
+      else setSaveError(message);
     } finally {
       setSavingFor(null);
     }
@@ -485,19 +497,21 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
   // ── Certificado censal solo con su código CSV ────────────────────────────────
   const handleCensalCsvSave = async () => {
     if (!censalCsv.trim() || !censalIssuedAt) {
-      setSaveError('Indica el código CSV y la fecha de emisión del certificado.');
+      setCsvError('Indica el código CSV y la fecha de emisión del certificado.');
       return;
     }
     setSavingFor('CENSAL_AEAT');
     setSaveError(null);
-    setUploadingFor(null);
+    setCsvError(null);
     try {
       await submitCensalByCsv(censalCsv.trim(), censalIssuedAt);
       setCensalCsv('');
       setCensalIssuedAt('');
+      // El formulario solo se cierra si el envío ha ido bien: con un error se queda abierto, con el motivo junto al campo.
+      setUploadingFor(null);
       await fetchData();
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'No se pudo enviar el código del certificado.');
+      setCsvError(err instanceof Error ? err.message : 'No se pudo enviar el código del certificado.');
     } finally {
       setSavingFor(null);
     }
@@ -717,7 +731,8 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                         id="censal-csv"
                         label="Código seguro de verificación (CSV)"
                         value={censalCsv}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCensalCsv(e.target.value)}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setCensalCsv(e.target.value); setCsvError(null); }}
+                        error={csvError ?? undefined}
                         autoComplete="off"
                         autoCapitalize="characters"
                         spellCheck={false}
@@ -747,6 +762,11 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                         <p className="text-xs text-text-subtle" role="status">
                           Indica la fecha de emisión para poder seleccionar el archivo.
                         </p>
+                      )}
+                      {csvError && (
+                        <Alert variant="error">
+                          <AlertDescription>{csvError}</AlertDescription>
+                        </Alert>
                       )}
                       <div className="flex justify-end">
                         <Button variant="outline" size="sm" className={TINTED_BUTTON} onClick={() => setUploadingFor(null)}>
@@ -815,7 +835,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
 
           {/* Error al guardar */}
           {saveError && (
-            <Alert variant="error">
+            <Alert variant="error" id="docs-save-error">
               <AlertDescription>{saveError}</AlertDescription>
             </Alert>
           )}
