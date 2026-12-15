@@ -49,7 +49,7 @@ import { BannerAiGenerator } from './BannerAiGenerator';
 import { BannerHeroPreview } from './BannerHeroPreview';
 import { dataUrlToFile } from '@/lib/profile/data-url';
 
-export const PACKAGE_COST = AI_CREDIT_COST.PROFILE_REVIEW;
+const PACKAGE_COST = AI_CREDIT_COST.PROFILE_REVIEW;
 
 const MAX_ANSWER = 1500;
 const MAX_NOTES = 4000;

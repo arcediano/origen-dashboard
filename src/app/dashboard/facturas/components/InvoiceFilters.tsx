@@ -35,7 +35,7 @@ const STATUS_OPTIONS = [
 
 export type InvoiceSortBy = 'newest' | 'oldest' | 'amount-desc' | 'amount-asc';
 
-export const INVOICE_SORT_OPTIONS: Array<{ value: InvoiceSortBy; label: string }> = [
+const INVOICE_SORT_OPTIONS: Array<{ value: InvoiceSortBy; label: string }> = [
   { value: 'newest',      label: 'Más recientes' },
   { value: 'oldest',      label: 'Más antiguos' },
   { value: 'amount-desc', label: 'Importe ↓' },

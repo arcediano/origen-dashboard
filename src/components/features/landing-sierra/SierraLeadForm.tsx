@@ -12,7 +12,7 @@ import { gatewayClient, GatewayError } from '@/lib/api/client';
 import { LEAD_SOURCE, MUNICIPALITIES } from './constants';
 
 /** Opción del desplegable que pide escribir el nombre del pueblo. */
-export const OTHER = 'Otro pueblo';
+const OTHER = 'Otro pueblo';
 const PHONE_RE = /^\+?[0-9][0-9 .-]{7,18}[0-9]$/;
 
 interface Values {

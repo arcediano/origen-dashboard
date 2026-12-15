@@ -440,7 +440,7 @@ const OUTLINE_ACTION =
   'inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 text-sm font-medium text-origen-bosque transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:w-auto';
 
 /** El método de producción se guarda con marcado HTML (<p>…</p>): al productor se le enseña como texto llano. */
-export function plainText(text: string): string {
+function plainText(text: string): string {
   return text
     .replace(/<\/(p|li|ul|ol|div)>/gi, ' ')
     .replace(/<br\s*\/?>/gi, ' ')

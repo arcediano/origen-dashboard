@@ -30,11 +30,5 @@ export const DISPUTE_VERDICT_LABEL: Record<DisputeVerdict, string> = {
   CANCELLED: 'Disputa cancelada',
 };
 
-export const DISPUTE_SENDER_LABEL: Record<DisputeSenderType, string> = {
-  ADMIN: 'Equipo de Origen',
-  BUYER: 'Comprador',
-  PRODUCER: 'Tú',
-};
-
 export const isDisputeClosed = (status: DisputeStatus) =>
   status === 'RESOLVED' || status === 'CLOSED';

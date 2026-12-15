@@ -35,12 +35,12 @@ const KIND_LABEL: Record<SellerDebtEntry['kind'], string> = {
 };
 
 /** Línea principal: el mismo concepto que ve el productor en el cargo de su cuenta de Stripe. */
-export function debtTitle(e: Pick<SellerDebtEntry, 'concept' | 'kind' | 'orderNumber'>): string {
+function debtTitle(e: Pick<SellerDebtEntry, 'concept' | 'kind' | 'orderNumber'>): string {
   if (e.concept) return e.concept;
   return `${KIND_LABEL[e.kind]}${e.orderNumber ? ` · Pedido ${e.orderNumber}` : ''}`;
 }
 
-export function debtStatusMeta(
+function debtStatusMeta(
   e: Pick<SellerDebtEntry, 'status' | 'chargedAt' | 'chargeFailedAt'>,
 ): { label: string; variant: BadgeProps['variant'] } {
   switch (e.status) {

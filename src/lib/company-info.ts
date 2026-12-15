@@ -16,11 +16,11 @@ export interface CompanyInfo {
 
 const TIMEOUT_MS = 3000;
 /** Segundos de caché: un cambio en el admin llega a las pantallas legales en ≤ 5 min. */
-export const COMPANY_INFO_REVALIDATE = 300;
+const COMPANY_INFO_REVALIDATE = 300;
 
 const asText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
-export function parseCompanyInfo(raw: unknown): CompanyInfo | null {
+function parseCompanyInfo(raw: unknown): CompanyInfo | null {
   const data = (raw as { data?: unknown } | null)?.data;
   if (!data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
@@ -56,13 +56,13 @@ export async function fetchCompanyInfo(): Promise<CompanyInfo | null> {
 }
 
 /** Persona física (DNI, NIE, K/L/M): un autónomo se identifica con NIF y como «Titular», no con «CIF» ni «Denominación social». */
-export function isNaturalPersonTaxId(taxId: string): boolean {
+function isNaturalPersonTaxId(taxId: string): boolean {
   const id = (taxId ?? '').trim().toUpperCase().replace(/[\s-]/g, '');
   return /^\d{8}[A-Z]$/.test(id) || /^[XYZKLM]\d{7}[A-Z]$/.test(id);
 }
 
 /** Nombre comercial con el que opera el titular (la marca): se muestra junto al nombre legal, nunca en su lugar. */
-export const TRADE_NAME = 'Origen Marketplace';
+const TRADE_NAME = 'Origen Marketplace';
 
 /** Líneas de identificación del titular (art. 10 LSSI): persona física → «Titular / NIF», persona jurídica → «Denominación social / CIF». */
 export function companyIdentityItems(company: CompanyInfo | null): string[] {

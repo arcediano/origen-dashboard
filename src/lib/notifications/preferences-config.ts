@@ -463,7 +463,7 @@ export const DEFAULT_PUSH_SETTINGS: ChannelState = {
   marketing: false,
 };
 
-export const EVENT_BY_KEY: Record<PreferenceKey, PreferenceEventType> = {
+const EVENT_BY_KEY: Record<PreferenceKey, PreferenceEventType> = {
   orders: 'NEW_ORDER',
   newReview: 'NEW_REVIEW',
   reviewReply: 'REVIEW_REPLY',

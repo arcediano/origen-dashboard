@@ -57,10 +57,3 @@ export const AUTONOMOUS_COMMUNITY_NAMES: Record<AutonomousCommunityCode, string>
 export function autonomousCommunityFlagSrc(code: AutonomousCommunityCode): string {
   return `/flags/ccaa/${code}.svg`;
 }
-
-export function isAutonomousCommunityCode(value: unknown): value is AutonomousCommunityCode {
-  return (
-    typeof value === "string" &&
-    (AUTONOMOUS_COMMUNITY_CODES as readonly string[]).includes(value)
-  );
-}

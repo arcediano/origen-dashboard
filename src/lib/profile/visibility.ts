@@ -10,8 +10,8 @@
 import type { ProducerProfileData } from '@/lib/api/producers';
 
 export const STORIES_SECTION_NAME = 'Historias que merece la pena conocer';
-export const MAX_VALUES_COUNTED = 3;
-export const MIN_STORY_LENGTH = 80;
+const MAX_VALUES_COUNTED = 3;
+const MIN_STORY_LENGTH = 80;
 
 export interface VisibilityItem {
   id: 'banner' | 'tagline' | 'values' | 'foundedYear' | 'logo' | 'story';

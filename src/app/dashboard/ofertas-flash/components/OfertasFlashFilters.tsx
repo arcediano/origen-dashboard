@@ -21,7 +21,7 @@ import {
   type FilterSection,
 } from '@arcediano/ux-library';
 
-export const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
+const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'todas', label: 'Todas las ofertas' },
   { value: 'active', label: 'Activas' },
   { value: 'scheduled', label: 'Programadas' },

@@ -41,7 +41,7 @@ const STATUS_OPTIONS = [
 
 export type OrderSortBy = 'newest' | 'oldest' | 'amount-desc' | 'amount-asc' | 'customer-asc';
 
-export const ORDER_SORT_OPTIONS: Array<{ value: OrderSortBy; label: string }> = [
+const ORDER_SORT_OPTIONS: Array<{ value: OrderSortBy; label: string }> = [
   { value: 'newest',       label: 'Más recientes' },
   { value: 'oldest',       label: 'Más antiguos' },
   { value: 'amount-desc',  label: 'Importe ↓' },
