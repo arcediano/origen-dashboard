@@ -8,7 +8,7 @@
 'use client';
 
 import { ADS_ENABLED } from '@/lib/ads-enabled';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import {
   Elements,
@@ -67,10 +67,9 @@ function getStripe() {
 const STATUS_POLL_ATTEMPTS = 6;
 const STATUS_POLL_DELAY_MS = 1500;
 
-/** Ancho del panel en escritorio — el resto (recorte, alto máximo, scroll interno con cabecera/pie fijos) ya lo resuelve `DialogContent` desde `@arcediano/ux-library@0.29.1`. */
-const DIALOG_CONTENT_CLASSNAME = 'sm:max-w-xl';
-/** Espaciado/padding del contenido de cada paso — el scroll en sí (`overflow-y-auto`) ya lo aplica `DialogContent` al conjunto de sus hijos. */
-const CONTENT_AREA_CLASSNAME = 'space-y-4 px-6 py-4';
+const DIALOG_CONTENT_CLASSNAME =
+  'max-h-[calc(100dvh_-_2rem)] sm:max-w-xl max-md:fixed max-md:inset-0 max-md:h-dvh max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]';
+const CONTENT_AREA_CLASSNAME = 'space-y-4 px-4 py-4 sm:px-6';
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -470,6 +469,10 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
   const [checkout, setCheckout] = useState<AiCreditsCheckoutResult | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [succeeded, setSucceeded] = useState(false);
+  const [showConditions, setShowConditions] = useState(false);
+  const conditionsButtonRef = useRef<HTMLButtonElement>(null);
+  const backButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreConditionsFocus = useRef(false);
   // Pago de un clic con la tarjeta guardada.
   const [cards, setCards] = useState<AiSavedCardsInfo | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
@@ -486,6 +489,8 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
     setCheckout(null);
     setCheckoutError(null);
     setSucceeded(false);
+    setShowConditions(false);
+    restoreConditionsFocus.current = false;
     setCards(null);
     setCardId(null);
     setUseNewCard(false);
@@ -501,6 +506,15 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
       })
       .catch(() => setCards({ defaultId: null, methods: [] }));
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (showConditions) backButtonRef.current?.focus();
+    else if (restoreConditionsFocus.current) {
+      restoreConditionsFocus.current = false;
+      conditionsButtonRef.current?.focus();
+    }
+  }, [open, showConditions]);
 
   const handleStartCheckout = async () => {
     if (!selectedCredits || isStartingCheckout) return;
@@ -587,10 +601,11 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
     () => (checkout ? { clientSecret: checkout.clientSecret } : undefined),
     [checkout],
   );
+  const choosingPack = pricing && !loadError && !checkout && !succeeded;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className={DIALOG_CONTENT_CLASSNAME}>
+      <DialogContent showCloseButton={false} className={cn(DIALOG_CONTENT_CLASSNAME, choosingPack && 'md:max-w-6xl')}>
         <DialogHeaderWithClose>
           <div className="flex items-center gap-2">
             <Coins className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
@@ -638,72 +653,97 @@ export function AddCreditsModal({ open, onOpenChange, onCreditsPurchased }: AddC
           </Elements>
         ) : (
           <>
-            <div className={CONTENT_AREA_CLASSNAME}>
-              {/* Hasta 3 packs caben en una fila; con 4 o más, dos columnas para que cada tarjeta siga siendo legible en el modal. */}
-              <div className={cn('grid gap-2', pricing.presets.length <= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')} data-testid="credit-presets">
-                {pricing.presets.map((quote) => (
-                  <PresetCard
-                    key={quote.credits}
-                    quote={quote}
-                    selected={selectedCredits === quote.credits}
-                    onSelect={() => setSelectedCredits(quote.credits)}
-                  />
-                ))}
-              </div>
-
-              <p className="text-sm text-text-subtle" data-testid="credits-vat-note">
-                {selectedQuote ? (
-                  <>
-                    Pagas <strong className="text-origen-bosque">{formatEurCents(selectedQuote.totalCents)}</strong> con IVA
-                    incluido: {formatEurCents(splitVatIncluded(selectedQuote.totalCents, pricing.vatRatePct).baseCents)} + {formatEurCents(splitVatIncluded(selectedQuote.totalCents, pricing.vatRatePct).vatCents)} de IVA ({pricing.vatRatePct} %).
-                  </>
-                ) : (
-                  <>Precios con IVA incluido ({pricing.vatRatePct} %).</>
-                )}
-              </p>
-
-              <RewardsProgressCard compact />
-
-              <CreditsLegalNote variant="purchase" collapsible />
-
-              {pricing.purchasedCredits > 0 && (
-                <p className="text-sm text-text-subtle">
-                  Ya tienes {pricing.purchasedCredits} crédito{pricing.purchasedCredits === 1 ? '' : 's'} comprado
-                  {pricing.purchasedCredits === 1 ? '' : 's'} disponible{pricing.purchasedCredits === 1 ? '' : 's'}.
-                </p>
-              )}
-
-              {cards && oneClick && (
-                <SavedCardPicker
-                  cards={cards}
-                  selectedId={savedCard?.id ?? null}
-                  disabled={isPayingSaved}
-                  onSelect={handleSelectCard}
-                  onRemove={handleRemoveCard}
-                  onUseNewCard={() => {
-                    setUseNewCard(true);
-                    setSavedError(null);
-                  }}
-                />
-              )}
-              {cards && !oneClick && cards.methods.length > 0 && (
-                <button
+            <div className="md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <div className={cn(CONTENT_AREA_CLASSNAME, showConditions && 'hidden md:block')}>
+                <Button
+                  ref={conditionsButtonRef}
                   type="button"
-                  onClick={() => setUseNewCard(false)}
-                  className="text-sm font-medium text-hoja-tinta underline underline-offset-2"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11 md:hidden"
+                  onClick={() => setShowConditions(true)}
                 >
-                  Usar mi tarjeta guardada
-                </button>
-              )}
+                  Ver condiciones
+                </Button>
+                <div className={cn('grid gap-2 sm:grid-cols-2', pricing.presets.length <= 3 && 'lg:grid-cols-3')} data-testid="credit-presets">
+                  {pricing.presets.map((quote) => (
+                    <PresetCard
+                      key={quote.credits}
+                      quote={quote}
+                      selected={selectedCredits === quote.credits}
+                      onSelect={() => setSelectedCredits(quote.credits)}
+                    />
+                  ))}
+                </div>
 
-              {(oneClick ? savedError : checkoutError) && (
-                <Alert variant="error">
-                  <AlertDescription>{oneClick ? savedError : checkoutError}</AlertDescription>
-                </Alert>
-              )}
+                <p className="text-sm text-text-subtle" data-testid="credits-vat-note">
+                  {selectedQuote ? (
+                    <>
+                      Pagas <strong className="text-origen-bosque">{formatEurCents(selectedQuote.totalCents)}</strong> con IVA
+                      incluido: {formatEurCents(splitVatIncluded(selectedQuote.totalCents, pricing.vatRatePct).baseCents)} + {formatEurCents(splitVatIncluded(selectedQuote.totalCents, pricing.vatRatePct).vatCents)} de IVA ({pricing.vatRatePct} %).
+                    </>
+                  ) : (
+                    <>Precios con IVA incluido ({pricing.vatRatePct} %).</>
+                  )}
+                </p>
+
+                <RewardsProgressCard compact />
+
+                {pricing.purchasedCredits > 0 && (
+                  <p className="text-sm text-text-subtle">
+                    Ya tienes {pricing.purchasedCredits} crédito{pricing.purchasedCredits === 1 ? '' : 's'} comprado
+                    {pricing.purchasedCredits === 1 ? '' : 's'} disponible{pricing.purchasedCredits === 1 ? '' : 's'}.
+                  </p>
+                )}
+
+                {cards && oneClick && (
+                  <SavedCardPicker
+                    cards={cards}
+                    selectedId={savedCard?.id ?? null}
+                    disabled={isPayingSaved}
+                    onSelect={handleSelectCard}
+                    onRemove={handleRemoveCard}
+                    onUseNewCard={() => {
+                      setUseNewCard(true);
+                      setSavedError(null);
+                    }}
+                  />
+                )}
+                {cards && !oneClick && cards.methods.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setUseNewCard(false)}
+                    className="text-sm font-medium text-hoja-tinta underline underline-offset-2"
+                  >
+                    Usar mi tarjeta guardada
+                  </button>
+                )}
+
+                {(oneClick ? savedError : checkoutError) && (
+                  <Alert variant="error">
+                    <AlertDescription>{oneClick ? savedError : checkoutError}</AlertDescription>
+                  </Alert>
+                )}
+              </div>
+              <div className={cn('px-4 py-4 sm:px-6 md:border-l md:border-border-subtle', !showConditions && 'hidden md:block')}>
+                <Button
+                  ref={backButtonRef}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mb-3 min-h-11 md:hidden"
+                  onClick={() => {
+                    restoreConditionsFocus.current = true;
+                    setShowConditions(false);
+                  }}
+                >
+                  Volver a los packs
+                </Button>
+                <CreditsLegalNote variant="purchase" />
+              </div>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className={cn(showConditions && 'max-md:hidden')}>
               {oneClick ? (
                 <Button
                   type="button"

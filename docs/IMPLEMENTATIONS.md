@@ -1,5 +1,9 @@
 # Registro de Implementaciones - origen-dashboard
 
+## Compra de créditos: condiciones antes del pago
+
+El modal compartido «Añadir créditos» muestra los packs y las condiciones completas en dos columnas en pantallas amplias. En pantallas estrechas ocupa toda la pantalla y «Ver condiciones» abre una vista de lectura sin el formulario de compra. «Volver a los packs» mantiene la selección. Si el alto disponible es insuficiente (por ejemplo, con zoom de accesibilidad), el diálogo permite desplazarse para no recortar el contenido. El flujo de pago no cambia.
+
 ## [IMPL-007] KPI card de visitas con período real desde product_view_events
 
 **Fecha**: 2026-05-29  

@@ -7,6 +7,7 @@
  */
 import { ADS_ENABLED } from '@/lib/ads-enabled';
 import { Info } from 'lucide-react';
+import { useId } from 'react';
 
 export type CreditsLegalVariant = 'purchase' | 'reservation';
 
@@ -48,6 +49,7 @@ interface CreditsLegalNoteProps {
 }
 
 export function CreditsLegalNote({ variant, collapsible = false }: CreditsLegalNoteProps) {
+  const titleId = useId();
   const { title, items } = POINTS[variant];
   const list = (
     <ul className="mt-2 list-disc space-y-1.5 pl-5 text-text-subtle marker:text-hoja-tinta">
@@ -80,10 +82,10 @@ export function CreditsLegalNote({ variant, collapsible = false }: CreditsLegalN
   return (
     <section
       className="rounded-xl border border-border-subtle bg-surface-alt p-3 text-sm text-origen-oscuro"
-      aria-labelledby={`credits-legal-${variant}`}
+      aria-labelledby={titleId}
       data-testid={`credits-legal-${variant}`}
     >
-      <h3 id={`credits-legal-${variant}`} className="flex items-center gap-2 font-medium text-origen-bosque">
+      <h3 id={titleId} className="flex items-center gap-2 font-medium text-origen-bosque">
         <Info className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
         {title}
       </h3>
