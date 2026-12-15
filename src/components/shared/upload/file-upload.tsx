@@ -88,6 +88,8 @@ export interface FileUploadProps {
   optimizeImages?: boolean;
   /** Zona de subida compacta (sin cabecera ni icono grande): para logos y campos pequeños. */
   compact?: boolean;
+  /** Zona en una sola fila (icono, textos y botón alineados): para un campo que comparte fila con otro (p. ej. fecha + archivo). */
+  inline?: boolean;
   /** Título de la zona de subida (por defecto «Sube tus archivos»). */
   title?: string;
 }
@@ -143,6 +145,7 @@ export function FileUpload({
   qualityRequirement,
   optimizeImages = false,
   compact = false,
+  inline = false,
   title = 'Sube tus archivos',
 }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -326,7 +329,7 @@ export function FileUpload({
       <div
         className={cn(
           'relative border-2 border-dashed rounded-xl transition-all duration-200',
-          compact ? 'p-4' : 'p-8',
+          inline ? 'px-3 py-2.5' : compact ? 'p-4' : 'p-8',
           isDragging
             ? 'border-origen-pradera bg-origen-pastel/50'
             : 'border-border hover:border-origen-pradera hover:bg-origen-crema/30',
@@ -348,41 +351,57 @@ export function FileUpload({
         />
 
         {/* Contenido del área de subida */}
-        <div className="text-center">
-          {/* Icono de subida con gradiente de marca */}
-          <div className={cn('mx-auto rounded-xl bg-linear-to-br from-origen-bosque to-origen-pino flex items-center justify-center shadow-md', compact ? 'mb-2 w-10 h-10' : 'mb-4 w-16 h-16')}>
-            <Upload className={compact ? 'w-5 h-5 text-white' : 'w-8 h-8 text-white'} />
+        {inline ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-origen-bosque to-origen-pino shadow-sm">
+              <Upload className="h-4 w-4 text-white" />
+            </div>
+            <p className="min-w-0 flex-1 basis-40 text-left text-xs text-muted-foreground">
+              <span className="block text-sm font-semibold text-origen-bosque">{title}</span>
+              {helperText}
+              {acceptHint && <> · {acceptHint}</>} · Máx. {maxSize} MB
+            </p>
+            <Button type="button" variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()} disabled={disabled} className={TINTED_BUTTON}>
+              {buttonText}
+            </Button>
           </div>
+        ) : (
+          <div className="text-center">
+            {/* Icono de subida con gradiente de marca */}
+            <div className={cn('mx-auto rounded-xl bg-linear-to-br from-origen-bosque to-origen-pino flex items-center justify-center shadow-md', compact ? 'mb-2 w-10 h-10' : 'mb-4 w-16 h-16')}>
+              <Upload className={compact ? 'w-5 h-5 text-white' : 'w-8 h-8 text-white'} />
+            </div>
 
-          {/* Título */}
-          <h3 className="text-sm font-semibold text-origen-bosque mb-2">
-            {title}
-          </h3>
+            {/* Título */}
+            <h3 className="text-sm font-semibold text-origen-bosque mb-2">
+              {title}
+            </h3>
 
-          {/* Texto de ayuda */}
-          <p className="text-xs text-muted-foreground mb-4">
-            {helperText}
-          </p>
+            {/* Texto de ayuda */}
+            <p className="text-xs text-muted-foreground mb-4">
+              {helperText}
+            </p>
 
-          {/* Información de límites */}
-          <p className="text-[10px] text-muted-foreground mb-4">
-            {acceptHint && <><span className="font-medium">{acceptHint}</span> · </>}
-            Máx. {maxSize} MB
-            {resolvedDimensionsHint && <> · {resolvedDimensionsHint}</>}
-          </p>
+            {/* Información de límites */}
+            <p className="text-[10px] text-muted-foreground mb-4">
+              {acceptHint && <><span className="font-medium">{acceptHint}</span> · </>}
+              Máx. {maxSize} MB
+              {resolvedDimensionsHint && <> · {resolvedDimensionsHint}</>}
+            </p>
 
-          {/* Botón de subida */}
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={disabled}
-            className={TINTED_BUTTON}
-          >
-            {buttonText}
-          </Button>
-        </div>
+            {/* Botón de subida */}
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={disabled}
+              className={TINTED_BUTTON}
+            >
+              {buttonText}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Error de validación */}

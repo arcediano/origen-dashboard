@@ -597,6 +597,23 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
   // ── Render ──────────────────────────────────────────────────────────────────
   if (loading) return <PageLoader message="Cargando documentación..." />;
 
+  const censalDateInput = (
+    <DateInput
+      id="censal-issued-at"
+      label="Fecha de emisión (obligatoria)"
+      min={new Date(Date.now() - 90 * 86_400_000).toISOString().split('T')[0]}
+      max={today}
+      value={censalIssuedAt}
+      onChange={(e) => setCensalIssuedAt(e.target.value)}
+      required
+    />
+  );
+  const censalDateHelp = (
+    <p className="text-xs text-text-subtle">
+      Debe haberse emitido hace menos de 90 días (si es más antiguo, descarga uno nuevo en la sede de la Agencia Tributaria: es inmediato). Vale 12 meses desde su emisión.
+    </p>
+  );
+
   const renderLegalDocs = (docs: LegalDocItem[]) => (
     <DocList label="Documentos">
       {docs.map((doc) => {
@@ -717,18 +734,6 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
             <div className="space-y-3">
               {doc.type === 'CENSAL_AEAT' ? (
                 <div className="space-y-3" data-testid="censal-form">
-                  <DateInput
-                    id="censal-issued-at"
-                    label="Fecha de emisión del certificado (obligatoria)"
-                    min={new Date(Date.now() - 90 * 86_400_000).toISOString().split('T')[0]}
-                    max={today}
-                    value={censalIssuedAt}
-                    onChange={(e) => setCensalIssuedAt(e.target.value)}
-                    required
-                  />
-                  <p className="text-xs text-text-subtle">
-                    Debe haberse emitido hace menos de 90 días (si es más antiguo, descarga uno nuevo en la sede de la Agencia Tributaria: es inmediato). Vale 12 meses desde su emisión.
-                  </p>
                   <div role="group" aria-label="Cómo presentar el certificado" className="flex flex-wrap gap-2">
                     {([
                       ['csv', 'Indicar solo el código CSV'],
@@ -753,6 +758,8 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                     </div>
                   ) : censalMode === 'csv' ? (
                     <div className="space-y-2">
+                      {censalDateInput}
+                      {censalDateHelp}
                       <Input
                         id="censal-csv"
                         label="Código seguro de verificación (CSV)"
@@ -775,20 +782,28 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                     </div>
                   ) : (
                     <>
-                      {censalIssuedAt ? (
-                        <FileUpload
-                          value={[]}
-                          onChange={(files) => handleLegalDocUpload('CENSAL_AEAT', files)}
-                          helperText="Sólo PDF · Máx 5MB"
-                          accept=".pdf"
-                          multiple={false}
-                          maxSize={5}
-                        />
-                      ) : (
-                        <p className="text-xs text-text-subtle" role="status">
-                          Indica la fecha de emisión para poder seleccionar el archivo.
-                        </p>
-                      )}
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="censal-file-row">
+                        <div className="sm:w-56 sm:shrink-0">{censalDateInput}</div>
+                        <div className="min-w-0 flex-1">
+                          {censalIssuedAt ? (
+                            <FileUpload
+                              inline
+                              title="Archivo PDF"
+                              value={[]}
+                              onChange={(files) => handleLegalDocUpload('CENSAL_AEAT', files)}
+                              helperText="Elige el certificado"
+                              accept=".pdf"
+                              multiple={false}
+                              maxSize={5}
+                            />
+                          ) : (
+                            <p className="text-xs text-text-subtle" role="status">
+                              Indica la fecha de emisión para poder seleccionar el archivo.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {censalDateHelp}
                       {csvError && (
                         <Alert variant="error">
                           <AlertDescription>{csvError}</AlertDescription>
