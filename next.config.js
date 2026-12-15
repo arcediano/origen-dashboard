@@ -5,9 +5,6 @@ const fs = require("fs");
 const nextConfig = {
   // No anunciar el framework en cada respuesta.
   poweredByHeader: false,
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   // Evita que Next.js confunda el workspace root con directorios padre
   outputFileTracingRoot: path.join(__dirname),
   images: {
