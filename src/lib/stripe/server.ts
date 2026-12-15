@@ -240,15 +240,34 @@ export async function createConnectAccount(params: {
  * @param accountId ID de la cuenta de Stripe
  * @returns Estado de la cuenta
  */
-export async function checkAccountStatus(accountId: string) {
+export async function checkAccountStatus(accountId: string, includePayoutDetails = false) {
   try {
     const account = await stripe.accounts.retrieve(accountId);
 
-    return {
+    const status = {
       chargesEnabled: account.charges_enabled,
       payoutsEnabled: account.payouts_enabled,
       detailsSubmitted: account.details_submitted,
       requiresAction: !account.details_submitted,
+    };
+    if (!includePayoutDetails) return status;
+
+    const bank = account.external_accounts?.data.find(
+      (item): item is Stripe.BankAccount =>
+        item.object === 'bank_account' &&
+        item.default_for_currency === true &&
+        item.currency === account.default_currency,
+    );
+
+    return {
+      ...status,
+      requirementsDue: [...new Set([
+        ...(account.requirements?.currently_due ?? []),
+        ...(account.requirements?.past_due ?? []),
+      ])],
+      pendingVerification: Boolean(account.requirements?.pending_verification?.length),
+      disabledReason: account.requirements?.disabled_reason ?? null,
+      bankLast4: bank && /^\d{4}$/.test(bank.last4) ? bank.last4 : null,
     };
   } catch (error) {
     console.error('Error checking account status:', error);

@@ -11,6 +11,8 @@
  *
  * Respuesta:
  *   { chargesEnabled, payoutsEnabled, detailsSubmitted }
+ *   Con include=payout: requisitos y los últimos cuatro dígitos de la cuenta
+ *   bancaria predeterminada para la moneda de liquidación, si Stripe los expone.
  *
  *   - detailsSubmitted: true → el productor completó el formulario de Stripe
  *   - chargesEnabled: true → la cuenta puede recibir pagos (verificación completa)
@@ -86,12 +88,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const status = await checkAccountStatus(accountId);
+    const status = await checkAccountStatus(accountId, searchParams.get('include') === 'payout');
 
     return NextResponse.json({
       success: true,
       data: status,
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Error verificando estado de cuenta Stripe:', error);
     return NextResponse.json(

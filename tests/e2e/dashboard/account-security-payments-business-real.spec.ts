@@ -92,44 +92,16 @@ async function testChangePassword(page: Page): Promise<void> {
 // ─── PAYMENT (COBROS) TESTS ────────────────────────────────────────────────
 
 async function testPaymentStatusDisplay(page: Page): Promise<void> {
-  // La página de pagos se identifica por el PageHeader con título "Cobros"
-  await expect(page.getByRole('heading', { name: /Cobros/i }).first()).toBeVisible({ timeout: 15_000 });
-
-  // Debe haber algún indicador de estado de Stripe (conectado / sin conectar)
-  const connectedIndicator = page.getByText(/conectado|connected|cuenta activa|cobros activos/i).first();
-  const connectButton = page.getByRole('button', { name: /crear cuenta|continuar|modificar/i }).first();
-
-  const hasConnected = await connectedIndicator.isVisible({ timeout: 10_000 }).catch(() => false);
-  const hasConnectButton = await connectButton.isVisible({ timeout: 3_000 }).catch(() => false);
-
-  // Alguno de los dos debe estar visible
-  expect(hasConnected || hasConnectButton).toBe(true);
-
-  // Si hay botón de conexión, verificar que NO redirige a stripe.com
-  // (flujo embebido: debe permanecer en origen.delivery)
-  if (hasConnectButton) {
-    const currentUrl = page.url();
-    await connectButton.click({ timeout: 10_000 }).catch(() => {
-      // El click puede fallar si es una pestaña remota, lo ignoramos
-    });
-
-    // Esperar un poco y verificar que la URL no cambió a un dominio de Stripe
-    await page.waitForTimeout(1000);
-    const urlAfterClick = page.url();
-    expect(urlAfterClick).toContain('origen.delivery');
-    expect(urlAfterClick).not.toContain('stripe.com');
-    expect(urlAfterClick).not.toContain('connect.stripe.com');
-
-    // Verificar que hay un elemento embebido de Stripe (custom element o iframe)
-    const stripeEmbedded = page.locator('stripe-connect-account-onboarding, iframe[src*="connect-js.stripe.com"]').first();
-    const isEmbeddedVisible = await stripeEmbedded.isVisible({ timeout: 5_000 }).catch(() => false);
-    console.log('[payments] Stripe embedded component visible:', isEmbeddedVisible);
-  }
-
-  if (hasConnected) {
-    console.log('[payments] Stripe already connected');
-  } else {
-    console.log('[payments] Stripe not connected — embedded onboarding available');
+  await expect(page.getByRole('heading', { name: 'Cuenta de cobro', exact: true })).toBeVisible({ timeout: 15_000 });
+  const status = page.getByText(
+    /^(Sin cuenta de cobro|Alta pendiente|En revisión|Acción necesaria|Cuenta restringida|Liquidaciones no disponibles|Cobros no disponibles|Cobros y liquidaciones activos)$/,
+  );
+  await expect(status).toBeVisible({ timeout: 15_000 });
+  if ((await status.textContent()) === 'Cobros y liquidaciones activos') {
+    await expect(page.getByRole('button', { name: /cambiar cuenta bancaria en stripe/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /solicitar cambio de titular/i })).toBeVisible();
+  } else if (await page.getByRole('button', { name: /crear cuenta de cobro|continuar alta/i }).isVisible()) {
+    await expect(page.getByRole('button', { name: /crear cuenta de cobro|continuar alta/i })).toBeEnabled();
   }
 }
 

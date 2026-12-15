@@ -16,6 +16,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { authenticatePage } from '../helpers/jwt-cookie';
+import { mockStripePayoutStatus } from '../helpers/stripe-payout-status';
 
 // ─── HELPERS DE AUTH ─────────────────────────────────────────────────────────
 
@@ -609,6 +610,7 @@ test.describe('/dashboard/settings/payout-account', () => {
   });
 
   test('muestra estado pendiente (Stripe creado pero sin verificar)', async ({ page }) => {
+    await mockStripePayoutStatus(page, () => ({ detailsSubmitted: false }));
     await page.route('**/api/v1/producers/profile', (route) =>
       route.fulfill({
         status: 200,
@@ -620,13 +622,14 @@ test.describe('/dashboard/settings/payout-account', () => {
     );
 
     await navigateTo(page, '/dashboard/settings/payout-account');
-    await expect(page.getByText(/onboarding pendiente/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/alta pendiente/i)).toBeVisible({ timeout: 10_000 });
     await expect(
-      page.getByRole('button', { name: /continuar onboarding de stripe/i }),
+      page.getByRole('button', { name: /continuar alta en stripe/i }),
     ).toBeVisible();
   });
 
   test('muestra estado conectado (Stripe activo)', async ({ page }) => {
+    await mockStripePayoutStatus(page, () => ({}));
     await page.route('**/api/v1/producers/profile', (route) =>
       route.fulfill({
         status: 200,
@@ -642,14 +645,16 @@ test.describe('/dashboard/settings/payout-account', () => {
     );
 
     await navigateTo(page, '/dashboard/settings/payout-account');
-    await expect(page.getByText(/cobros activos/i)).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/tu cuenta está lista para recibir pagos/i)).toBeVisible();
+    await expect(page.getByText('Cobros y liquidaciones activos')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Terminada en 1234')).toBeVisible();
     await expect(
-      page.getByRole('button', { name: /modificar cuenta en stripe/i }),
+      page.getByRole('button', { name: /cambiar cuenta bancaria en stripe/i }),
     ).toBeVisible();
   });
 
-  test('muestra los términos aceptados cuando existen', async ({ page }) => {
+  test('al volver de Stripe refresca las liquidaciones y el banco de destino', async ({ page }) => {
+    let updated = false;
+    await mockStripePayoutStatus(page, () => updated ? { payoutsEnabled: false, bankLast4: '5678' } : {});
     await page.route('**/api/v1/producers/profile', (route) =>
       route.fulfill({
         status: 200,
@@ -665,7 +670,13 @@ test.describe('/dashboard/settings/payout-account', () => {
     );
 
     await navigateTo(page, '/dashboard/settings/payout-account');
-    await expect(page.getByText(/terms aceptados/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Terminada en 1234')).toBeVisible({ timeout: 10_000 });
+    updated = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByText('Liquidaciones no disponibles')).toBeVisible();
+    await expect(page.getByText('Terminada en 5678')).toBeVisible();
+    await expect(page.getByText('Cobros y liquidaciones activos')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /solicitar cambio de titular/i })).toHaveAttribute('href', /^mailto:/);
   });
 
   test('muestra error si la API falla', async ({ page }) => {
@@ -714,8 +725,8 @@ test.describe('/dashboard/settings/payout-account', () => {
       }),
     );
     await navigateTo(page, '/dashboard/settings/payout-account');
-    await expect(page.getByText(/estado de la cuenta de cobro/i)).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/proximos pasos/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /conecta stripe para empezar a cobrar/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /solicitar cambio de titular/i })).toHaveCount(0);
   });
 
   test('muestra el botón de retroceso (back button)', async ({ page }) => {

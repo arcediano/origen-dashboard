@@ -1,505 +1,290 @@
-/**
- * @page Account - Cuenta de cobro (Stripe)
- * @version 2.2.0
- * @description Configuración de la cuenta de cobro (verificación, datos bancarios, Stripe) dentro de Configuraciones. Lo que se va a cobrar
- * y los pagos pendientes viven en Finanzas → Cobros y pagos (/dashboard/finances). Panel de cobros y liquidación, con componentes de UX Library.
- * StatCard (en grid manual, no StatGrid -- ver comentario junto a su uso)
- * para el estado de la cuenta, Card variant="section" para secciones,
- * Alert para mensajes de estado, y soporte para Stripe dashboard link.
- */
-
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  Alert, AlertDescription, Badge, Button, Card, CardContent, MobilePullRefresh,
+  NAV_HEIGHT_MOBILE_DASHBOARD, PageError, PageLoader, appShellPaddingClass,
+} from '@arcediano/ux-library';
+import { ArrowUpRight, CreditCard, Loader2, RefreshCw } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { Button, Badge, Card, CardContent, CardHeader, CardTitle, CardIconHeader, Alert, AlertDescription, PageLoader, PageError, MobilePullRefresh, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, toast } from '@arcediano/ux-library';
-import { CreditCard, CheckCircle2, AlertCircle, ArrowUpRight, Landmark, ShieldCheck, CircleEllipsis, Loader2, X } from 'lucide-react';
-import { loadProducerProfile } from '@/lib/api/onboarding';
-import { cn } from '@/lib/utils';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
-import { openStripeDashboard } from '@/lib/stripe/connect-client';
-import { useReadiness } from '@/contexts/ReadinessContext';
-import { useStripeConnectPolling } from '@/lib/stripe/use-stripe-connect-polling';
 import { StripeConnectOnboarding } from '@/components/features/stripe/stripe-connect-onboarding';
+import { useReadiness } from '@/contexts/ReadinessContext';
+import { loadProducerProfile } from '@/lib/api/onboarding';
+import { openStripeDashboard } from '@/lib/stripe/connect-client';
+import { getPayoutAccountStage, type StripePayoutStatus } from '@/lib/stripe/payout-account-status';
+import { describeStripeRequirements } from '@/lib/stripe/requirement-labels';
+import { useStripeConnectPolling } from '@/lib/stripe/use-stripe-connect-polling';
 
-interface StripeStatusResponse {
-  success: boolean;
-  data?: {
-    chargesEnabled?: boolean;
-    detailsSubmitted?: boolean;
-  };
-  error?: string;
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_PRODUCER_SUPPORT_EMAIL || 'dev@origen.es';
+const TITLE_CHANGE_HREF = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Solicitud de cambio de titular de Stripe')}`;
+
+const COPY = {
+  empty: {
+    label: 'Sin cuenta de cobro',
+    title: 'Conecta Stripe para empezar a cobrar',
+    description: 'Completa el alta aquí mismo. Ten a mano tus datos fiscales y tu cuenta bancaria.',
+  },
+  incomplete: {
+    label: 'Alta pendiente',
+    title: 'Completa el alta de Stripe',
+    description: 'Continúa con la misma cuenta para enviar a Stripe los datos que faltan.',
+  },
+  review: {
+    label: 'En revisión',
+    title: 'Stripe está revisando tus datos',
+    description: 'No tienes que reenviar el formulario. Puedes consultar el estado desde aquí.',
+  },
+  action: {
+    label: 'Acción necesaria',
+    title: 'Stripe necesita que revises tus datos',
+    description: 'Consulta en Stripe qué debes aportar para evitar o resolver interrupciones en los pagos.',
+  },
+  restricted: {
+    label: 'Cuenta restringida',
+    title: 'Stripe ha restringido la cuenta',
+    description: 'Revisa el aviso en Stripe. Si no puedes acceder, contacta con soporte de Origen.',
+  },
+  'payouts-disabled': {
+    label: 'Liquidaciones no disponibles',
+    title: 'Stripe no puede transferir dinero a tu banco',
+    description: 'Abre Stripe para comprobar el estado de la cuenta bancaria y si hay alguna acción pendiente.',
+  },
+  'charges-disabled': {
+    label: 'Cobros no disponibles',
+    title: 'Stripe no tiene habilitados los cobros',
+    description: 'Consulta en Stripe el estado de tu cuenta antes de dar los cobros por activos.',
+  },
+  active: {
+    label: 'Cobros y liquidaciones activos',
+    title: 'Tu cuenta de cobro está lista',
+    description: 'Puedes cambiar de banco en Stripe sin volver a conectar tu cuenta.',
+  },
+  unknown: {
+    label: 'Estado sin confirmar',
+    title: 'No pudimos comprobar el estado en Stripe',
+    description: 'Actualiza el estado para comprobar si puedes recibir dinero en tu banco.',
+  },
+} satisfies Record<ReturnType<typeof getPayoutAccountStage>, { label: string; title: string; description: string }>;
+
+interface PaymentState {
+  accountId: string | null;
+  onboardingContext: { businessName?: string; website?: string };
+  stripe: StripePayoutStatus | null;
 }
 
 export default function PaymentsPage() {
   const router = useRouter();
-  const isFirstLoad = useRef(true);
-  const embeddedPanelRef = useRef<HTMLDivElement>(null);
-  const prevConnectedRef = useRef<boolean | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { refetch: refetchReadiness } = useReadiness();
+  const embeddedPanel = useRef<HTMLDivElement>(null);
+  const actionButton = useRef<HTMLButtonElement>(null);
+  const refreshInFlight = useRef<Promise<void> | null>(null);
+  const [payment, setPayment] = useState<PaymentState | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [stripeError, setStripeError] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(true);
   const [isOpeningStripe, setIsOpeningStripe] = useState(false);
-  const [showEmbeddedOnboarding, setShowEmbeddedOnboarding] = useState(false);
-  const [isConnected, setIsConnected] = useState<boolean | null>(null);
-  const [stripeAccountId, setStripeAccountId] = useState<string | null>(null);
-  const [acceptedTermsAt, setAcceptedTermsAt] = useState<string | null>(null);
-  const [businessName, setBusinessName] = useState<string | null>(null);
-  const [website, setWebsite] = useState<string | null>(null);
-  const [firstName, setFirstName] = useState<string | null>(null);
-  const [lastName, setLastName] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
-  // Extraer loadPaymentState a useCallback para reutilizar en múltiples efectos
-  const { readiness, refetch: refetchReadiness } = useReadiness();
-  const isValidating = readiness?.payment.status === 'PENDING_VERIFICATION' && readiness.payment.requirementsDue.length === 0;
-
-  const loadPaymentState = useCallback(async () => {
-    try {
-      const response = await loadProducerProfile();
-      const story = response?.data?.story;
-      const fiscal = response?.data?.fiscal;
-      const payment = response?.data?.payment;
-
-      setIsConnected(!!payment?.stripeConnected);
-      setStripeAccountId(payment?.stripeAccountId ?? null);
-      setAcceptedTermsAt(payment?.acceptedTermsAt ?? null);
-      setBusinessName(story?.businessName ?? fiscal?.businessName ?? null);
-      setWebsite(story?.website ?? null);
-      // Nota: firstName, lastName, email no están disponibles en OnboardingData
-      // Se obtienen del contexto de autenticación si es necesario
-      setFirstName(null);
-      setLastName(null);
-      setUserEmail(null);
-      // Mantener el dashboard y el menú del avatar en sincronía con lo que muestra esta página.
-      void refetchReadiness();
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Error al cargar estado de cobros');
-    }
+  const refresh = useCallback(() => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    setIsRefreshing(true);
+    setLoadError(false);
+    const request = (async () => {
+      try {
+        const { data } = await loadProducerProfile();
+        const accountId = data?.payment?.stripeAccountId ?? null;
+        const onboardingContext = {
+          businessName: data?.story?.businessName ?? data?.fiscal?.businessName ?? undefined,
+          website: data?.story?.website ?? undefined,
+        };
+        let stripe: StripePayoutStatus | null = null;
+        if (accountId) {
+          try {
+            const response = await fetch(
+              `/api/stripe/status?accountId=${encodeURIComponent(accountId)}&include=payout`,
+              { cache: 'no-store' },
+            );
+            if (!response.ok) throw new Error(`Stripe status: ${response.status}`);
+            const result = await response.json() as { success: boolean; data?: StripePayoutStatus };
+            if (!result.success || !Array.isArray(result.data?.requirementsDue)) {
+              throw new Error('Stripe status response missing payout details');
+            }
+            stripe = result.data;
+          } catch (error) {
+            console.warn('No se pudo consultar el estado de liquidaciones:', error);
+          }
+        }
+        setPayment({ accountId, onboardingContext, stripe });
+        void refetchReadiness();
+      } catch (error) {
+        console.warn('No se pudo cargar el perfil de cobros:', error);
+        setLoadError(true);
+        setPayment(current => current ? { ...current, stripe: null } : null);
+      } finally {
+        refreshInFlight.current = null;
+        setIsRefreshing(false);
+      }
+    })();
+    refreshInFlight.current = request;
+    return request;
   }, [refetchReadiness]);
 
-  const paymentStage = isConnected
-    ? 'connected'
-    : stripeAccountId
-      ? 'pending'
-      : 'empty';
-
-  // Efecto de montaje inicial
   useEffect(() => {
-    let mounted = true;
+    void refresh();
+  }, [refresh]);
 
-    const initialize = async () => {
-      setIsLoading(true);
-      setLoadError(null);
-      await loadPaymentState();
-      if (mounted) {
-        setIsLoading(false);
-        isFirstLoad.current = false;
-      }
-    };
-
-    void initialize();
-
-    return () => {
-      mounted = false;
-    };
-  }, [loadPaymentState]);
-
-  // Efecto para refresco automático al volver de Stripe
+  const accountId = payment?.accountId;
   useEffect(() => {
-    let mounted = true;
-
-    const handleVisibilityChange = async () => {
-      // Solo actuar si la pestaña es visible y existe una cuenta Stripe asociada
-      if (document.visibilityState === 'visible' && stripeAccountId) {
-        if (!mounted) return;
-
-        setIsRefreshing(true);
-
-        try {
-          // Recargar el perfil del productor
-          await loadPaymentState();
-
-          // Adicionalmente, verificar el estado actual de la cuenta en Stripe
-          const statusRes = await fetch(
-            `/api/stripe/status?accountId=${encodeURIComponent(stripeAccountId)}`
-          );
-
-          if (!mounted) return;
-
-          if (statusRes.ok) {
-            const json = await statusRes.json() as StripeStatusResponse;
-            if (json.success && json.data?.chargesEnabled !== undefined) {
-              // Reflejar el nuevo estado de forma optimista
-              setIsConnected(json.data.chargesEnabled);
-            }
-          } else {
-            // Si el endpoint falla, degradar silenciosamente (no mostrar error)
-            console.warn('No se pudo refrescar el estado de Stripe:', statusRes.statusText);
-          }
-        } catch (error) {
-          // Degradar silenciosamente en caso de error en el refresco en segundo plano
-          console.warn(
-            'Error refrescando estado de Stripe:',
-            error instanceof Error ? error.message : String(error)
-          );
-        } finally {
-          if (mounted) setIsRefreshing(false);
-        }
-      }
+    if (!accountId) return;
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
     };
-
-    // Registrar listener de visibilidad
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
+    window.addEventListener('focus', refreshVisible);
+    document.addEventListener('visibilitychange', refreshVisible);
     return () => {
-      mounted = false;
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', refreshVisible);
+      document.removeEventListener('visibilitychange', refreshVisible);
     };
-  }, [stripeAccountId, loadPaymentState]);
+  }, [accountId, refresh]);
 
-  // Refresco real del estado embebido — no depende de visibilitychange.
-  // Nivel rápido mientras el panel está abierto, nivel lento (más
-  // espaciado) mientras la cuenta sigue "pending" con el panel cerrado,
-  // para cubrir verificaciones de Stripe que se completan en segundo
-  // plano. Ver D1 del plan de desarrollo para la justificación de por
-  // qué se consulta loadPaymentState() (BD) y no /api/stripe/status
-  // (Stripe en vivo) en cada tick.
-  //
-  // La mecánica vive en useStripeConnectPolling porque el paso 6 del
-  // wizard de onboarding sufre exactamente el mismo problema y usa el
-  // mismo hook (Etapa 5 del plan de desarrollo).
-  const isFastTier = showEmbeddedOnboarding && paymentStage !== 'connected';
-  const isSlowTier = !showEmbeddedOnboarding && paymentStage === 'pending';
-
+  const stage = getPayoutAccountStage(Boolean(accountId), payment?.stripe ?? null);
+  const active = stage === 'active';
   useStripeConnectPolling({
-    active: isFastTier || isSlowTier,
-    fastTier: isFastTier,
-    onTick: loadPaymentState,
+    active: stage === 'review',
+    fastTier: false,
+    onTick: refresh,
   });
 
-  // Aviso explícito cuando la cuenta pasa a activa mientras el usuario
-  // sigue en la página (heurística de Nielsen "visibilidad del estado
-  // del sistema") — solo en una transición real false -> true, nunca en
-  // la carga inicial (isConnected arranca en null, no en false).
   useEffect(() => {
-    if (prevConnectedRef.current === false && isConnected === true) {
-      setShowEmbeddedOnboarding(false);
-      toast({
-        title: 'Tu cuenta de Stripe está activa',
-        description: 'Ya puedes recibir pagos en tu cuenta.',
-        variant: 'success',
-      });
-    }
-    prevConnectedRef.current = isConnected;
-  }, [isConnected]);
+    if (showOnboarding) embeddedPanel.current?.scrollIntoView({ block: 'nearest' });
+  }, [showOnboarding]);
 
-  // Red de seguridad para scrollIntoView del panel embebido (Etapa 3, 3.3)
-  useEffect(() => {
-    if (showEmbeddedOnboarding && paymentStage !== 'connected') {
-      embeddedPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [showEmbeddedOnboarding]);
+  const closeOnboarding = useCallback(async () => {
+    setShowOnboarding(false);
+    await refresh();
+    actionButton.current?.focus();
+  }, [refresh]);
 
-  const handleOpenStripe = async () => {
+  const openDashboard = async () => {
+    if (!accountId) return;
     setIsOpeningStripe(true);
-    setLoadError(null);
-    setShowEmbeddedOnboarding(true);
-    setIsOpeningStripe(false);
-  };
-
-  const handleCloseEmbedded = () => {
-    setShowEmbeddedOnboarding(false);
-  };
-
-  const handleEmbeddedVerified = async () => {
-    // El componente se encargó de verificar y guardar
-    // Ahora recargamos el estado para reflejar los cambios
-    setShowEmbeddedOnboarding(false);
-    await loadPaymentState();
-  };
-
-  const handleOpenDashboard = async () => {
-    setIsOpeningStripe(true);
-    setLoadError(null);
-
+    setStripeError(null);
     try {
-      if (stripeAccountId) {
-        await openStripeDashboard(stripeAccountId);
-      }
+      await openStripeDashboard(accountId);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'No se pudo abrir el panel de Stripe');
+      setStripeError(error instanceof Error ? error.message : 'No se pudo abrir Stripe. Inténtalo de nuevo.');
+      void refresh();
+    } finally {
       setIsOpeningStripe(false);
     }
   };
 
-  // Contenido del Alert según el estado del pago. Antes había un segundo
-  // párrafo aparte (getBankAccountHelpText) que decía prácticamente lo
-  // mismo para el caso "connected" -- se fusiona en un único mensaje para
-  // no repetir el mismo aviso dos veces y ahorrar scroll en móvil.
-  const getAlertContent = () => {
-    if (paymentStage === 'connected') {
-      return 'Si necesitas cambiar tu cuenta bancaria o actualizar datos de pago, pulsa "Modificar cuenta en Stripe": se abre en una pestaña nueva y no pierdes esta página. Tu historial de cobros y configuración permanecerán intactos.';
-    }
-    return 'El formulario se abre aquí mismo, sin salir de Origen. Ten a mano tu IBAN, tu DNI/NIE o CIF y tu móvil: Stripe te enviará un código por SMS para verificar tu identidad (es un paso de seguridad de Stripe, solo la primera vez).';
-  };
+  if (!payment && !loadError) return <PageLoader className="animate-fade-in" />;
 
-  if (isFirstLoad.current && isLoading) {
-    return <PageLoader className="animate-fade-in" />;
-  }
+  const content = COPY[stage];
+  const canStartOnboarding = stage === 'empty' || stage === 'incomplete';
+  const requirements = stage === 'action' ? describeStripeRequirements(payment?.stripe?.requirementsDue ?? []) : [];
+  const actionLabel = showOnboarding ? 'Cerrar formulario' :
+    stage === 'empty' ? 'Crear cuenta de cobro' :
+      stage === 'incomplete' ? 'Continuar alta en Stripe' :
+        active || stage === 'payouts-disabled' ? 'Cambiar cuenta bancaria en Stripe' :
+          stage === 'action' ? 'Revisar requisitos en Stripe' : 'Abrir Stripe';
 
   return (
-    <div className="w-full">
-      <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
-        <PageHeader
-          title="Cuenta de cobro"
-          description="Tu cuenta de Stripe: verificación, datos bancarios y cómo funcionan los pagos"
-          badgeIcon={CreditCard}
-          badgeText="Stripe"
-          tooltip="Cuenta de cobro"
-          tooltipDetailed="Conecta y gestiona tu cuenta de Stripe para recibir pagos, revisar verificaciones y evitar bloqueos."
-          showBackButton
-          onBack={() => router.push('/dashboard/settings')}
-        />
-
-        {loadError && !isLoading ? (
-          <PageError
-            message={loadError}
-            onRetry={() => {
-              setLoadError(null);
-              setIsLoading(true);
-              void loadPaymentState();
-            }}
-          />
-        ) : (
-          <MobilePullRefresh
-            onRefresh={async () => {
-              setIsRefreshing(true);
-              try {
-                await loadPaymentState();
-              } catch (error) {
-                console.warn('Error refrescando datos:', error);
-              } finally {
-                setIsRefreshing(false);
-              }
-            }}
-          >
-            <div className="space-y-4 sm:space-y-6">
-              {/* Hero Section - Card variant="section" + CardIconHeader */}
-              <Card variant="section" padding="none">
-                <div className="p-4 sm:p-5 lg:p-6">
-                  <div className="flex flex-col gap-3 sm:gap-4 lg:gap-5 lg:flex-row lg:items-end lg:justify-between">
-                    <div className="max-w-2xl">
-                      <CardIconHeader
-                        icon={<CreditCard className="h-6 w-6 text-hoja-tinta" aria-hidden="true" />}
-                        title="Panel de cobros y liquidación"
-                        size="md"
-                      />
-                      <h2 className="mt-3 text-lg sm:text-xl lg:text-2xl font-bold text-origen-bosque leading-tight">
-                        {paymentStage === 'connected'
-                          ? 'Tu cuenta está lista para recibir pagos'
-                          : paymentStage === 'pending'
-                            ? (isValidating ? 'Stripe está validando tu cuenta' : 'Te queda un paso para activar los cobros')
-                            : 'Conecta Stripe para empezar a cobrar'}
-                      </h2>
-                      <p className="mt-2 max-w-xl text-sm sm:text-base leading-relaxed text-text-subtle">
-                        {paymentStage === 'pending' && isValidating
-                          ? 'Has completado el alta. Stripe está comprobando tus datos: suele tardar unos minutos y, como máximo, 1-2 días laborables. Esta página se actualiza sola y te avisaremos cuando los cobros estén activos.'
-                          : 'Revisa estado, verificación y acceso directo a Stripe para activar o actualizar tus datos de cobro.'}
-                      </p>
-                    </div>
-
-                    <div className="flex w-full flex-col gap-3 sm:w-auto lg:min-w-[300px]">
-                      <div className="flex flex-wrap gap-2 items-center">
-                        <Badge
-                          variant={paymentStage === 'connected' ? 'success' : paymentStage === 'pending' ? 'warning' : 'neutral'}
-                          size="sm"
-                          className="flex items-center gap-1.5"
-                        >
-                          {paymentStage === 'connected' ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : paymentStage === 'pending' ? <CircleEllipsis className="h-3.5 w-3.5" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />}
-                          {paymentStage === 'connected' ? 'Cobros activos' : paymentStage === 'pending' ? (isValidating ? 'En validación por Stripe' : 'Onboarding pendiente') : 'Sin cuenta de cobro'}
-                        </Badge>
-                        {acceptedTermsAt && (
-                          <Badge variant="outline" size="sm" className="flex items-center gap-1.5">
-                            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                            Terminos aceptados
-                          </Badge>
-                        )}
-                        {isRefreshing && (
-                          <span className="inline-flex items-center gap-1.5">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-hoja-tinta" aria-hidden="true" />
-                          </span>
-                        )}
-                      </div>
-
-                      <Button
-                        onClick={
-                          paymentStage === 'connected'
-                            ? handleOpenDashboard
-                            : showEmbeddedOnboarding
-                              ? handleCloseEmbedded
-                              : handleOpenStripe
-                        }
-                        variant={showEmbeddedOnboarding && paymentStage !== 'connected' ? 'outline' : 'primary'}
-                        disabled={isOpeningStripe}
-                        className={cn('w-full sm:w-auto min-h-[44px]', showEmbeddedOnboarding && paymentStage !== 'connected' && TINTED_BUTTON)}
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          {isOpeningStripe ? (
-                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          ) : showEmbeddedOnboarding && paymentStage !== 'connected' ? (
-                            <X className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                          )}
-                          <span>
-                            {isOpeningStripe
-                              ? 'Abriendo Stripe...'
-                              : showEmbeddedOnboarding && paymentStage !== 'connected'
-                                ? 'Cerrar formulario'
-                                : paymentStage === 'connected'
-                                  ? 'Modificar cuenta en Stripe'
-                                  : paymentStage === 'pending'
-                                    ? 'Continuar onboarding de Stripe'
-                                    : 'Crear cuenta de cobro'}
-                          </span>
-                        </span>
-                      </Button>
-                    </div>
-                  </div>
-
-                  {showEmbeddedOnboarding && paymentStage !== 'connected' && (
-                    <div
-                      ref={embeddedPanelRef}
-                      className="mt-4 sm:mt-5 lg:mt-6 border-t border-border-subtle pt-4 sm:pt-5"
-                      aria-live="polite"
-                    >
-                      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-subtle">
-                        {paymentStage === 'pending' ? 'Continuar onboarding' : 'Crear cuenta Stripe'}
-                      </p>
-                      <StripeConnectOnboarding
-                        stripeAccountId={stripeAccountId}
-                        source="account_payments"
-                        onboardingContext={{
-                          email: userEmail ?? undefined,
-                          firstName: firstName ?? undefined,
-                          lastName: lastName ?? undefined,
-                          businessName: businessName ?? undefined,
-                          website: website ?? undefined,
-                        }}
-                        onVerified={handleEmbeddedVerified}
-                      />
-                    </div>
+    <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
+      <PageHeader
+        title="Cuenta de cobro"
+        description="Gestiona la cuenta bancaria donde recibes tus liquidaciones."
+        badgeIcon={CreditCard}
+        badgeText="Stripe"
+        showBackButton
+        onBack={() => router.push('/dashboard/settings')}
+      />
+      {loadError ? (
+        <PageError message="No se pudo cargar la cuenta de cobro." onRetry={() => void refresh()} />
+      ) : payment && (
+        <MobilePullRefresh onRefresh={refresh}>
+          <Card variant="section" padding="none">
+            <CardContent className="space-y-5 p-4 sm:p-6">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="space-y-2" aria-live="polite">
+                  <Badge variant={active ? 'success' : stage === 'empty' || stage === 'unknown' ? 'neutral' : 'warning'} size="sm">
+                    {content.label}
+                  </Badge>
+                  <h2 className="text-xl font-semibold text-origen-bosque">{content.title}</h2>
+                  <p className="max-w-2xl text-sm text-text-subtle">{content.description}</p>
+                  {requirements.length > 0 && (
+                    <ul className="list-disc space-y-1 pl-5 text-sm text-text-subtle">
+                      {requirements.map(requirement => <li key={requirement}>{requirement}</li>)}
+                    </ul>
                   )}
                 </div>
-              </Card>
-
-              <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
-                <Card className="rounded-xl sm:rounded-2xl" padding="none">
-                  <CardHeader className="p-4 sm:p-5 lg:p-6 border-b border-border-subtle">
-                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                      <Landmark className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
-                      Estado de la cuenta de cobro
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 sm:p-5 lg:p-6">
-                    {/*
-                      Filas compactas (text-sm/text-xs, patrón de
-                      security/page.tsx) en vez de StatCard: 3 datos de
-                      estado/identificador no son KPIs -- ni el componente
-                      ni su tamaño tipográfico encajaban con ningún patrón
-                      real del resto de la sección "Cuenta".
-                    */}
-                    <div className="divide-y divide-border-subtle">
-                      <div className="flex items-center justify-between gap-3 py-3 first:pt-0">
-                        <span className="text-sm font-medium text-text-subtle">Stripe</span>
-                        <div className="text-right">
-                          <p className="text-sm font-bold text-origen-bosque">
-                            {paymentStage === 'connected' ? 'Operativo' : paymentStage === 'pending' ? (isValidating ? 'En validación' : 'Pendiente') : 'No configurado'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {paymentStage === 'connected' ? 'Puedes editar tus datos cuando lo necesites.' : paymentStage === 'pending' ? (isValidating ? 'Stripe está validando tus datos; no hace falta que hagas nada.' : 'Verificación todavía en curso.') : 'Todavía no has iniciado el alta.'}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 py-3">
-                        <span className="text-sm font-medium text-text-subtle">Verificación</span>
-                        <div className="text-right">
-                          <p className="text-sm font-bold text-origen-bosque">
-                            {acceptedTermsAt ? new Date(acceptedTermsAt).toLocaleDateString('es-ES') : 'Pendiente'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">Aceptación de términos de cobro.</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 py-3 last:pb-0">
-                        <span className="text-sm font-medium text-text-subtle shrink-0">Cuenta</span>
-                        <div className="text-right min-w-0">
-                          <p className="text-sm font-bold text-origen-bosque break-all">
-                            {stripeAccountId ?? 'Se generará al iniciar el alta'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">Identificador técnico de tu cuenta Stripe.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <Alert variant={paymentStage === 'connected' ? 'success' : 'default'} className="mt-4">
-                      <AlertDescription>
-                        {getAlertContent()}
-                      </AlertDescription>
-                    </Alert>
-                  </CardContent>
-                </Card>
-
-                <Card variant="section" className="rounded-xl sm:rounded-2xl" padding="none">
-                  <CardHeader className="p-4 sm:p-5 lg:p-6 border-b border-border-subtle">
-                    <CardIconHeader
-                      icon={<ShieldCheck className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />}
-                      title="Próximos pasos"
-                      size="md"
-                    />
-                  </CardHeader>
-                  <CardContent className="space-y-3 p-4 sm:p-5 lg:p-6">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between rounded-xl border border-border-subtle bg-surface-alt p-4 min-h-[44px] sm:min-h-auto">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-origen-bosque">{paymentStage === 'empty' ? 'Inicia tu cuenta Stripe' : paymentStage === 'pending' ? 'Completa la verificacion pendiente' : 'Mantén tus datos al dia'}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{paymentStage === 'empty' ? 'Sin cuenta activa no podrás recibir liquidaciones.' : paymentStage === 'pending' ? 'Finaliza el alta para habilitar cobros.' : 'Actualiza datos fiscales o bancarios cuando cambien.'}</p>
-                      </div>
-                      <Badge
-                        variant={paymentStage === 'empty' ? 'neutral' : paymentStage === 'pending' ? 'warning' : 'success'}
-                        size="xs"
-                        className="shrink-0 w-fit"
-                      >
-                        {paymentStage === 'empty' ? 'Pendiente' : paymentStage === 'pending' ? 'En progreso' : 'Hecho'}
-                      </Badge>
-                    </div>
-
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between rounded-xl border border-border-subtle bg-surface-alt p-4 min-h-[44px] sm:min-h-auto">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-origen-bosque">Documentacion y verificacion</p>
-                        <p className="mt-1 text-xs text-muted-foreground">Ten a mano documentación fiscal y bancaria para evitar pausas de pago.</p>
-                      </div>
-                      <Badge
-                        variant={paymentStage === 'connected' ? 'success' : 'neutral'}
-                        size="xs"
-                        className="shrink-0 w-fit"
-                      >
-                        {paymentStage === 'connected' ? 'Hecho' : 'Pendiente'}
-                      </Badge>
-                    </div>
-
-                    <div className="rounded-xl border border-border-subtle bg-surface-alt p-4">
-                      <p className="text-sm font-medium text-origen-bosque">Acceso directo y seguro</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Siempre entrarás con un enlace temporal válido generado para tu cuenta.</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                <div className="flex flex-col items-stretch gap-2 md:shrink-0 md:items-end">
+                  {(showOnboarding || stage !== 'review') && (
+                    <Button
+                      ref={actionButton}
+                      className="min-h-[44px] whitespace-normal"
+                      variant={showOnboarding ? 'outline' : 'primary'}
+                      disabled={isOpeningStripe}
+                      onClick={() => {
+                        if (showOnboarding) void closeOnboarding();
+                        else if (canStartOnboarding) setShowOnboarding(true);
+                        else void openDashboard();
+                      }}
+                    >
+                      {isOpeningStripe ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> :
+                        !canStartOnboarding && !showOnboarding && <ArrowUpRight className="mr-2 h-4 w-4" aria-hidden="true" />}
+                      {isOpeningStripe ? 'Abriendo Stripe…' : actionLabel}
+                    </Button>
+                  )}
+                  {accountId && (
+                    <Button variant="ghost" className="min-h-[44px]" disabled={isRefreshing} onClick={() => void refresh()}>
+                      <RefreshCw className={`mr-2 h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+                      {isRefreshing ? 'Actualizando…' : 'Actualizar estado'}
+                    </Button>
+                  )}
+                </div>
               </div>
-
-            </div>
-          </MobilePullRefresh>
-        )}
-      </div>
+              {stripeError && (
+                <Alert variant="default" role="alert">
+                  <AlertDescription>{stripeError}</AlertDescription>
+                </Alert>
+              )}
+              {showOnboarding && (
+                <div ref={embeddedPanel} className="border-t border-border-subtle pt-5">
+                  <StripeConnectOnboarding
+                    stripeAccountId={accountId}
+                    source="account_payments"
+                    onboardingContext={payment.onboardingContext}
+                    onVerified={closeOnboarding}
+                  />
+                </div>
+              )}
+              {accountId && !showOnboarding && (
+                <div className="space-y-4 border-t border-border-subtle pt-4 text-sm">
+                  {!canStartOnboarding && (
+                    <dl>
+                      <dt className="font-medium">Cuenta bancaria de liquidación</dt>
+                      <dd className="mt-1 text-text-subtle">
+                        {payment.stripe?.bankLast4
+                          ? `Terminada en ${payment.stripe.bankLast4}`
+                          : 'Consulta los datos bancarios en Stripe.'}
+                      </dd>
+                    </dl>
+                  )}
+                  <div>
+                    <a className="inline-flex min-h-[44px] items-center font-medium text-hoja-tinta underline underline-offset-4" href={TITLE_CHANGE_HREF}>
+                      Solicitar cambio de titular o de cuenta Stripe
+                    </a>
+                    <p className="text-text-subtle">Origen revisará el cambio sin desconectar tu cuenta actual. No envíes el IBAN ni documentos por correo.</p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </MobilePullRefresh>
+      )}
     </div>
   );
 }
