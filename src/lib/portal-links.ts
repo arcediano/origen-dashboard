@@ -18,7 +18,7 @@ export function resolvePortalLink(href: string): string | undefined {
   return `${target.pathname}${target.search}${url.hash}`;
 }
 
-export function postLoginPath(next: string | null, onboardingCompleted?: boolean): string {
+export function postLoginPath(next: string | null, onboardingCompleted: boolean | null): string {
   const target = next ? resolvePortalLink(next) : undefined;
   const path = target ? new URL(target, origin).pathname : '';
   if (onboardingCompleted === false) return path === '/onboarding' && target ? target : '/onboarding';

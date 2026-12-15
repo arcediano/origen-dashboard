@@ -109,7 +109,7 @@ export function normalizeNotice(raw: string): string {
 export function SimpleLogin() {
   const router = useRouter();
   const { setUserFromLogin, clearUser } = useAuth();
-  const redirectAfterLogin = (onboardingCompleted?: boolean) => {
+  const redirectAfterLogin = (onboardingCompleted: boolean | null) => {
     const next = new URLSearchParams(window.location.search).get('next');
     const destination = next && !next.includes('#') ? next + window.location.hash : next;
     router.push(postLoginPath(destination, onboardingCompleted));

@@ -18,6 +18,11 @@ describe('enlaces históricos del portal', () => {
     expect(postLoginPath('/onboarding?step=3', false)).toBe('/onboarding?step=3');
   });
 
+  it('conserva el destino o el panel por defecto cuando el estado del onboarding es null', () => {
+    expect(postLoginPath('/dashboard/disputas?id=123', null)).toBe('/dashboard/disputes?id=123');
+    expect(postLoginPath(null, null)).toBe('/dashboard');
+  });
+
   it.each(['//another.example/path', '/\\another.example/path', 'https://another.example', 'javascript:alert(1)'])(
     'no navega a una URL externa o inválida: %s',
     (href) => {
