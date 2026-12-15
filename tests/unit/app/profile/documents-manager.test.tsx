@@ -33,6 +33,7 @@ describe('Documentación del productor (dentro de «Documentación y verificaci�
     expect(within(required).getByText('Obligatorio')).toBeInTheDocument();
     expect(within(required).getByTestId('antes')).toBeInTheDocument();
     expect(within(required).getByText('Certificado de situación censal')).toBeInTheDocument();
+    expect(within(required).getByRole('button', { name: 'Actualizar' })).toBeInTheDocument();
     expect(within(required).getByTestId('despues')).toBeInTheDocument();
     expect(within(required).queryByText('Seguro de Responsabilidad Civil')).not.toBeInTheDocument();
     expect(required).toHaveAttribute('id', 'documentos-obligatorios');
@@ -91,6 +92,7 @@ describe('Certificados de calidad', () => {
     });
     render(<DocumentsManager />);
     expect(await screen.findAllByTestId('cert-row-ecologico')).toHaveLength(1);
+    expect(within(screen.getByTestId('cert-row-ecologico')).getByRole('button', { name: 'Actualizar' })).toBeInTheDocument();
     expect(screen.getByText(/Tu certificado está siendo revisado/)).toBeInTheDocument();
   });
 });

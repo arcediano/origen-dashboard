@@ -27,7 +27,7 @@ interface DocRowProps {
   status?: ReactNode;
   /** Dato secundario junto al estado: caducidad, fecha de verificación… */
   meta?: ReactNode;
-  /** Botones de la fila (Ver, Reemplazar, Subir). */
+  /** Botones de la fila (Ver, Actualizar, Subir). */
   actions?: ReactNode;
   /** Avisos cortos que se ven siempre (rechazado, caducado, en revisión). */
   notes?: ReactNode;

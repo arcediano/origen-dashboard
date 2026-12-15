@@ -687,7 +687,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                                 leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
                                 onClick={() => requestReplace(doc.type, doc.label, 'doc', doc.status)}
                               >
-                                Reemplazar
+                                Actualizar
                               </Button>
                             </>
 )}
@@ -1024,7 +1024,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                                 leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
                                 onClick={() => requestReplace(cert.certificationId, cert.name, 'cert', cert.status)}
                               >
-                                Reemplazar
+                                Actualizar
                               </Button>
                             </>
 )}
@@ -1179,13 +1179,13 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
       <ConfirmDialog
         open={confirmReplace !== null}
         onOpenChange={(open) => { if (!open) setConfirmReplace(null); }}
-        title="¿Reemplazar documento verificado?"
+        title="¿Actualizar el documento verificado?"
         description={confirmReplace?.label}
         icon={<AlertTriangle className="w-5 h-5" />}
         body={'El equipo de Origen volverá a revisar el nuevo archivo. Mientras tanto no se verá el sello de verificado. Tu perfil y tus productos siguen visibles.'}
         highlightLabel="Impacto"
         highlightValue="Sin impacto en la visibilidad"
-        confirmLabel="Sí, reemplazar documento"
+        confirmLabel="Sí, actualizar"
         confirmVariant="danger"
         cancelLabel="Cancelar"
         onConfirm={handleConfirmReplace}
@@ -1194,5 +1194,4 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
     </>
   );
 }
-
 

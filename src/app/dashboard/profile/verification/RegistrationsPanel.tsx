@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle, CheckCircle, Clock, ExternalLink, Leaf } from 'lucide-react';
+import { AlertCircle, CheckCircle, Clock, ExternalLink, Leaf, RefreshCw } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import {
   declareRegistration,
@@ -86,8 +86,8 @@ function RequirementCard({
       status={statusBadge}
       actions={
         current && !editing ? (
-          <Button type="button" variant="secondary" size="sm" className={cn(TINTED_BUTTON, 'min-h-11 sm:min-h-0')} onClick={() => setEditing(true)}>
-            {state === 'VERIFIED' ? 'Cambiar registro' : 'Corregir datos'}
+          <Button type="button" variant="outline" size="sm" className={cn(TINTED_BUTTON, 'min-h-11 sm:min-h-0')} leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />} onClick={() => setEditing(true)}>
+            Actualizar
           </Button>
         ) : undefined
       }

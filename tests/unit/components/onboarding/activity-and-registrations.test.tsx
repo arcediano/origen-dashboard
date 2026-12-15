@@ -132,7 +132,7 @@ describe('Registros de tu actividad', () => {
         onSaved={vi.fn()}
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Cambiar registro' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
     expect(screen.getByRole('note')).toHaveTextContent('dejarás de poder vender');
   });
 });
