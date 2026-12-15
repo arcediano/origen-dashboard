@@ -15,11 +15,10 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import {
   FilterToolbar,
-  FilterPanel,
   ActiveFilterChips,
   type ActiveFilterChip,
-  type FilterSection,
 } from '@arcediano/ux-library';
+import { FilterSidebar, type FilterField } from '@/components/filters/FilterSidebar';
 import type { CampaignPhase } from '@/lib/campaign-phase';
 
 /** `ALL` = campañas vigentes (sin las finalizadas ni rechazadas, que van al historial). */
@@ -64,14 +63,13 @@ export function CampanasFilters({
 
   const activeCount = statusFilter !== 'ALL' ? 1 : 0;
 
-  const sections: FilterSection[] = [
+  const fields: FilterField[] = [
     {
-      type: 'chips',
       id: 'status',
-      title: 'Estado',
-      options: STATUS_FILTER_OPTIONS,
-      value: statusFilter,
-      onChange: (v) => onStatusChange(v as CampaignFilter),
+      label: 'Estado',
+      placeholder: 'Vigentes',
+      options: STATUS_FILTER_OPTIONS.filter((o) => o.value !== 'ALL'),
+      value: statusFilter === 'ALL' ? '' : statusFilter,
     },
   ];
 
@@ -98,15 +96,13 @@ export function CampanasFilters({
         </div>
       )}
 
-      <FilterPanel
-        isOpen={panelOpen}
+      <FilterSidebar
+        open={panelOpen}
         onClose={() => setPanelOpen(false)}
-        triggerRef={filtersButtonRef}
-        sections={sections}
-        onClearAll={() => onStatusChange('ALL')}
-        resultCount={totalCampaigns}
-        resultLabel={totalCampaigns === 1 ? 'campaña' : 'campañas'}
-        variant="drawer"
+        fields={fields}
+        onApply={(v) => onStatusChange((v.status || 'ALL') as CampaignFilter)}
+        onClear={() => onStatusChange('ALL')}
+        applyLabel={`Ver ${totalCampaigns} ${totalCampaigns === 1 ? 'campaña' : 'campañas'}`}
       />
     </div>
   );

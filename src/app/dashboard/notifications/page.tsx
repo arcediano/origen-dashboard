@@ -17,26 +17,17 @@ import {
   Card,
   CardContent,
   FilterToolbar,
-  FilterPanel,
   ActiveFilterChips,
-  SearchInput,
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-  DateInput,
   EmptyState,
   PageLoader,
   PageError,
-  useIsMobile,
   Button,
   NotificationCardSkeleton,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
   type ActiveFilterChip,
-  type FilterSection,
 } from '@arcediano/ux-library';
+import { FilterSidebar, type FilterField, type FilterValues } from '@/components/filters/FilterSidebar';
 import { NotificationItem } from '@/app/dashboard/components/header/NotificationItem';
 
 import { fetchNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '@/lib/api/notifications';
@@ -72,7 +63,6 @@ export default function NotificationsPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const isMobile = useIsMobile(1024);
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
 
   const unreadCount = useMemo(
@@ -309,42 +299,37 @@ export default function NotificationsPage() {
 
   // ── Secciones del panel de filtros ────────────────────────────────────────
 
-  const filterSections: FilterSection[] = [
+  const filterFields: FilterField[] = [
     {
-      type: 'chips',
       id: 'type',
-      title: 'Tipo',
+      label: 'Tipo',
+      placeholder: 'Todos los tipos',
       options: [
-        { label: 'Todos', value: 'all' },
         { label: 'Operativas', value: 'operativas' },
         { label: 'Cuenta y sistema', value: 'cuenta' },
         { label: 'Marketing', value: 'marketing' },
       ],
-      value: typeFilter,
-      onChange: applyTypeFilter,
+      value: typeFilter === 'all' ? '' : typeFilter,
     },
     {
-      type: 'chips',
       id: 'read',
-      title: 'Estado de lectura',
+      label: 'Estado de lectura',
+      placeholder: 'Todas',
       options: [
-        { label: 'Todas', value: 'all' },
         { label: 'No leídas', value: 'unread' },
         { label: 'Leídas', value: 'read' },
       ],
-      value: readFilter,
-      onChange: applyReadFilter,
+      value: readFilter === 'all' ? '' : readFilter,
     },
-    {
-      type: 'daterange',
-      id: 'date',
-      title: 'Rango de fechas',
-      valueFrom: dateFrom,
-      valueTo: dateTo,
-      onChangeFrom: applyDateFrom,
-      onChangeTo: applyDateTo,
-    },
+    { type: 'daterange', id: 'date', label: 'Rango de fechas', from: dateFrom, to: dateTo },
   ];
+
+  const applyFilters = (v: FilterValues) => {
+    applyTypeFilter(v.type || 'all');
+    applyReadFilter(v.read || 'all');
+    applyDateFrom(v.dateFrom ?? '');
+    applyDateTo(v.dateTo ?? '');
+  };
 
   if (isFirstLoadRef.current && isInboxLoading) {
     return <PageLoader className="animate-fade-in" />;
@@ -370,84 +355,18 @@ export default function NotificationsPage() {
         {/* ── Filtros ───────────────────────────────────────────────────────── */}
         <div className="space-y-2">
 
-          {/* Desktop (≥lg): controles inline siempre visibles */}
-          <div className="hidden lg:flex items-center gap-2 bg-surface-alt border border-border-subtle rounded-xl px-3 py-2 shadow-sm">
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Buscar por título o detalle..."
-              aria-label="Buscar notificaciones"
-              className="min-w-[200px] flex-1"
-              size="md"
-              clearable
-            />
+          <FilterToolbar
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder="Buscar por título o detalle..."
+            searchAriaLabel="Buscar notificaciones"
+            activeFilterCount={activeFilterCount}
+            onOpenFilters={() => setIsFilterOpen(true)}
+            filtersButtonRef={filtersButtonRef}
+            compact
+          />
 
-            <Select value={typeFilter} onValueChange={applyTypeFilter} className="w-auto">
-              <SelectTrigger className="min-w-[160px] max-w-[180px] h-10" tone="subtle">
-                <SelectValue placeholder="Tipo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los tipos</SelectItem>
-                <SelectItem value="operativas">Operativas</SelectItem>
-                <SelectItem value="cuenta">Cuenta y sistema</SelectItem>
-                <SelectItem value="marketing">Marketing</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={readFilter} onValueChange={applyReadFilter} className="w-auto">
-              <SelectTrigger className="min-w-[130px] max-w-[150px] h-10" tone="subtle">
-                <SelectValue placeholder="Estado" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todas</SelectItem>
-                <SelectItem value="unread">No leídas</SelectItem>
-                <SelectItem value="read">Leídas</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <div
-              className="flex items-center gap-2 rounded-xl border border-border-subtle px-2 py-1 shrink-0"
-              role="group"
-              aria-label="Filtrar por periodo"
-            >
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-text-subtle whitespace-nowrap">Desde</span>
-                <DateInput
-                  value={dateFrom}
-                  onChange={(e) => applyDateFrom(e.target.value)}
-                  inputSize="sm"
-                  className="w-[140px]"
-                  aria-label="Fecha desde"
-                />
-              </div>
-              <div className="w-px h-6 bg-border-subtle" aria-hidden="true" />
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-text-subtle whitespace-nowrap">Hasta</span>
-                <DateInput
-                  value={dateTo}
-                  onChange={(e) => applyDateTo(e.target.value)}
-                  inputSize="sm"
-                  className="w-[140px]"
-                  aria-label="Fecha hasta"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Móvil/tablet (<lg): barra con botón "Filtros" */}
-          <div className="lg:hidden">
-            <FilterToolbar
-              searchValue={searchQuery}
-              onSearchChange={setSearchQuery}
-              searchPlaceholder="Buscar por título o detalle..."
-              searchAriaLabel="Buscar notificaciones"
-              activeFilterCount={activeFilterCount}
-              onOpenFilters={() => setIsFilterOpen(true)}
-              filtersButtonRef={filtersButtonRef}
-            />
-          </div>
-
-          {/* Chips de filtros activos — ambos breakpoints */}
+          {/* Chips de filtros activos */}
           {activeChips.length > 0 && (
             <div className="flex items-center gap-2 bg-origen-nube border border-dashed border-origen-bosque/20 rounded-xl px-3 py-2">
               <span className="text-[10px] font-semibold uppercase tracking-wide text-text-subtle whitespace-nowrap shrink-0">
@@ -558,18 +477,14 @@ export default function NotificationsPage() {
           </Card>
       </div>
 
-      {/* FilterPanel — montado solo en móvil/tablet (<lg), como en Products/Orders/Reviews */}
-      {isMobile && (
-        <FilterPanel
-          isOpen={isFilterOpen}
-          onClose={() => setIsFilterOpen(false)}
-          triggerRef={filtersButtonRef}
-          sections={filterSections}
-          onClearAll={clearFilters}
-          resultCount={filteredNotifications.length}
-          resultLabel="notificaciones"
-        />
-      )}
+      <FilterSidebar
+        open={isFilterOpen}
+        onClose={() => setIsFilterOpen(false)}
+        fields={filterFields}
+        onApply={applyFilters}
+        onClear={clearFilters}
+        applyLabel={`Ver ${filteredNotifications.length} notificaciones`}
+      />
     </div>
   );
 }

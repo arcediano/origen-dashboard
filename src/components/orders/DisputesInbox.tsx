@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ArrowLeft, ChevronRight, Scale } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Eye, Scale } from 'lucide-react';
 import { Badge, Button, EmptyState, Table, type Column } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
@@ -148,7 +148,23 @@ export function DisputesInbox({
     {
       key: 'open',
       header: '',
-      accessor: () => <ChevronRight className="h-4 w-4 text-origen-pino" aria-hidden />,
+      accessor: (d) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="Ver disputa"
+            aria-label="Ver disputa"
+            className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
+            onClick={(e) => {
+              e.stopPropagation();
+              select(d.id);
+            }}
+          >
+            <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          </Button>
+        </div>
+      ),
       className: 'text-right',
     },
   ];

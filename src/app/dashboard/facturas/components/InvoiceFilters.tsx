@@ -19,12 +19,11 @@ import { ArrowUpDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   FilterToolbar,
-  FilterPanel,
   FilterBottomSheet,
   ActiveFilterChips,
   type ActiveFilterChip,
-  type FilterSection,
 } from '@arcediano/ux-library';
+import { FilterSidebar, type FilterField, type FilterValues } from '@/components/filters/FilterSidebar';
 import type { InvoiceFilterParams } from '@/lib/api/orders';
 
 const STATUS_OPTIONS = [
@@ -97,30 +96,24 @@ export function InvoiceFilters({
     filters.dateTo ? 1 : 0,
   ].reduce((a, b) => a + b, 0);
 
-  // ── Secciones del panel móvil ────────────────────────────────────────────────
-  const sections: FilterSection[] = [
+  // ── Campos del sidebar (Select en vez de chips) ─────────────────────────────
+  const fields: FilterField[] = [
     {
-      type: 'chips',
       id: 'status',
-      title: 'Estado',
-      options: [
-        { label: 'Emitidas', value: 'issued' },
-        { label: 'Anuladas', value: 'cancelled' },
-        { label: 'Todas', value: 'all' },
-      ],
-      value: filters.status ?? 'issued',
-      onChange: (v) => set('status', v as 'issued' | 'cancelled' | 'all'),
+      label: 'Estado',
+      placeholder: 'Emitidas',
+      options: STATUS_OPTIONS.filter((o) => o.value !== 'issued'),
+      value: !filters.status || filters.status === 'issued' ? '' : filters.status,
     },
-    {
-      type: 'daterange',
-      id: 'period',
-      title: 'Período de emisión',
-      valueFrom: formatDate(filters.dateFrom),
-      valueTo: formatDate(filters.dateTo),
-      onChangeFrom: (v) => set('dateFrom', v || undefined),
-      onChangeTo: (v) => set('dateTo', v || undefined),
-    },
+    { type: 'daterange', id: 'period', label: 'Período de emisión', from: formatDate(filters.dateFrom), to: formatDate(filters.dateTo) },
   ];
+
+  const applyFilters = (v: FilterValues) =>
+    onFilterChange({
+      status: (v.status || 'issued') as 'issued' | 'cancelled' | 'all',
+      dateFrom: v.periodFrom || undefined,
+      dateTo: v.periodTo || undefined,
+    } as InvoiceFilterParams);
 
   return (
     <div className={cn('space-y-2', className)}>
@@ -166,15 +159,13 @@ export function InvoiceFilters({
       )}
 
       {/* ── Panel de filtros: bottom sheet (<lg) / drawer deslizante (≥lg) ────── */}
-      <FilterPanel
-        isOpen={panelOpen}
+      <FilterSidebar
+        open={panelOpen}
         onClose={() => setPanelOpen(false)}
-        triggerRef={filtersButtonRef}
-        sections={sections}
-        onClearAll={onClearFilters}
-        resultCount={totalInvoices}
-        resultLabel={totalInvoices === 1 ? 'factura' : 'facturas'}
-        variant="drawer"
+        fields={fields}
+        onApply={applyFilters}
+        onClear={onClearFilters}
+        applyLabel={`Ver ${totalInvoices} ${totalInvoices === 1 ? 'factura' : 'facturas'}`}
       />
 
       {/* ── "Ordenar" — hoja propia, independiente de "Filtros"; selección inmediata ── */}

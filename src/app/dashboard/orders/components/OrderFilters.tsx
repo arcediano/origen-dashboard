@@ -23,12 +23,11 @@ import { ArrowUpDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   FilterToolbar,
-  FilterPanel,
   FilterBottomSheet,
   ActiveFilterChips,
   type ActiveFilterChip,
-  type FilterSection,
 } from '@arcediano/ux-library';
+import { FilterSidebar, type FilterField, type FilterValues } from '@/components/filters/FilterSidebar';
 import type { OrderFilters as OrderFiltersType, OrderStatus } from '@/types/order';
 
 const STATUS_OPTIONS = [
@@ -116,37 +115,25 @@ export function OrderFilters({
     filters.maxAmount,
   ].filter((v: unknown) => v !== undefined && v !== '' && v !== null).length;
 
-  // ── Secciones del panel móvil ────────────────────────────────────────────────
-  const sections: FilterSection[] = [
+  // ── Campos del sidebar (Select en vez de chips) ─────────────────────────────
+  const fields: FilterField[] = [
+    { id: 'status', label: 'Estado', placeholder: 'Todos', options: STATUS_OPTIONS, value: filters.status ?? '' },
+    { type: 'daterange', id: 'period', label: 'Período', from: formatDate(filters.dateFrom), to: formatDate(filters.dateTo) },
     {
-      type: 'chips', id: 'status', title: 'Estado',
-      options: [
-        { label: 'Todos', value: '' },
-        { label: 'Pendientes', value: 'pending' },
-        { label: 'Procesando', value: 'processing' },
-        { label: 'Enviados', value: 'shipped' },
-        { label: 'Entregados', value: 'delivered' },
-        { label: 'Cancelados', value: 'cancelled' },
-      ],
-      value: filters.status ?? '',
-      onChange: (v) => set('status', v as OrderStatus),
-    },
-    {
-      type: 'daterange', id: 'period', title: 'Período',
-      valueFrom: formatDate(filters.dateFrom),
-      valueTo: formatDate(filters.dateTo),
-      onChangeFrom: (v) => set('dateFrom', v ? new Date(v) : undefined),
-      onChangeTo: (v) => set('dateTo', v ? new Date(v) : undefined),
-    },
-    {
-      type: 'numberrange', id: 'amount', title: 'Importe',
-      valueMin: filters.minAmount?.toString() ?? '',
-      valueMax: filters.maxAmount?.toString() ?? '',
-      onChangeMin: (v) => set('minAmount', v ? Number(v) : undefined),
-      onChangeMax: (v) => set('maxAmount', v ? Number(v) : undefined),
-      prefix: '€',
+      type: 'numberrange', id: 'amount', label: 'Importe', prefix: '€',
+      min: filters.minAmount?.toString() ?? '',
+      max: filters.maxAmount?.toString() ?? '',
     },
   ];
+
+  const applyFilters = (v: FilterValues) =>
+    onFilterChange({
+      status: (v.status || undefined) as OrderStatus | undefined,
+      dateFrom: v.periodFrom ? new Date(v.periodFrom) : undefined,
+      dateTo: v.periodTo ? new Date(v.periodTo) : undefined,
+      minAmount: v.amountMin ? Number(v.amountMin) : undefined,
+      maxAmount: v.amountMax ? Number(v.amountMax) : undefined,
+    } as OrderFiltersType);
 
   return (
     <div className={cn('space-y-2', className)}>
@@ -192,15 +179,13 @@ export function OrderFilters({
       )}
 
       {/* ── Panel de filtros: bottom sheet (<lg) / drawer deslizante (≥lg) ────── */}
-      <FilterPanel
-        isOpen={panelOpen}
+      <FilterSidebar
+        open={panelOpen}
         onClose={() => setPanelOpen(false)}
-        triggerRef={filtersButtonRef}
-        sections={sections}
-        onClearAll={onClearFilters}
-        resultCount={totalOrders}
-        resultLabel={totalOrders === 1 ? 'pedido' : 'pedidos'}
-        variant="drawer"
+        fields={fields}
+        onApply={applyFilters}
+        onClear={onClearFilters}
+        applyLabel={`Ver ${totalOrders} ${totalOrders === 1 ? 'pedido' : 'pedidos'}`}
       />
 
       {/* ── "Ordenar" — hoja propia, independiente de "Filtros"; selección inmediata ── */}

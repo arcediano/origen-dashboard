@@ -10,7 +10,8 @@ import { ADS_ENABLED } from '@/lib/ads-enabled';
 import React from 'react';
 import { ArrowUpDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { FilterToolbar, FilterPanel, FilterBottomSheet, ActiveFilterChips, type ActiveFilterChip, type FilterSection } from '@arcediano/ux-library';
+import { FilterToolbar, FilterBottomSheet, ActiveFilterChips, type ActiveFilterChip } from '@arcediano/ux-library';
+import { FilterSidebar, type FilterField } from '@/components/filters/FilterSidebar';
 import {
   EMPTY_FILTERS,
   ORIGIN_DOC_TYPE_LABEL,
@@ -59,24 +60,15 @@ export function OriginDocumentFilters({ filters, onChange, sort, onSortChange, r
     ...(filters.dateTo ? [{ id: 'to', label: `Hasta: ${filters.dateTo}`, onRemove: () => patch({ dateTo: '' }) }] : []),
   ];
 
-  const sections: FilterSection[] = [
+  const fields: FilterField[] = [
     {
-      type: 'chips',
       id: 'type',
-      title: 'Tipo de documento',
-      options: TYPE_OPTIONS,
-      value: filters.types[0] ?? 'all',
-      onChange: (v) => patch({ types: v === 'all' ? [] : [v as OriginDocType] }),
+      label: 'Tipo de documento',
+      placeholder: 'Todos',
+      options: TYPE_OPTIONS.filter((o) => o.value !== 'all'),
+      value: filters.types[0] ?? '',
     },
-    {
-      type: 'daterange',
-      id: 'period',
-      title: 'Fecha de emisión',
-      valueFrom: filters.dateFrom,
-      valueTo: filters.dateTo,
-      onChangeFrom: (v) => patch({ dateFrom: v || '' }),
-      onChangeTo: (v) => patch({ dateTo: v || '' }),
-    },
+    { type: 'daterange', id: 'period', label: 'Fecha de emisión', from: filters.dateFrom, to: filters.dateTo },
   ];
 
   return (
@@ -114,15 +106,13 @@ export function OriginDocumentFilters({ filters, onChange, sort, onSortChange, r
         </div>
       )}
 
-      <FilterPanel
-        isOpen={panelOpen}
+      <FilterSidebar
+        open={panelOpen}
         onClose={() => setPanelOpen(false)}
-        triggerRef={filtersButtonRef}
-        sections={sections}
-        onClearAll={clearAll}
-        resultCount={resultCount}
-        resultLabel={resultCount === 1 ? 'documento' : 'documentos'}
-        variant="drawer"
+        fields={fields}
+        onApply={(v) => patch({ types: v.type ? [v.type as OriginDocType] : [], dateFrom: v.periodFrom || '', dateTo: v.periodTo || '' })}
+        onClear={clearAll}
+        applyLabel={`Ver ${resultCount} ${resultCount === 1 ? 'documento' : 'documentos'}`}
       />
 
       <FilterBottomSheet open={sortOpen} onClose={() => setSortOpen(false)} title="Ordenar por">

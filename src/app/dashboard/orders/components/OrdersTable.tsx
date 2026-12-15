@@ -206,12 +206,13 @@ export function OrdersTable({
             size="icon-sm"
             title="Ver detalle"
             aria-label="Ver detalle"
+            className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
             onClick={(e) => {
               e.stopPropagation();
               onViewDetails?.(item.id);
             }}
           >
-            <Eye className="w-4 h-4" />
+            <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </Button>
           {item.invoice?.hasPdf && (
             <Button
@@ -219,13 +220,14 @@ export function OrdersTable({
               size="icon-sm"
               title="Descargar factura"
               aria-label="Descargar factura"
+              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
               disabled={downloadingInvoiceId === item.id}
               onClick={(e) => {
                 e.stopPropagation();
                 void handleDownloadInvoice(item.id);
               }}
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </Button>
           )}
         </div>

@@ -15,11 +15,10 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import {
   FilterToolbar,
-  FilterPanel,
   ActiveFilterChips,
   type ActiveFilterChip,
-  type FilterSection,
 } from '@arcediano/ux-library';
+import { FilterSidebar, type FilterField } from '@/components/filters/FilterSidebar';
 
 export const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'todas', label: 'Todas las ofertas' },
@@ -59,14 +58,13 @@ export function OfertasFlashFilters({
 
   const activeCount = statusFilter !== 'todas' ? 1 : 0;
 
-  const sections: FilterSection[] = [
+  const fields: FilterField[] = [
     {
-      type: 'chips',
       id: 'status',
-      title: 'Estado',
-      options: STATUS_OPTIONS,
-      value: statusFilter,
-      onChange: (v) => onStatusChange(v),
+      label: 'Estado',
+      placeholder: 'Todas las ofertas',
+      options: STATUS_OPTIONS.filter((o) => o.value !== 'todas'),
+      value: statusFilter === 'todas' ? '' : statusFilter,
     },
   ];
 
@@ -93,15 +91,13 @@ export function OfertasFlashFilters({
         </div>
       )}
 
-      <FilterPanel
-        isOpen={panelOpen}
+      <FilterSidebar
+        open={panelOpen}
         onClose={() => setPanelOpen(false)}
-        triggerRef={filtersButtonRef}
-        sections={sections}
-        onClearAll={() => onStatusChange('todas')}
-        resultCount={totalDeals}
-        resultLabel={totalDeals === 1 ? 'oferta' : 'ofertas'}
-        variant="drawer"
+        fields={fields}
+        onApply={(v) => onStatusChange(v.status || 'todas')}
+        onClear={() => onStatusChange('todas')}
+        applyLabel={`Ver ${totalDeals} ${totalDeals === 1 ? 'oferta' : 'ofertas'}`}
       />
     </div>
   );
