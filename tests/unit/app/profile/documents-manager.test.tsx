@@ -64,6 +64,36 @@ describe('Documentación del productor (dentro de «Documentación y verificaci�
   });
 });
 
+describe('Certificados de calidad', () => {
+  beforeEach(() => {
+    api.load.mockReset();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ downloadUrl: 'https://s/x' }) })));
+  });
+
+  it('ofrece subir cualquier certificado del catálogo aunque no se haya declarado antes (el alta ya no los pide)', async () => {
+    api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
+    render(<DocumentsManager />);
+    const row = await screen.findByTestId('cert-row-ecologico');
+    expect(within(row).getByRole('button', { name: /Subir certificado/ })).toBeInTheDocument();
+    for (const id of ['comercio_justo', 'denominacion_origen', 'artesania', 'produccion_integrada', 'bienestar_animal', 'agricultura_regenerativa']) {
+      expect(screen.getByTestId(`cert-row-${id}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Aún no has declarado certificaciones/)).not.toBeInTheDocument();
+  });
+
+  it('los certificados ya declarados mantienen su estado y no se duplican', async () => {
+    api.load.mockResolvedValue({
+      data: {
+        documents: [],
+        certifications: [{ certificationId: 'ecologico', name: 'Agricultura Ecológica', issuingBody: 'CAAE', status: 'PENDING', documentKey: 'producers/P-1/documents/cert/a.pdf', documentUrl: null, verifiedAt: null, expiresAt: '2027-05-01T00:00:00.000Z', rejectedReason: null, pendingDocumentKey: null, pendingExpiresAt: null }],
+      },
+    });
+    render(<DocumentsManager />);
+    expect(await screen.findAllByTestId('cert-row-ecologico')).toHaveLength(1);
+    expect(screen.getByText(/Tu certificado está siendo revisado/)).toBeInTheDocument();
+  });
+});
+
 describe('Certificado censal (el único documento obligatorio)', () => {
   beforeEach(() => {
     api.load.mockReset();
