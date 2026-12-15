@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { ReadinessProvider } from '@/contexts/ReadinessContext';
 import { useActionBarOpen } from '@/hooks/useHideBottomTabBar';
+import { SalesAreaGuard } from '@/components/features/dashboard/components/SalesAreaGuard';
 
 export default function DashboardLayout({
   children,
@@ -153,7 +154,7 @@ function DashboardContentWrapper({
       >
         <MobilePageTransition>
           <div className="w-full">
-            {children}
+            <SalesAreaGuard>{children}</SalesAreaGuard>
           </div>
         </MobilePageTransition>
       </main>

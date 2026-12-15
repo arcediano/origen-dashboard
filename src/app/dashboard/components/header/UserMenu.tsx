@@ -13,6 +13,7 @@ import { useLogout } from '@/hooks/useLogout';
 import type { ProducerReadinessReport } from '@/lib/api/onboarding';
 import { mapBlockerToText, splitStatusBlocker } from '@/lib/readiness-blockers';
 import { DASHBOARD_NAV_SECTIONS } from '@/constants/sidebar';
+import { isSalesAreaLocked } from '@/lib/store-visibility';
 
 // Sección «Finanzas» del menú lateral: el menú del avatar reutiliza la misma fuente (mismas entradas, mismo orden e iconos)
 // para que ambos menús no se desincronicen.
@@ -268,7 +269,7 @@ export function UserMenu({
             </div>
 
             {/* ── Finanzas (solo productores): solo en móvil/tablet; en escritorio (lg+) ya está en el menú lateral ── */}
-            {userType === 'producer' && FINANCE_SECTION && (
+            {userType === 'producer' && FINANCE_SECTION && !isSalesAreaLocked(readinessReport) && (
               <div className="py-2 border-t border-border-subtle lg:hidden" role="group" aria-label={FINANCE_SECTION.label} data-testid="user-menu-finance">
                 <p className="px-5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
                   {FINANCE_SECTION.label}
