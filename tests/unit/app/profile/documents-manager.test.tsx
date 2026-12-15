@@ -121,6 +121,19 @@ describe('Certificado censal (el único documento obligatorio)', () => {
     await waitFor(() => expect(api.csv).toHaveBeenCalledWith('ABCD1234EFGH5678', today));
   });
 
+  it('al subir el PDF del certificado censal, la fecha de emisión y la zona del archivo comparten fila', async () => {
+    api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
+    render(<DocumentsManager />);
+    const row = await screen.findByTestId('doc-row-CENSAL_AEAT');
+    fireEvent.click(within(row).getByRole('button', { name: /Subir documento/ }));
+    const form = await screen.findByTestId('censal-form');
+    fireEvent.click(within(form).getByRole('button', { name: 'Subir el archivo PDF' }));
+    const fileRow = within(form).getByTestId('censal-file-row');
+    expect(fileRow.querySelector('#censal-issued-at')).toBeTruthy();
+    fireEvent.change(fileRow.querySelector('#censal-issued-at') as HTMLInputElement, { target: { value: new Date().toISOString().split('T')[0] } });
+    expect(within(fileRow).getByRole('button', { name: /Subir archivos/ })).toBeInTheDocument();
+  });
+
   it('si el código CSV se rechaza, el motivo se ve junto al campo (no solo arriba de la página)', async () => {
     api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
     api.csv.mockRejectedValue(new Error('El código CSV no es válido: son entre 12 y 20 letras y números, tal como aparece en el certificado.'));
