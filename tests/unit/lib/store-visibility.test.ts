@@ -20,7 +20,7 @@ describe('área de ventas bloqueada hasta que la tienda es visible', () => {
   });
   it('las rutas de pedidos, disputas, reseñas, descuentos, publicidad y finanzas son del área; el resto no', () => {
     for (const p of ['/dashboard/orders', '/dashboard/orders/123', '/dashboard/disputas', '/dashboard/reviews', '/dashboard/ofertas-flash', '/dashboard/ofertas-por-cantidad', '/dashboard/account/publicidad/reservar', '/dashboard/finanzas', '/dashboard/finanzas/creditos', '/dashboard/facturas']) expect(isSalesAreaPath(p)).toBe(true);
-    for (const p of ['/dashboard', '/dashboard/products', '/dashboard/profile/verification', '/dashboard/account/cobro', '/dashboard/configuracion/envios']) expect(isSalesAreaPath(p)).toBe(false);
+    for (const p of ['/dashboard', '/dashboard/products', '/dashboard/profile/verification', '/dashboard/configuracion/cobro', '/dashboard/configuracion/envios']) expect(isSalesAreaPath(p)).toBe(false);
   });
   it('las secciones ocultas existen en el menú (Ventas, Marketing, Finanzas)', () => {
     for (const id of SALES_AREA_SECTION_IDS) expect(DASHBOARD_NAV_SECTIONS.some((s) => s.id === id)).toBe(true);

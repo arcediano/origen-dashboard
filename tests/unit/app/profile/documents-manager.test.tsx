@@ -40,9 +40,10 @@ describe('Documentación del productor (dentro de «Documentación y verificaci�
     expect(screen.queryByText('CIF / NIF')).not.toBeInTheDocument();
     expect(screen.queryByText('CIF/NIF obligatorio')).not.toBeInTheDocument();
 
-    const optional = document.getElementById('opcionales') as HTMLDetailsElement;
-    expect(optional.tagName).toBe('DETAILS');
-    expect(optional.open).toBe(false);
+    // Sin desplegable: seguro, formación y certificados de calidad se ven directamente
+    const optional = document.getElementById('opcionales') as HTMLElement;
+    expect(optional.tagName).not.toBe('DETAILS');
+    expect(screen.queryByText('Sellos de confianza')).not.toBeInTheDocument();
     expect(within(optional).getAllByText('Opcional').length).toBeGreaterThan(0);
     expect(within(optional).getByText('Seguro de Responsabilidad Civil')).toBeInTheDocument();
     expect(within(optional).getByText('Formación en manipulación de alimentos')).toBeInTheDocument();

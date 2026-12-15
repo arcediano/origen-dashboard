@@ -18,7 +18,6 @@ import {
   ShoppingBag,
   Scale,
   Star,
-  Store,
   Tag,
   Truck,
   User,
@@ -82,7 +81,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/products/create': 'Nuevo producto',
   '/dashboard/disputas': 'Disputas',
   '/dashboard/reviews': 'Reseñas',
-  '/dashboard/profile': 'Perfil comercial',
+  '/dashboard/profile': 'Perfil del productor',
   '/dashboard/profile/personal': 'Información personal',
   '/dashboard/profile/business': 'Mi negocio',
   '/dashboard/profile/certifications': 'Certificaciones',
@@ -90,7 +89,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/profile/settings': 'Ajustes de perfil',
   '/dashboard/account': 'Cuenta',
   '/dashboard/account/security': 'Seguridad',
-  '/dashboard/account/cobro': 'Cuenta de cobro',
+  '/dashboard/configuracion/cobro': 'Cuenta de cobro',
   '/dashboard/finanzas': 'Resumen financiero',
   '/dashboard/finanzas/facturacion': 'Facturación',
   '/dashboard/finanzas/facturas-origen': 'Facturación',
@@ -116,7 +115,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   create: 'Nuevo producto',
   disputas: 'Disputas',
   reviews: 'Reseñas',
-  profile: 'Perfil comercial',
+  profile: 'Perfil del productor',
   personal: 'Información personal',
   business: 'Mi negocio',
   certifications: 'Certificaciones',
@@ -153,20 +152,6 @@ const STORE_ITEMS: MenuItem[] = [
     icon: Package,
     href: '/dashboard/products',
     matchPaths: ['/dashboard/products*'],
-  },
-  {
-    id: 'perfil-productor',
-    label: 'Perfil del productor',
-    icon: Store,
-    href: '/dashboard/profile',
-    matchPaths: [
-      '/dashboard/profile',
-      '/dashboard/profile/personal*',
-      '/dashboard/profile/business*',
-      '/dashboard/profile/certifications*',
-      '/dashboard/profile/verification*',
-      '/dashboard/business*',
-    ],
   },
 ];
 
@@ -246,7 +231,7 @@ const ANALYTICS_ITEMS: MenuItem[] = [
 ];
 
 // Finanzas: el dinero del negocio (qué cobro, qué me facturan, qué facturo). Fuera de «Cuenta», que queda para quién eres y
-// cómo accedes (seguridad, cuenta de cobro de Stripe, perfil comercial). Petición del humano, 2026-12-02.
+// cómo accedes (seguridad, perfil del productor). Petición del humano, 2026-12-02.
 const FINANCE_ITEMS: MenuItem[] = [
   {
     id: 'cobros-y-pagos',
@@ -400,7 +385,6 @@ export function isRootMobileTab(pathname: string): boolean {
 
 const CRUMB_LOGICAL_PARENT: Record<string, DashboardBreadcrumbItem> = {
   '/dashboard/account/security': { href: '/dashboard/account', label: 'Cuenta' },
-  '/dashboard/account/cobro': { href: '/dashboard/account', label: 'Cuenta' },
   '/dashboard/notifications': { href: '/dashboard/account', label: 'Cuenta' },
   '/dashboard/profile': { href: '/dashboard/account', label: 'Cuenta' },
 };
@@ -410,7 +394,6 @@ const CRUMB_HREF_OVERRIDE: Record<string, string> = {};
 export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumbItem[] {
   const segments = pathname.split('/').filter(Boolean);
   const breadcrumbs: DashboardBreadcrumbItem[] = [{ href: '/dashboard', label: 'Inicio' }];
-  const isPaymentsPath = pathname.startsWith('/dashboard/configuracion/pagos') || pathname.startsWith('/dashboard/account/cobro');
 
   let accumulated = '';
   for (let index = 1; index < segments.length; index += 1) {
@@ -420,10 +403,6 @@ export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumbIt
     const href = CRUMB_HREF_OVERRIDE[rawHref] ?? rawHref;
 
     let label = SEGMENT_LABELS[segment] || segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
-
-    if (isPaymentsPath && rawHref === '/dashboard/configuracion') {
-      label = 'Mi cuenta';
-    }
 
     if (/^\d+$/.test(segment) || /^[a-f0-9-]{8,}$/i.test(segment)) {
       if (segments[index - 1] === 'orders') label = 'Detalle del pedido';
@@ -435,7 +414,7 @@ export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumbIt
     }
 
     breadcrumbs.push({
-      href: isPaymentsPath && rawHref === '/dashboard/configuracion' ? '/dashboard/account' : href,
+      href,
       label,
     });
   }

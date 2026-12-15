@@ -48,7 +48,6 @@ interface PerfilSection {
 
 const DESCRIPTIONS: Record<string, string> = {
   disputas: 'Conversación con compradores y el equipo de Origen',
-  'perfil-productor': 'Tus datos, tu negocio, certificaciones y documentación',
   'cobros-y-pagos': 'Próximos cobros, pagos pendientes e historial',
   facturacion: ADS_ENABLED ? 'Tus facturas de venta y las que Origen te emite por comisión, publicidad y créditos' : 'Tus facturas de venta y las que Origen te emite por comisión y créditos',
   'creditos-rewards': 'Tu saldo, los premios por vender y tus movimientos',
@@ -90,14 +89,14 @@ const PERFIL_SECTIONS: PerfilSection[] = [
     groups: [
       {
         entries: [
-          { id: 'cuenta', label: 'Mi cuenta', description: 'Seguridad, cuenta de cobro y perfil comercial', href: '/dashboard/account', icon: User },
-          { id: 'configuraciones', label: 'Configuraciones', description: 'Preferencias de notificaciones por email y push', href: '/dashboard/configuracion', icon: Settings2 },
+          { id: 'cuenta', label: 'Mi cuenta', description: 'Seguridad y perfil del productor', href: '/dashboard/account', icon: User },
+          { id: 'configuraciones', label: 'Configuraciones', description: 'Notificaciones, cuenta de cobro y métodos de envío', href: '/dashboard/configuracion', icon: Settings2 },
           { id: 'ayuda', label: 'Centro de ayuda', description: 'Resuelve tus dudas y contacta soporte', href: '/ayuda', icon: HelpCircle },
         ],
       },
     ],
   },
-  // Secciones del menú lateral que la barra inferior no cubre: Mi tienda (Perfil), Ventas (Disputas), Marketing y Finanzas.
+  // Secciones del menú lateral que la barra inferior no cubre: Ventas (Disputas), Marketing y Finanzas.
   ...(['tienda', 'ventas', 'rendimiento', 'finanzas', 'creditos'] as const)
     .map((id) => ({
       id,

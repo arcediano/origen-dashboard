@@ -30,7 +30,7 @@ describe('buildVerificationSteps', () => {
     const steps = buildVerificationSteps({ status: 'IDENTITY_PENDING', taxIdStatus: 'NIF_VALID' }, undefined, 'ACTION_REQUIRED');
     const pay = steps.find((s) => s.key === 'payments');
     expect(pay?.state).toBe('error');
-    expect(pay?.action?.href).toBe('/dashboard/account/cobro');
+    expect(pay?.action?.href).toBe('/dashboard/configuracion/cobro');
   });
 
   it('marca error si el NIF es inválido, con enlace a corregirlo', () => {

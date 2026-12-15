@@ -4,7 +4,7 @@
  * @description Resumen financiero en tres niveles: cifras clave (vendido, cobrado, pendiente), evolución y reparto del dinero, y
  * próximos cobros. Qué va a recibir el productor y si debe algo a Origen. Vive en «Finanzas» (menú lateral), no en «Cuenta»:
  * es dinero del negocio, no un ajuste personal. La configuración de la cuenta de Stripe vive en Cuenta → Cuenta de cobro
- * (/dashboard/account/cobro). Dos vistas en la misma pantalla (`?vista=`): «Próximos cobros» (por defecto) e «Historial».
+ * (/dashboard/configuracion/cobro). Dos vistas en la misma pantalla (`?vista=`): «Próximos cobros» (por defecto) e «Historial».
  */
 
 'use client';
@@ -177,7 +177,7 @@ function PaymentsContent() {
                   })()}
                 </div>
               </div>
-              <Button className="min-h-11 w-full sm:w-auto" onClick={() => router.push('/dashboard/account/cobro')}>
+              <Button className="min-h-11 w-full sm:w-auto" onClick={() => router.push('/dashboard/configuracion/cobro')}>
                 {stage === 'pending' ? 'Continuar configuración' : 'Configurar cobros'}
               </Button>
             </div>
@@ -247,7 +247,7 @@ function PaymentsContent() {
                     />
                   </h2>
                   <Link
-                    href="/dashboard/account/cobro"
+                    href="/dashboard/configuracion/cobro"
                     className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-origen-bosque underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
                   >
                     Cuenta de cobro

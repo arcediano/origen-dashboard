@@ -104,11 +104,11 @@ export default function ProfilePage() {
   return (
     <div className="w-full">
       <PageHeader
-        title="Perfil comercial"
+        title="Perfil del productor"
         description="Gestiona la identidad de tu negocio, datos personales y certificaciones"
         badgeIcon={User}
         badgeText="Negocio"
-        tooltip="Perfil comercial"
+        tooltip="Perfil del productor"
         tooltipDetailed="Administra la identidad comercial de tu tienda, los datos personales del productor y las certificaciones necesarias."
       />
 

@@ -616,7 +616,7 @@ export default function BusinessInfoPage() {
 
                   <div className="flex-1 min-w-0 max-w-full pt-2 sm:pt-3 text-left">
                     <CardTitle size="lg" className="break-words">
-                      {form.businessName || 'Perfil comercial'}
+                      {form.businessName || 'Perfil del productor'}
                     </CardTitle>
                     <CardDescription size="sm" className="mt-1 break-words">
                       {form.tagline || 'Añade un eslogan que cuente qué hace único a tu negocio'}

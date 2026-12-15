@@ -116,7 +116,7 @@ export default function ProducerDashboard() {
           dismissible: false,
           action: {
             label: 'Resolver ahora',
-            href: '/dashboard/account/cobro',
+            href: '/dashboard/configuracion/cobro',
           },
         });
       }
@@ -131,7 +131,7 @@ export default function ProducerDashboard() {
           dismissible: false,
           action: {
             label: 'Ver estado de cobros',
-            href: '/dashboard/account/cobro',
+            href: '/dashboard/configuracion/cobro',
           },
         });
       }
@@ -146,7 +146,7 @@ export default function ProducerDashboard() {
           dismissible: true,
           action: {
             label: 'Revisar cobros',
-            href: '/dashboard/account/cobro',
+            href: '/dashboard/configuracion/cobro',
           },
         });
       }
