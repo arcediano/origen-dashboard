@@ -134,6 +134,26 @@ describe('Certificado censal (el único documento obligatorio)', () => {
     expect(within(fileRow).getByRole('button', { name: /Subir archivos/ })).toBeInTheDocument();
   });
 
+  it('una fecha de caducidad anterior a hoy se avisa junto al campo y no deja elegir el archivo (documento y certificado)', async () => {
+    api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
+    render(<DocumentsManager />);
+    const past = new Date(Date.now() - 3 * 86_400_000);
+    const pastIso = `${past.getFullYear()}-${String(past.getMonth() + 1).padStart(2, '0')}-${String(past.getDate()).padStart(2, '0')}`;
+
+    const docRow = await screen.findByTestId('doc-row-SEGURO_RC');
+    fireEvent.click(within(docRow).getByRole('button', { name: /Subir documento/ }));
+    fireEvent.change(docRow.querySelector('#expires-SEGURO_RC') as HTMLInputElement, { target: { value: pastIso } });
+    // Con la librería UX simulada en tests, la prop `error` del campo llega como atributo.
+    expect(docRow.querySelector('#expires-SEGURO_RC')).toHaveAttribute('error', expect.stringMatching(/no puede ser anterior a hoy/));
+    expect(within(docRow).getByText(/fecha de caducidad en vigor/)).toBeInTheDocument();
+
+    const certRow = await screen.findByTestId('cert-row-ecologico');
+    fireEvent.click(within(certRow).getByRole('button', { name: /Subir certificado/ }));
+    fireEvent.change(certRow.querySelector('#expires-cert-ecologico') as HTMLInputElement, { target: { value: pastIso } });
+    expect(certRow.querySelector('#expires-cert-ecologico')).toHaveAttribute('error', expect.stringMatching(/no puede ser anterior a hoy/));
+    expect(within(certRow).getByText(/fecha de caducidad en vigor/)).toBeInTheDocument();
+  });
+
   it('si el código CSV se rechaza, el motivo se ve junto al campo (no solo arriba de la página)', async () => {
     api.load.mockResolvedValue({ data: { documents: [], certifications: [] } });
     api.csv.mockRejectedValue(new Error('El código CSV no es válido: son entre 12 y 20 letras y números, tal como aparece en el certificado.'));
