@@ -535,8 +535,20 @@ export interface DeclarationView {
   acceptedVersion: string | null;
 }
 
+export interface EligibilityView {
+  enabled: boolean;
+  requirementsMet: boolean;
+  canEnable: boolean;
+  stage: 'INCOMPLETE' | 'IN_REVIEW' | 'REJECTED' | 'APPROVED' | 'BLOCKED' | 'ENABLED';
+  gaps: { code: string; message: string; status: 'MISSING' | 'PENDING' | 'REJECTED' | 'EXPIRED' }[];
+  adminBlock: { status: SellerVerificationStatus; reason: string | null } | null;
+  counts: { required: number; approved: number; pending: number; rejected: number; missing: number };
+}
+
 export interface SellerVerificationView {
   status: SellerVerificationStatus;
+  /** Habilitación calculada por el backend: te habilita automáticamente al cumplir todos los requisitos obligatorios. */
+  eligibility?: EligibilityView;
   taxIdStatus: 'NOT_CHECKED' | 'NIF_INVALID' | 'NIF_VALID' | 'NIF_VERIFIED' | 'MISMATCH';
   statusReason: string | null;
   verifiedAt: string | null;

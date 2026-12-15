@@ -119,7 +119,7 @@ export default function VerificationPage() {
             badgeText="Perfil del productor"
             badgeIcon={ShieldCheck}
             tooltip="Documentación y verificación"
-            tooltipDetailed="Para vender solo necesitas: indicar tu actividad, el registro que ella requiera, el certificado de situación censal, aceptar la declaración responsable y conectar tu cuenta de cobro. No hace falta subir tu DNI ni tu NIF. Hasta que el equipo de Origen lo verifique, tu perfil y tus productos no son visibles en el marketplace. El seguro, la formación y los certificados de calidad son opcionales."
+            tooltipDetailed="Para vender solo necesitas: indicar tu actividad, el registro que ella requiera, el certificado de situación censal, aceptar la declaración responsable y conectar tu cuenta de cobro. No hace falta subir tu DNI ni tu NIF. Hasta que el equipo de Origen apruebe cada requisito, tu perfil y tus productos no son visibles en el marketplace; al aprobarse todos, te habilitamos automáticamente. El seguro, la formación y los certificados de calidad son opcionales."
           />
           <ProfileSectionNav className="mt-3" />
         </div>

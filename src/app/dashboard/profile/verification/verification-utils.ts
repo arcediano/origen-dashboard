@@ -57,12 +57,12 @@ export function getVerificationSummary(status: SellerVerificationStatus, allSent
         ? {
             tone: 'warning',
             title: 'Estamos revisando tus datos',
-            description: 'El equipo de Origen lo comprueba en 24-48 h laborables. No tienes que hacer nada más: te avisamos cuando esté listo.',
+            description: 'El equipo de Origen comprueba lo que has enviado en 24-48 h laborables. En cuanto todo esté aprobado, tu perfil se activa solo: no tienes que pedir ninguna aprobación adicional.',
           }
         : {
             tone: 'warning',
             title: 'Te faltan algunos pasos para vender',
-            description: 'Completa los pasos obligatorios de abajo. Hasta que los revisemos, tu tienda y tus productos no son visibles en la web.',
+            description: 'Completa los pasos obligatorios de abajo. Cuando estén todos aprobados, tu tienda y tus productos serán visibles automáticamente.',
           };
   }
 }
