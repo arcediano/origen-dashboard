@@ -150,7 +150,7 @@ describe('UserMenu', () => {
       ['Facturación', '/dashboard/finanzas/facturacion'],
     ]);
     // «Mi cuenta» ya no promete «cobros»: la cuenta de cobro es solo la configuración de Stripe
-    expect(screen.getByText('Seguridad, cuenta de cobro y perfil comercial')).toBeDefined();
+    expect(screen.getByText('Seguridad y perfil del productor')).toBeDefined();
   });
 
   it('un comprador no ve la sección Finanzas', () => {

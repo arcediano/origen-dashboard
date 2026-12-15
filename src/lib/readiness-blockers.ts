@@ -24,7 +24,7 @@ const PRODUCER_STATUS_LABEL: Record<string, string> = {
 
 const BLOCKER_TEXT_MAP: Record<string, string> = {
   MISSING_TAX_ID: 'CIF/NIF requerido',
-  MISSING_BUSINESS_NAME: 'Falta el nombre del negocio (mínimo 3 caracteres): complétalo en Perfil comercial',
+  MISSING_BUSINESS_NAME: 'Falta el nombre del negocio (mínimo 3 caracteres): complétalo en Perfil del productor',
   MISSING_ENTITY_TYPE: 'Tipo de entidad requerido',
   MISSING_CATEGORIES: 'Selecciona al menos una categoría de productos',
   MISSING_LOCATION: 'Completa ciudad, provincia y código postal',
@@ -183,7 +183,7 @@ export function buildVisibilityAlert(
       ? {}
       : {
           action: onlyPayment
-            ? { label: 'Revisar cobros', href: '/dashboard/account/cobro' }
+            ? { label: 'Revisar cobros', href: '/dashboard/configuracion/cobro' }
             : onlyVerification
               ? { label: 'Ver estado de verificación', href: '/dashboard/profile/verification' }
               : onlyDocuments

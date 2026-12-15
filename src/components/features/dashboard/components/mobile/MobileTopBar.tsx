@@ -123,8 +123,8 @@ export function MobileTopBar() {
   const subTitle = getDashboardPageTitle(pathname);
 
   const handleBackNavigation = () => {
-    if (pathname.startsWith('/dashboard/configuracion/pagos') || pathname.startsWith('/dashboard/account/cobro')) {
-      router.push('/dashboard/account');
+    if (pathname.startsWith('/dashboard/configuracion/cobro')) {
+      router.push('/dashboard/configuracion');
       return;
     }
     router.back();

@@ -116,7 +116,7 @@ export default function VerificationPage() {
           <PageHeader
             title="Documentación y verificación"
             description="Lo mínimo que necesitas para vender, y los sellos de confianza opcionales."
-            badgeText="Perfil comercial"
+            badgeText="Perfil del productor"
             badgeIcon={ShieldCheck}
             tooltip="Documentación y verificación"
             tooltipDetailed="Para vender solo necesitas: indicar tu actividad, el registro que ella requiera, el certificado de situación censal, aceptar la declaración responsable y conectar tu cuenta de cobro. No hace falta subir tu DNI ni tu NIF. Hasta que el equipo de Origen lo verifique, tu perfil y tus productos no son visibles en el marketplace. El seguro, la formación y los certificados de calidad son opcionales."
@@ -237,7 +237,6 @@ export default function VerificationPage() {
               {[
                 ['#documentos-obligatorios', 'Para vender'],
                 ['#opcionales', 'Opcional'],
-                ['#historial', 'Historial'],
               ].map(([href, label]) => (
                 <a
                   key={href}
@@ -269,30 +268,6 @@ export default function VerificationPage() {
                 ) : null
               }
             />
-
-            <details id="historial" className="scroll-mt-24 rounded-2xl border border-border-subtle bg-surface-alt shadow-subtle">
-              <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-4 py-3 text-base font-semibold text-origen-bosque sm:px-5">
-                <span>Historial</span>
-                <span className="text-xs font-medium text-text-subtle">{data.timeline.length} movimientos</span>
-              </summary>
-              {data.timeline.length === 0 ? (
-                <p className="border-t border-border-subtle p-4 text-sm text-text-subtle">Todavía no hay movimientos.</p>
-              ) : (
-                <ul className="divide-y divide-border-subtle border-t border-border-subtle">
-                  {data.timeline.map((e) => (
-                    <li key={e.id} className="px-4 py-3 sm:px-5">
-                      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-sm font-medium text-origen-bosque">{e.label}</p>
-                        <time className="text-xs text-text-subtle" dateTime={e.createdAt}>
-                          {dateFmt.format(new Date(e.createdAt))}
-                        </time>
-                      </div>
-                      {e.reason && <p className="mt-0.5 text-sm text-text-subtle">{e.reason}</p>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </details>
           </>
         )}
       </div>

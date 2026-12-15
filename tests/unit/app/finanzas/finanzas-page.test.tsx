@@ -106,7 +106,7 @@ describe('Finanzas › Cobros y pagos', () => {
   it('enlaza a la cuenta de cobro (Stripe), que vive en Cuenta', async () => {
     render(<PaymentsPage />);
     await screen.findByText('Pendiente de cobrar');
-    expect(screen.getByRole('link', { name: /Cuenta de cobro/ })).toHaveAttribute('href', '/dashboard/account/cobro');
+    expect(screen.getByRole('link', { name: /Cuenta de cobro/ })).toHaveAttribute('href', '/dashboard/configuracion/cobro');
   });
 
   it('incluye un glosario plegable con los términos de dinero', async () => {

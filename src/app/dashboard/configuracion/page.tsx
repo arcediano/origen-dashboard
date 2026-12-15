@@ -11,7 +11,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Bell, ChevronRight, Settings2, Truck } from 'lucide-react';
+import { Bell, ChevronRight, Landmark, Settings2, Truck } from 'lucide-react';
 import { appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, Card, CardIconHeader } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 
@@ -23,6 +23,13 @@ export default function ConfiguracionPage() {
       href: '/dashboard/configuracion/notificaciones',
       icon: Bell,
       meta: 'Comunicación',
+    },
+    {
+      title: 'Cuenta de cobro',
+      description: 'Conecta tu cuenta bancaria con Stripe y verifica tu identidad.',
+      href: '/dashboard/configuracion/cobro',
+      icon: Landmark,
+      meta: 'Stripe',
     },
     {
       title: 'Métodos de envío',
@@ -37,7 +44,7 @@ export default function ConfiguracionPage() {
     <div className="w-full">
       <PageHeader
         title="Configuraciones"
-        description="Gestiona en un único lugar tus preferencias de comunicación y envío"
+        description="Tus preferencias de comunicación, cobro y envío"
         badgeIcon={Settings2}
         badgeText="Configuraciones"
         tooltip="Configuraciones"
@@ -49,7 +56,7 @@ export default function ConfiguracionPage() {
           <CardIconHeader
             icon={<Settings2 className="h-5 w-5 text-hoja-tinta" />}
             title="Preferencias configurables"
-            description="Notificaciones y envíos se gestionan aquí. Seguridad, cobros y perfil comercial se gestionan desde Mi cuenta."
+            description="Notificaciones, cuenta de cobro y envíos se gestionan aquí. Seguridad y perfil del productor, desde Mi cuenta."
           />
         </Card>
 

@@ -122,7 +122,7 @@ export function EnhancedStep1Location({ data, onChange, businessName, errors = {
             <Alert variant="warning">
               Falta el nombre de tu negocio (mínimo 3 caracteres). Podrás completarlo en{' '}
               <Link href="/dashboard/profile/business" className="font-medium underline underline-offset-2">
-                Perfil comercial
+                Perfil del productor
               </Link>
               ; es obligatorio para publicar.
             </Alert>
@@ -130,7 +130,7 @@ export function EnhancedStep1Location({ data, onChange, businessName, errors = {
             <div className="rounded-xl border border-border-subtle bg-origen-crema/30 px-3 py-2.5">
               <p className="text-xs text-text-subtle">Nombre de tu negocio</p>
               <p className="text-sm font-semibold text-origen-bosque" data-testid="onb-business-name">{businessName}</p>
-              <p className="mt-0.5 text-xs text-text-subtle">Viene de tu registro. Puedes cambiarlo en Perfil comercial.</p>
+              <p className="mt-0.5 text-xs text-text-subtle">Viene de tu registro. Puedes cambiarlo en Perfil del productor.</p>
             </div>
           )}
 

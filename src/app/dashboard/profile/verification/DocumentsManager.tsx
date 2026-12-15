@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   CalendarClock,
   RefreshCw,
-  ChevronDown,
 } from 'lucide-react';
 import { Card, CardContent, Input, PageLoader } from '@arcediano/ux-library';
 import { Button, Badge } from '@arcediano/ux-library';
@@ -918,19 +917,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
 
           {/* ═══ OPCIONAL: seguro y formación ═══ (sin caja propia: las filas ya son cards y una card dentro de otra rompe la guía de diseño) */}
           {!loading && !error && (
-            <details id="opcionales" className="group scroll-mt-24">
-              <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-xl px-1 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera [&::-webkit-details-marker]:hidden">
-                <span className="flex items-center gap-2 text-base font-semibold text-origen-bosque">
-                  <Award className="w-5 h-5 text-hoja-tinta" />
-                  Sellos de confianza
-                  <span className="rounded-full bg-origen-pastel px-2.5 py-0.5 text-xs font-semibold text-hoja-tinta">Opcional</span>
-                </span>
-                <span className="flex items-center gap-1 text-xs font-medium text-text-subtle">
-                  Seguro, formación y certificados de calidad
-                  <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-                </span>
-              </summary>
-              <div className="space-y-6 pt-2">
+            <div id="opcionales" className="scroll-mt-24 space-y-6">
             <section aria-labelledby="legal-docs-title" className="space-y-3">
               <div>
                 <h2 id="legal-docs-title" className="flex items-center gap-2 text-lg font-semibold text-origen-bosque">
@@ -1108,8 +1095,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                 </DocList>
               </div>
             </section>
-              </div>
-            </details>
+            </div>
           )}
 
         </div>

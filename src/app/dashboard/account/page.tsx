@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, HelpCircle, KeyRound, Landmark, Settings2, Store, Wallet } from 'lucide-react';
+import { ArrowRight, ChevronRight, HelpCircle, KeyRound, Settings2, Store, Wallet } from 'lucide-react';
 import { appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, Card, CardContent, CardHeader, CardTitle } from '@arcediano/ux-library';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 
@@ -15,20 +15,11 @@ export default function AccountPage() {
       meta: 'Protección',
     },
     {
-      title: 'Cuenta de cobro',
-      description: 'Conecta tu cuenta bancaria con Stripe y verifica tu identidad.',
-      href: '/dashboard/account/cobro',
-      icon: Landmark,
-      meta: 'Stripe',
-    },
-    {
-      title: 'Perfil comercial',
-      description: 'Actualiza la identidad comercial de tu tienda y tus documentos.',
+      title: 'Perfil del productor',
+      description: 'Tus datos, tu negocio, certificaciones y documentación.',
       href: '/dashboard/profile',
       icon: Store,
-      meta: 'Perfil comercial',
-      // En escritorio (lg+) el perfil ya está en el menú lateral («Mi tienda»)
-      mobileOnly: true,
+      meta: 'Perfil del productor',
     },
   ];
 
@@ -36,11 +27,11 @@ export default function AccountPage() {
     <div className="w-full">
       <PageHeader
         title="Cuenta"
-        description="Tu acceso, tu cuenta de cobro y la identidad de tu tienda"
+        description="Tu acceso y el perfil de tu negocio"
         badgeIcon={Settings2}
         badgeText="Cuenta"
         tooltip="Cuenta"
-        tooltipDetailed="Ajustes de quién eres y cómo accedes: contraseña, cuenta de cobro de Stripe y perfil comercial. El dinero del negocio (cobros, pagos pendientes y facturas) está en Finanzas, en el menú lateral."
+        tooltipDetailed="Ajustes de quién eres y cómo accedes: contraseña y perfil del productor. El dinero del negocio (cobros, pagos pendientes y facturas) está en Finanzas, en el menú lateral."
       />
 
       <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8 space-y-6`}>
@@ -64,7 +55,7 @@ export default function AccountPage() {
               <Link
                 key={section.title}
                 href={section.href}
-                className={`flex items-center gap-4 p-4 hover:bg-surface-alt transition-colors ${index > 0 ? 'border-t border-border-subtle' : ''} ${section.mobileOnly ? 'lg:hidden' : ''}`}
+                className={`flex items-center gap-4 p-4 hover:bg-surface-alt transition-colors ${index > 0 ? 'border-t border-border-subtle' : ''}`}
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-origen-pradera/10 shrink-0">
                   <Icon className="h-5 w-5 text-hoja-tinta" />

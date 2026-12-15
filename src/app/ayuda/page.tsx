@@ -41,7 +41,7 @@ const FAQ_ITEMS = [
   },
   {
     question: '¿Cómo completo mi perfil comercial?',
-    answer: 'En "Mi cuenta → Perfil comercial" puedes añadir tus datos personales, información de negocio y certificaciones. Un perfil completo mejora tu visibilidad en el marketplace.',
+    answer: 'En "Mi cuenta → Perfil del productor" puedes añadir tus datos personales, información de negocio y certificaciones. Un perfil completo mejora tu visibilidad en el marketplace.',
     href: '/dashboard/profile',
     linkLabel: 'Completar perfil',
   },

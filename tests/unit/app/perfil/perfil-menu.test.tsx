@@ -33,10 +33,10 @@ describe('Cuenta (pestaña móvil)', () => {
     expect(missing).toEqual([]);
   });
 
-  it('agrupa el menú por las mismas secciones que el menú lateral: Cuenta, Mi tienda, Ventas, Marketing y Finanzas', () => {
+  it('agrupa el menú por las mismas secciones que el menú lateral: Cuenta, Ventas, Marketing y Finanzas', () => {
     render(<PerfilPage />);
     const titles = Array.from(document.querySelectorAll('section[data-testid^="perfil-section-"] > h2')).map((h) => h.textContent);
-    expect(titles).toEqual(['Cuenta', 'Mi tienda', 'Ventas', 'Marketing', 'Finanzas', 'Créditos y recompensas']);
+    expect(titles).toEqual(['Cuenta', 'Ventas', 'Marketing', 'Finanzas', 'Créditos y recompensas']);
   });
 
   it('Finanzas y Marketing llevan sus subsecciones, con los nombres y el orden del menú lateral', () => {
@@ -59,10 +59,10 @@ describe('Cuenta (pestaña móvil)', () => {
     expect(sub).toEqual(['Descuentos', 'Publicidad']);
   });
 
-  it('Disputas sigue en Ventas, el perfil en Mi tienda y las páginas de la barra inferior no se repiten', () => {
+  it('Disputas sigue en Ventas, el perfil del productor ya no está en el menú lateral y las páginas de la barra inferior no se repiten', () => {
     render(<PerfilPage />);
     const hrefs = (section: string) => Array.from(document.querySelectorAll(`[data-testid="perfil-section-${section}"] a`)).map((a) => a.getAttribute('href'));
     expect(hrefs('ventas')).toEqual(['/dashboard/disputas']);
-    expect(hrefs('tienda')).toEqual(['/dashboard/profile']);
+    expect(hrefs('tienda')).toEqual([]);
   });
 });
