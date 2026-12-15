@@ -12,6 +12,8 @@ import { Button } from '@arcediano/ux-library';
 import { HelpCircle, LogOut, X } from 'lucide-react';
 import { SidebarMenuItem } from './SidebarMenuItem';
 import { DASHBOARD_NAV_SECTIONS } from '@/constants/sidebar';
+import { useReadiness } from '@/contexts/ReadinessContext';
+import { SALES_AREA_SECTION_IDS, isSalesAreaLocked } from '@/lib/store-visibility';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLogout } from '@/hooks/useLogout';
 
@@ -24,6 +26,8 @@ export function DashboardSidebar({ isMobileOpen = false, onMobileClose }: Dashbo
   const { user } = useAuth();
   const { logout, isLoggingOut } = useLogout();
   const [mounted, setMounted] = useState(false);
+  const { readiness } = useReadiness();
+  const salesLocked = isSalesAreaLocked(readiness);
 
   useEffect(() => {
     setMounted(true);
@@ -39,9 +43,13 @@ export function DashboardSidebar({ isMobileOpen = false, onMobileClose }: Dashbo
   const userEmail = user?.email ?? 'productor@origen.es';
   const userInitials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'OR';
 
+  const visibleSections = salesLocked
+    ? DASHBOARD_NAV_SECTIONS.filter((section) => !SALES_AREA_SECTION_IDS.includes(section.id))
+    : DASHBOARD_NAV_SECTIONS;
+
   const navSections = (
     <>
-      {DASHBOARD_NAV_SECTIONS.map((section) => (
+      {visibleSections.map((section) => (
         <section key={section.id} className="space-y-2">
           <p className="px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {section.label}

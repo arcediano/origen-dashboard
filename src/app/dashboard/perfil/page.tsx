@@ -17,6 +17,7 @@ import { useReadiness } from '@/contexts/ReadinessContext';
 import { mapBlockerToText, splitStatusBlocker } from '@/lib/readiness-blockers';
 import { Avatar, AvatarFallback, Badge, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 import { AlertTriangle, ChevronRight, Eye, EyeOff, HelpCircle, LogOut, Settings2, User } from 'lucide-react';
+import { SALES_AREA_SECTION_IDS, isSalesAreaLocked } from '@/lib/store-visibility';
 import { DASHBOARD_NAV_SECTIONS, MOBILE_ROOT_TABS, type MenuItem, type SubmenuItem } from '@/constants/sidebar';
 
 
@@ -120,7 +121,10 @@ export default function PerfilPage() {
     return `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'OR';
   }, [user?.firstName, user?.lastName]);
 
-  const sections = PERFIL_SECTIONS;
+  // Ventas, Marketing y Finanzas no se ofrecen hasta que la tienda es visible en la web.
+  const sections = isSalesAreaLocked(readinessReport)
+    ? PERFIL_SECTIONS.filter((section) => !SALES_AREA_SECTION_IDS.includes(section.id))
+    : PERFIL_SECTIONS;
 
   return (
     <div className={`w-full ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)}`}>

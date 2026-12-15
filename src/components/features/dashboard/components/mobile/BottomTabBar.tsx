@@ -12,6 +12,8 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { MOBILE_ROOT_TABS, matchesNavigationItem } from '@/constants/sidebar';
+import { useReadiness } from '@/contexts/ReadinessContext';
+import { SALES_AREA_TAB_IDS, isSalesAreaLocked } from '@/lib/store-visibility';
 import { useActionBarOpen } from '@/hooks/useHideBottomTabBar';
 
 export function BottomTabBar() {
@@ -25,6 +27,8 @@ export function BottomTabBar() {
   const actionBarOpen = useActionBarOpen();
 
   useEffect(() => { setMounted(true); }, []);
+  const { readiness } = useReadiness();
+  const salesLocked = isSalesAreaLocked(readiness);
 
   // Esconder la barra cuando el FilterBottomSheet esté abierto
   useEffect(() => {
@@ -62,7 +66,7 @@ export function BottomTabBar() {
         'h-[62px]',
       )}>
 
-        {MOBILE_ROOT_TABS.map((tab) => {
+        {MOBILE_ROOT_TABS.filter((tab) => !(salesLocked && SALES_AREA_TAB_IDS.includes(tab.id))).map((tab) => {
           const active = isActive(tab);
           const Icon = tab.icon;
 
