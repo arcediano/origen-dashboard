@@ -185,7 +185,7 @@ export function buildVerificationSteps(
               ? 'Stripe necesita más información para mantener tus cobros.'
               : 'Conéctala para recibir el dinero de tus ventas. Stripe comprueba tu identidad: no hace falta subir tu DNI.',
       state,
-      action: state === 'todo' || state === 'error' ? { label: state === 'error' ? 'Resolver' : 'Conectar', href: '/dashboard/configuracion/cobro' } : undefined,
+      action: state === 'todo' || state === 'error' ? { label: state === 'error' ? 'Resolver' : 'Conectar', href: '/dashboard/settings/payout-account' } : undefined,
     });
   }
 

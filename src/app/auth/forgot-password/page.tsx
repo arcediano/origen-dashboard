@@ -6,7 +6,7 @@
  */
 
 import { SimpleForgotPassword } from '@/components/features/auth/components/forgot-password-form';
-import { AuthFooter } from '@arcediano/ux-library';
+import { PortalAuthFooter } from '@/components/features/auth/components/PortalAuthFooter';
 import Link from 'next/link';
 import {
   Shield,
@@ -138,7 +138,7 @@ export default function RecuperarPage() {
                   <div className="inline-flex items-center gap-3 bg-surface-alt rounded-full px-5 py-2.5 border border-border shadow-sm hover:border-origen-pradera transition-all">
                     <span className="text-sm text-muted-foreground">💬 ¿Necesitas ayuda?</span>
                     <Link
-                      href="/contacto"
+                      href="/contact"
                       className="text-sm font-medium text-hoja-tinta hover:underline transition-colors flex items-center gap-1"
                     >
                       Contactar soporte
@@ -152,7 +152,7 @@ export default function RecuperarPage() {
         </div>
       </main>
 
-      <AuthFooter variant="forgot" linkComponent={Link} />
+      <PortalAuthFooter variant="forgot" />
     </div>
   );
 }

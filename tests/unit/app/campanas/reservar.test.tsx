@@ -34,7 +34,7 @@ vi.mock('@/lib/api/ai-assist', () => ({
   },
   reviewAdBannerText: api.review,
 }));
-vi.mock('@/app/dashboard/account/publicidad/reservar/components/ReservationPayment', () => ({
+vi.mock('@/app/dashboard/account/advertising/book/components/ReservationPayment', () => ({
   ReservationPayment: ({ totalCents }: { totalCents: number }) => <div data-testid="payment-step">{totalCents}</div>,
 }));
 
@@ -60,7 +60,7 @@ vi.mock('@arcediano/ux-library', async (orig) => {
   };
 });
 
-import ReservarPuntoPage from '@/app/dashboard/account/publicidad/reservar/page';
+import ReservarPuntoPage from '@/app/dashboard/account/advertising/book/page';
 import { addDays, firstBookableDay } from '@/lib/ad-reservation-flow';
 
 const FIRST = firstBookableDay();

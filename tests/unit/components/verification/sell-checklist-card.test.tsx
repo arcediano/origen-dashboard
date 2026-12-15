@@ -36,7 +36,7 @@ describe('«Qué te falta para vender»', () => {
     expect(within(card).getByText('Declaración responsable')).toBeInTheDocument();
     expect(within(card).getByText('Cuenta de cobro (Stripe)')).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: /Cuéntanos qué vendes: Indicar/ })).toHaveAttribute('href', '/dashboard/profile/verification#activity');
-    expect(within(card).getByRole('link', { name: /cobro \(Stripe\): Conectar/ })).toHaveAttribute('href', '/dashboard/configuracion/cobro');
+    expect(within(card).getByRole('link', { name: /cobro \(Stripe\): Conectar/ })).toHaveAttribute('href', '/dashboard/settings/payout-account');
     expect(card.innerHTML).toContain('no hace falta subir tu DNI ni tu NIF');
     expect(within(card).queryByText(/Documento CIF/i)).not.toBeInTheDocument();
   });

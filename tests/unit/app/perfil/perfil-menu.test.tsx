@@ -6,21 +6,21 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { firstName: 
 vi.mock('@/hooks/useLogout', () => ({ useLogout: () => ({ logout: vi.fn() }) }));
 vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: null }) }));
 
-import PerfilPage from '@/app/dashboard/perfil/page';
+import PerfilPage from '@/app/dashboard/profile-menu/page';
 import { DASHBOARD_NAV_SECTIONS, MOBILE_ROOT_TABS } from '@/constants/sidebar';
 
 describe('Cuenta (pestaña móvil)', () => {
   it('da acceso a Marketing (descuentos y publicidad), que la barra inferior no incluye, con las mismas entradas que el menú lateral', () => {
     render(<PerfilPage />);
-    expect(screen.getByRole('link', { name: /Campañas y rendimiento/ })).toHaveAttribute('href', '/dashboard/account/publicidad');
-    expect(screen.getByRole('link', { name: /Reservar publicidad/ })).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
-    expect(screen.getByRole('link', { name: /Oferta flash/ })).toHaveAttribute('href', '/dashboard/ofertas-flash');
-    expect(screen.getByRole('link', { name: /Ofertas por cantidad/ })).toHaveAttribute('href', '/dashboard/ofertas-por-cantidad');
+    expect(screen.getByRole('link', { name: /Campañas y rendimiento/ })).toHaveAttribute('href', '/dashboard/account/advertising');
+    expect(screen.getByRole('link', { name: /Reservar publicidad/ })).toHaveAttribute('href', '/dashboard/account/advertising/book');
+    expect(screen.getByRole('link', { name: /Oferta flash/ })).toHaveAttribute('href', '/dashboard/flash-deals');
+    expect(screen.getByRole('link', { name: /Ofertas por cantidad/ })).toHaveAttribute('href', '/dashboard/quantity-offers');
   });
 
   it('conserva los accesos que ya tenía', () => {
     render(<PerfilPage />);
-    for (const href of ['/dashboard/account', '/dashboard/disputas', '/dashboard/configuracion', '/ayuda']) {
+    for (const href of ['/dashboard/account', '/dashboard/disputes', '/dashboard/settings', '/help']) {
       expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull();
     }
   });
@@ -44,15 +44,15 @@ describe('Cuenta (pestaña móvil)', () => {
     const links = (section: string) =>
       Array.from(document.querySelectorAll(`[data-testid="perfil-section-${section}"] a`)).map((a) => [a.querySelector('p')?.textContent, a.getAttribute('href')]);
     expect(links('finanzas')).toEqual([
-      ['Resumen financiero', '/dashboard/finanzas'],
-      ['Facturación', '/dashboard/finanzas/facturacion'],
+      ['Resumen financiero', '/dashboard/finances'],
+      ['Facturación', '/dashboard/finances/billing'],
     ]);
-    expect(links('creditos')).toEqual([['Créditos y premios', '/dashboard/finanzas/creditos']]);
+    expect(links('creditos')).toEqual([['Créditos y premios', '/dashboard/finances/credits']]);
     expect(links('rendimiento')).toEqual([
-      ['Oferta flash', '/dashboard/ofertas-flash'],
-      ['Ofertas por cantidad', '/dashboard/ofertas-por-cantidad'],
-      ['Campañas y rendimiento', '/dashboard/account/publicidad'],
-      ['Reservar publicidad', '/dashboard/account/publicidad/reservar'],
+      ['Oferta flash', '/dashboard/flash-deals'],
+      ['Ofertas por cantidad', '/dashboard/quantity-offers'],
+      ['Campañas y rendimiento', '/dashboard/account/advertising'],
+      ['Reservar publicidad', '/dashboard/account/advertising/book'],
     ]);
     // Marketing se divide en sus dos submenús, como en el menú lateral
     const sub = Array.from(document.querySelectorAll('[data-testid="perfil-section-rendimiento"] p.bg-origen-crema\\/40')).map((p) => p.textContent);
@@ -62,7 +62,7 @@ describe('Cuenta (pestaña móvil)', () => {
   it('Disputas sigue en Ventas, el perfil del productor ya no está en el menú lateral y las páginas de la barra inferior no se repiten', () => {
     render(<PerfilPage />);
     const hrefs = (section: string) => Array.from(document.querySelectorAll(`[data-testid="perfil-section-${section}"] a`)).map((a) => a.getAttribute('href'));
-    expect(hrefs('ventas')).toEqual(['/dashboard/disputas']);
+    expect(hrefs('ventas')).toEqual(['/dashboard/disputes']);
     expect(hrefs('tienda')).toEqual([]);
   });
 });

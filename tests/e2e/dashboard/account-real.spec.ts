@@ -1,7 +1,7 @@
 /**
  * @file account-real.spec.ts
- * @description Real E2E tests (no auth mocks) for /dashboard/account, /dashboard/configuracion,
- * /dashboard/security, /dashboard/configuracion/pagos and /dashboard/configuracion/envios.
+ * @description Real E2E tests (no auth mocks) for /dashboard/account, /dashboard/settings,
+ * /dashboard/security, /dashboard/settings/payout-account and /dashboard/settings/shipping.
  *
  * Uses a real login against the production API. Only specific edge-case endpoints are mocked:
  *   - /api/v1/auth/change-password → mocked to prevent actual password changes on the test account
@@ -34,7 +34,7 @@ function primaryAccountLink(page: Page, href: string) {
 }
 
 async function waitForNotificationToggles(page: Page) {
-  await expect(page).toHaveURL(/dashboard\/configuracion/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/dashboard\/settings/, { timeout: 30_000 });
   await expect(
     page.locator('#main-content').getByRole('heading', { name: /configuraciones/i }),
   ).toBeVisible({ timeout: 30_000 });
@@ -161,8 +161,8 @@ test.describe('/dashboard/account (Mi Cuenta)', () => {
     await expect(page).toHaveURL(/dashboard\/security/);
   });
 
-  test('el enlace Cobros navega a /dashboard/configuracion/pagos', async ({ page }) => {
-    await primaryAccountLink(page, '/dashboard/configuracion/pagos').click();
+  test('el enlace Cobros navega a /dashboard/settings/payout-account', async ({ page }) => {
+    await primaryAccountLink(page, '/dashboard/settings/payout-account').click();
     await expect(page).toHaveURL(/configuracion\/pagos/);
   });
 
@@ -173,7 +173,7 @@ test.describe('/dashboard/account (Mi Cuenta)', () => {
   });
 
   test('muestra la sección de Soporte y ayuda', async ({ page }) => {
-    await expect(page.getByText(/soporte y ayuda/i)).toBeVisible();
+    await expect(page.getByText(/contact y ayuda/i)).toBeVisible();
     await expect(page.getByText(/centro de ayuda/i)).toBeVisible();
     await expect(page.getByText(/revisar seguridad/i)).toBeVisible();
   });
@@ -200,36 +200,36 @@ test.describe('/dashboard/account (Mi Cuenta)', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SUITE 2 — /dashboard/configuracion (preferencias de notificación)
+// SUITE 2 — /dashboard/settings (preferencias de notificación)
 // ─────────────────────────────────────────────────────────────────────────────
 
-test.describe('/dashboard/configuracion (preferencias de notificación)', () => {
+test.describe('/dashboard/settings (preferencias de notificación)', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!credentials, 'Requiere E2E_ACTIVE_PRODUCER_EMAIL y E2E_ACTIVE_PRODUCER_PASSWORD.');
     await loginAsProducer(page, credentials!);
   });
 
   test('renderiza el encabezado "Configuraciones"', async ({ page }) => {
-    await navigateTo(page, '/dashboard/configuracion');
+    await navigateTo(page, '/dashboard/settings');
     await expect(
       page.locator('#main-content').getByRole('heading', { name: /configuraciones/i }),
     ).toBeVisible({ timeout: 15_000 });
   });
 
   test('muestra grupos de notificaciones tras cargar', async ({ page }) => {
-    await navigateTo(page, '/dashboard/configuracion');
+    await navigateTo(page, '/dashboard/settings');
     await expect(page.getByText(/pedidos/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
   test('los grupos de notificaciones renderizan correctamente', async ({ page }) => {
-    await navigateTo(page, '/dashboard/configuracion');
+    await navigateTo(page, '/dashboard/settings');
     // La página real muestra grupos: Pedidos, Productos, Cuenta, Sistema, Marketing
     await expect(page.getByRole('heading', { name: /^pedidos$/i, level: 3 })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: /^productos$/i, level: 3 })).toBeVisible();
   });
 
   test('muestra nota de seguridad sobre eventos siempre activos', async ({ page }) => {
-    await navigateTo(page, '/dashboard/configuracion');
+    await navigateTo(page, '/dashboard/settings');
     await expect(
       page.getByText(/eventos de seguridad.*siempre se envían por email/i),
     ).toBeVisible({ timeout: 15_000 });
@@ -238,7 +238,7 @@ test.describe('/dashboard/configuracion (preferencias de notificación)', () => 
   test('persiste en real todas las opciones interactivas y restaura el estado original', async ({ page }) => {
     test.setTimeout(240_000);
 
-    await navigateTo(page, '/dashboard/configuracion');
+    await navigateTo(page, '/dashboard/settings');
     const initialSnapshots = await captureToggleSnapshots(page);
     expect(initialSnapshots.length, 'Debe haber al menos una preferencia interactiva').toBeGreaterThan(0);
 
@@ -283,7 +283,7 @@ test.describe('/dashboard/configuracion (preferencias de notificación)', () => 
       }
     });
 
-    await navigateTo(page, '/dashboard/configuracion');
+    await navigateTo(page, '/dashboard/settings');
     await page.waitForSelector('button[aria-label*="email para"]', { timeout: 15_000 });
 
     const firstToggle = page.locator('button[aria-label*="email para"]').first();
@@ -302,7 +302,7 @@ test.describe('/dashboard/configuracion (preferencias de notificación)', () => 
       }
       return route.continue();
     });
-    await navigateTo(page, '/dashboard/configuracion');
+    await navigateTo(page, '/dashboard/settings');
     await expect(
       page.getByText(/no se pudieron cargar las preferencias/i),
     ).toBeVisible({ timeout: 10_000 });
@@ -477,12 +477,12 @@ test.describe('/dashboard/security', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SUITE 4 — /dashboard/configuracion/pagos (Cobros / Stripe)
+// SUITE 4 — /dashboard/settings/payout-account (Cobros / Stripe)
 // Los 3 estados de Stripe se testean con mock del perfil productor ya que no
 // podemos controlar el estado real de la cuenta de test.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
+test.describe('/dashboard/settings/payout-account (Stripe)', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!credentials, 'Requiere E2E_ACTIVE_PRODUCER_EMAIL y E2E_ACTIVE_PRODUCER_PASSWORD.');
     await loginAsProducer(page, credentials!);
@@ -496,7 +496,7 @@ test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
         body: JSON.stringify(makeMockProducerProfile()),
       }),
     );
-    await navigateTo(page, '/dashboard/configuracion/pagos');
+    await navigateTo(page, '/dashboard/settings/payout-account');
     await expect(page.getByText(/conecta stripe para empezar a cobrar/i)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/sin cuenta de cobro/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /crear cuenta de cobro/i })).toBeVisible();
@@ -512,7 +512,7 @@ test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
         ),
       }),
     );
-    await navigateTo(page, '/dashboard/configuracion/pagos');
+    await navigateTo(page, '/dashboard/settings/payout-account');
     await expect(page.getByText(/onboarding pendiente/i)).toBeVisible({ timeout: 10_000 });
     await expect(
       page.getByRole('button', { name: /continuar onboarding de stripe/i }),
@@ -533,7 +533,7 @@ test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
         ),
       }),
     );
-    await navigateTo(page, '/dashboard/configuracion/pagos');
+    await navigateTo(page, '/dashboard/settings/payout-account');
     await expect(page.getByText(/cobros activos/i)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/tu cuenta está lista para recibir pagos/i)).toBeVisible();
     await expect(
@@ -555,8 +555,8 @@ test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
         ),
       }),
     );
-    await navigateTo(page, '/dashboard/configuracion/pagos');
-    await expect(page.getByText(/terminos aceptados/i)).toBeVisible({ timeout: 10_000 });
+    await navigateTo(page, '/dashboard/settings/payout-account');
+    await expect(page.getByText(/terms aceptados/i)).toBeVisible({ timeout: 10_000 });
   });
 
   test('muestra error si la API del perfil falla', async ({ page }) => {
@@ -567,7 +567,7 @@ test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
         body: JSON.stringify({ message: 'Internal Server Error' }),
       }),
     );
-    await navigateTo(page, '/dashboard/configuracion/pagos');
+    await navigateTo(page, '/dashboard/settings/payout-account');
     await expect(
       page.getByText(/error al cargar estado de cobros|internal server error/i),
     ).toBeVisible({ timeout: 10_000 });
@@ -581,7 +581,7 @@ test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
         body: JSON.stringify(makeMockProducerProfile()),
       }),
     );
-    await navigateTo(page, '/dashboard/configuracion/pagos');
+    await navigateTo(page, '/dashboard/settings/payout-account');
     await expect(page.getByText(/estado de la cuenta de cobro/i)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/proximos pasos/i)).toBeVisible();
   });
@@ -594,7 +594,7 @@ test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
         body: JSON.stringify(makeMockProducerProfile()),
       }),
     );
-    await navigateTo(page, '/dashboard/configuracion/pagos');
+    await navigateTo(page, '/dashboard/settings/payout-account');
     await expect(
       page.getByRole('button', { name: /crear cuenta de cobro/i }),
     ).toBeEnabled({ timeout: 10_000 });
@@ -602,15 +602,15 @@ test.describe('/dashboard/configuracion/pagos (Stripe)', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SUITE 5 — /dashboard/configuracion/envios (Logística — stub)
+// SUITE 5 — /dashboard/settings/shipping (Logística — stub)
 // ─────────────────────────────────────────────────────────────────────────────
 
-test.describe('/dashboard/configuracion/envios', () => {
+test.describe('/dashboard/settings/shipping', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!credentials, 'Requiere E2E_ACTIVE_PRODUCER_EMAIL y E2E_ACTIVE_PRODUCER_PASSWORD.');
     await loginAsProducer(page, credentials!);
-    await navigateTo(page, '/dashboard/configuracion/envios');
-    await expect(page).toHaveURL(/\/configuracion\/envios$/);
+    await navigateTo(page, '/dashboard/settings/shipping');
+    await expect(page).toHaveURL(/\/settings\/shipping$/);
     await expect(
       page.locator('#main-content').getByRole('heading', { name: /^logística$/i }),
     ).toBeVisible({ timeout: 15_000 });
@@ -649,7 +649,7 @@ test.describe('/dashboard/configuracion/envios', () => {
   });
 
   test('la página carga correctamente sin error visible', async ({ page }) => {
-    await navigateTo(page, '/dashboard/configuracion/envios');
+    await navigateTo(page, '/dashboard/settings/shipping');
     await expect(
       page.locator('#main-content').getByRole('heading', { name: /^logística$/i }),
     ).toBeVisible({ timeout: 15_000 });

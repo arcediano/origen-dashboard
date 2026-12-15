@@ -97,7 +97,7 @@ export function buildTodayTasks({ toShip: processing, returns, disputes, now = n
       title: `${plural(waiting.length, 'disputa que espera tu respuesta', 'disputas que esperan tu respuesta')}`,
       detail: 'Responde al comprador con tu versión y tus pruebas; si no, decidirá Origen con lo que haya.',
       tone: 'warning',
-      href: '/dashboard/disputas',
+      href: '/dashboard/disputes',
       count: waiting.length,
     });
   }

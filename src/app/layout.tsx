@@ -49,8 +49,8 @@ export default async function RootLayout({
 }>) {
   // Modo mantenimiento (fail-open: si /site-status falla, la app funciona normal).
   // El middleware pasa la ruta en x-pathname para evitar bucles:
-  //   - modo activo y ruta != /mantenimiento → redirect a /mantenimiento
-  //   - /mantenimiento con el modo desactivado (o /site-status caído) → redirect a /
+  //   - modo activo y ruta != /maintenance → redirect a /maintenance
+  //   - /maintenance con el modo desactivado (o /site-status caído) → redirect a /
   const siteStatus = await fetchSiteStatus();
   const pathname = (await headers()).get("x-pathname") ?? "";
   const onMaintenancePage = pathname === MAINTENANCE_PATH;
@@ -62,7 +62,7 @@ export default async function RootLayout({
   return (
     <html lang="es">
       <body className={`${plusJakartaSans.variable} font-sans`}>
-        {/* /mantenimiento: sin Providers (no hay sesión que cargar) ni navegación del panel */}
+        {/* /maintenance: sin Providers (no hay sesión que cargar) ni navegación del panel */}
         {onMaintenancePage ? children : <Providers>{children}</Providers>}
       </body>
     </html>

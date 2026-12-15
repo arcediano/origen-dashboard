@@ -12,7 +12,7 @@
 const MAINTENANCE_CODE = 'MAINTENANCE';
 
 /** Ruta de la pantalla de mantenimiento (fuera del panel, sin navegación). */
-export const MAINTENANCE_PATH = '/mantenimiento';
+export const MAINTENANCE_PATH = '/maintenance';
 
 export const DEFAULT_MAINTENANCE_MESSAGE =
   'Estamos realizando tareas de mantenimiento. Volveremos en breve.';
@@ -90,7 +90,7 @@ const REDIRECT_COOLDOWN_MS = 5000;
 /**
  * Navega (replace, sin dejar la ruta rota en el historial) a /mantenimiento.
  * No cierra sesión ni refresca token. Anti-bucle: no navega si ya estamos en
- * /mantenimiento ni si hubo otra navegación por mantenimiento hace <5 s
+ * /maintenance ni si hubo otra navegación por mantenimiento hace <5 s
  * (p. ej. el servidor devolvió al panel porque /site-status dice lo contrario).
  */
 export function redirectToMaintenance(): void {

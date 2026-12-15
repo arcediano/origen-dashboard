@@ -182,7 +182,7 @@ export function SierraLeadForm() {
           />
           <span>
             Acepto que me contactéis por teléfono o correo para hablar de vender mis productos en Origen. Solo usaré estos datos para eso (
-            <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="font-semibold text-origen-bosque underline underline-offset-2">
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-origen-bosque underline underline-offset-2">
               política de privacidad
             </a>
             ).

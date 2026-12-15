@@ -3,7 +3,7 @@
  *
  * Instala el guard global de window.fetch: si cualquier petición del cliente
  * (login y refresh incluidos, subidas, fetch crudos) recibe el 503 MAINTENANCE
- * del gateway, navega a /mantenimiento sin cerrar la sesión ni refrescar token.
+ * del gateway, navega a /maintenance sin cerrar la sesión ni refrescar token.
  * Sin polling ni reintentos.
  */
 

@@ -159,7 +159,7 @@ npx playwright test tests/e2e/dashboard/account-security-payments-business-real.
 ```
 1. Login as Miguel
 2. Check /dashboard/security (change password form accessible)
-3. Check /dashboard/configuracion/pagos (Stripe status loads)
+3. Check /dashboard/settings/payout-account (Stripe status loads)
 4. Check /dashboard/profile/business (onboarding data auto-loads)
 5. Edit business description + save
 6. Navigate away and return

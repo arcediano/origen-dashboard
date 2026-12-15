@@ -91,7 +91,7 @@ describe('Dashboard home smoke', () => {
     expect(DASHBOARD_SMOKE_ROUTES.includes('/dashboard/orders')).toBe(true);
     expect(DASHBOARD_SMOKE_ROUTES.includes('/dashboard/products/create')).toBe(true);
     expect(DASHBOARD_SMOKE_ROUTES.includes('/dashboard/profile/business')).toBe(true);
-    expect(DASHBOARD_SMOKE_ROUTES.includes('/dashboard/configuracion/pagos')).toBe(true);
+    expect(DASHBOARD_SMOKE_ROUTES.includes('/dashboard/settings/payout-account')).toBe(true);
     expect(DASHBOARD_SMOKE_ROUTES.includes('/dashboard/notifications')).toBe(true);
   });
 });

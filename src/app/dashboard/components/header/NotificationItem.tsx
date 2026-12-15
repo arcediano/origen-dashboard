@@ -8,18 +8,7 @@
 import { useRouter } from 'next/navigation';
 import { NotificationCard } from '@arcediano/ux-library';
 import type { Notification } from '@/types/notification';
-
-/**
- * Valida que la URL de acción sea segura (solo rutas internas).
- * Bloquea URLs externas (http/https), protocolos peligrosos (javascript:)
- * y rutas de red (//dominio.com).
- */
-function getSafeActionUrl(url?: string): string | undefined {
-  if (!url) return undefined;
-  // Solo aceptar rutas relativas que comiencen con / pero no con //
-  if (url.startsWith('/') && !url.startsWith('//')) return url;
-  return undefined;
-}
+import { resolvePortalLink } from '@/lib/portal-links';
 
 interface NotificationItemProps {
   notification: Notification;
@@ -42,7 +31,8 @@ export function NotificationItem({
   compact = false,
 }: NotificationItemProps) {
   const router = useRouter();
-  const safeUrl = getSafeActionUrl(notification.action?.url ?? notification.actionUrl);
+  const actionUrl = notification.action?.url ?? notification.actionUrl;
+  const safeUrl = actionUrl ? resolvePortalLink(actionUrl) : undefined;
 
   /**
    * Maneja el clic en la tarjeta de notificación

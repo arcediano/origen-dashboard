@@ -1,7 +1,7 @@
 /**
  * MaintenanceScreen — pantalla completa de modo mantenimiento
  *
- * Se sirve en la ruta /mantenimiento (noindex por metadata de la página).
+ * Se sirve en la ruta /maintenance (noindex por metadata de la página).
  * Sin navegación ni enlaces a la app: el gateway responde 503 a todo lo demás.
  * "Reintentar" recarga: si el modo ya está desactivado, el servidor redirige al inicio.
  * Sigue guia-diseno-ux.md: fondo crema (bg-background), card blanca

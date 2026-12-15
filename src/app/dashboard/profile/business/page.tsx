@@ -132,13 +132,16 @@ export default function BusinessInfoPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<BusinessTab>('datos');
   const tabCls = (tab: BusinessTab) => (activeTab === tab ? undefined : 'hidden');
-  // Enlaces directos (p. ej. desde el aviso de dirección de devolución): ?tab=direcciones#devoluciones
+  // Los enlaces antiguos siguen abriendo la misma pestaña y sección.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const wanted = params.get('tab');
-    if (wanted === 'datos' || wanted === 'direcciones' || wanted === 'tienda') setActiveTab(wanted);
+    if (wanted === 'details' || wanted === 'datos') setActiveTab('datos');
+    if (wanted === 'addresses' || wanted === 'direcciones') setActiveTab('direcciones');
+    if (wanted === 'store' || wanted === 'tienda') setActiveTab('tienda');
     if (window.location.hash) {
-      const id = window.location.hash.slice(1);
+      const hash = window.location.hash.slice(1);
+      const id = hash === 'devoluciones' ? 'returns' : hash;
       window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 300);
     }
   }, []);
@@ -953,7 +956,7 @@ export default function BusinessInfoPage() {
                 </CardContent>
               </Card>
 
-              <Card id="devoluciones" className={cn('scroll-mt-24 lg:col-span-2', tabCls('direcciones'))} data-testid="return-address-card">
+              <Card id="returns" className={cn('scroll-mt-24 lg:col-span-2', tabCls('direcciones'))} data-testid="return-address-card">
                 <SectionHeader icon={Undo2} title="Dirección de devoluciones" trailing={<Badge variant={hasReturnAddress(form) ? 'outline' : 'warning'} size="xs" className="w-fit">{hasReturnAddress(form) ? 'Obligatoria' : 'Obligatoria · pendiente'}</Badge>} />
                 <CardContent>
                   <div className="space-y-4">

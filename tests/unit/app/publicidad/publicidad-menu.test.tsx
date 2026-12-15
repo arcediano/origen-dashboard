@@ -15,15 +15,15 @@ describe('Publicidad en el menú', () => {
     expect(items.map((i) => i.label)).toEqual(['Descuentos', 'Publicidad']);
     const pub = items.find((i) => i.id === 'publicidad')!;
     expect(pub.submenu?.map((x) => x.href)).toEqual([
-      '/dashboard/account/publicidad',
-      '/dashboard/account/publicidad/reservar',
+      '/dashboard/account/advertising',
+      '/dashboard/account/advertising/book',
     ]);
   });
 
   it('«Campañas y rendimiento» no se queda marcada al estar en «Reservar»', () => {
     const pub = marketing().items.find((i) => i.id === 'publicidad')!;
     const campanas = pub.submenu!.find((x) => x.id === 'publicidad-campanas')!;
-    expect(campanas.matchPaths).toEqual(['/dashboard/account/publicidad']);
+    expect(campanas.matchPaths).toEqual(['/dashboard/account/advertising']);
   });
 
   it('Mi cuenta ya no tiene la tarjeta de Publicidad', () => {
@@ -32,7 +32,7 @@ describe('Publicidad en el menú', () => {
   });
 
   it('las migas de Publicidad no pasan por «Cuenta»', () => {
-    expect(getDashboardBreadcrumbs('/dashboard/account/publicidad/reservar').map((c) => c.label)).toEqual(['Inicio', 'Publicidad', 'Reservar']);
+    expect(getDashboardBreadcrumbs('/dashboard/account/advertising/book').map((c) => c.label)).toEqual(['Inicio', 'Publicidad', 'Reservar']);
     expect(getDashboardBreadcrumbs('/dashboard/account/security').map((c) => c.label)).toContain('Cuenta');
   });
 });

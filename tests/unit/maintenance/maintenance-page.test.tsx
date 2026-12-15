@@ -5,9 +5,9 @@ import { MaintenanceScreen } from '@/components/features/maintenance/Maintenance
 const fetchSiteStatus = vi.fn();
 vi.mock('@/lib/maintenance-server', () => ({ fetchSiteStatus: () => fetchSiteStatus() }));
 
-import MantenimientoPage, { metadata } from '@/app/mantenimiento/page';
+import MantenimientoPage, { metadata } from '@/app/maintenance/page';
 
-describe('/mantenimiento', () => {
+describe('/maintenance', () => {
   beforeEach(() => fetchSiteStatus.mockReset());
 
   it('pinta MaintenanceScreen con el maintenanceMessage de /site-status', async () => {

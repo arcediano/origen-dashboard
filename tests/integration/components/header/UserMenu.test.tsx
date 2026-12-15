@@ -49,7 +49,7 @@ describe('UserMenu', () => {
     const helpLink = screen.getByText('Centro de ayuda').closest('a');
 
     expect(accountLink?.getAttribute('href')).toBe('/dashboard/account');
-    expect(helpLink?.getAttribute('href')).toBe('/ayuda');
+    expect(helpLink?.getAttribute('href')).toBe('/help');
   });
 
   it('cierra el menú con Escape', () => {
@@ -146,8 +146,8 @@ describe('UserMenu', () => {
     const sidebar = DASHBOARD_NAV_SECTIONS.find((s) => s.id === 'finanzas')!.items.map((i) => [i.label, i.href]);
     expect(links).toEqual(sidebar);
     expect(links).toEqual([
-      ['Resumen financiero', '/dashboard/finanzas'],
-      ['Facturación', '/dashboard/finanzas/facturacion'],
+      ['Resumen financiero', '/dashboard/finances'],
+      ['Facturación', '/dashboard/finances/billing'],
     ]);
     // «Mi cuenta» ya no promete «cobros»: la cuenta de cobro es solo la configuración de Stripe
     expect(screen.getByText('Seguridad y perfil del productor')).toBeDefined();

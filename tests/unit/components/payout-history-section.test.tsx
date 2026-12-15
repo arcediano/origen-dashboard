@@ -16,7 +16,7 @@ vi.mock('@/lib/api/orders', () => ({
   fetchSellerPayoutHistory: vi.fn(),
 }));
 
-import { PayoutHistorySection } from '@/app/dashboard/finanzas/PayoutHistorySection';
+import { PayoutHistorySection } from '@/app/dashboard/finances/PayoutHistorySection';
 import { fetchSellerPayoutHistory } from '@/lib/api/orders';
 
 const baseItem = {

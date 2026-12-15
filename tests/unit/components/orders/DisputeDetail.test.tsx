@@ -142,7 +142,7 @@ describe('OrderDisputeLink — detalle de pedido', () => {
     );
     render(<OrderDisputeLink orderId="o1" />);
     const link = await screen.findByTestId('order-dispute-link');
-    expect(link).toHaveAttribute('href', '/dashboard/disputas?id=d1');
+    expect(link).toHaveAttribute('href', '/dashboard/disputes?id=d1');
     expect(link).toHaveTextContent('Esperando tu respuesta');
     expect(screen.queryByTestId('dispute-thread')).toBeNull();
     expect(screen.queryByLabelText('Respuesta a la disputa')).toBeNull();

@@ -13,9 +13,9 @@ vi.mock('@/app/dashboard/products/components/ai-onboarding/AddCreditsModal', () 
   AddCreditsModal: ({ open }: { open: boolean }) => (open ? <div data-testid="add-credits-modal" /> : null),
 }));
 
-import CreditosPage from '@/app/dashboard/finanzas/creditos/page';
-import { RewardsPath } from '@/app/dashboard/finanzas/creditos/RewardsPath';
-import { CreditMovements } from '@/app/dashboard/finanzas/creditos/CreditMovements';
+import CreditosPage from '@/app/dashboard/finances/credits/page';
+import { RewardsPath } from '@/app/dashboard/finances/credits/RewardsPath';
+import { CreditMovements } from '@/app/dashboard/finances/credits/CreditMovements';
 import type { RewardsProgress } from '@/lib/ai-assist/ai-credits';
 
 const progress: RewardsProgress = {

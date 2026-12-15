@@ -69,17 +69,16 @@ export interface DashboardBreadcrumbItem {
 }
 
 const PAGE_TITLES: Record<string, string> = {
-  '/dashboard/account/publicidad': 'Publicidad',
-  '/dashboard/account/publicidad/reservar': 'Reservar publicidad',
-  '/dashboard/ofertas-flash': 'Ofertas flash',
-  '/dashboard/ofertas-por-cantidad': 'Ofertas por cantidad',
-  '/dashboard/perfil': 'Perfil',
+  '/dashboard/account/advertising': 'Publicidad',
+  '/dashboard/account/advertising/book': 'Reservar publicidad',
+  '/dashboard/flash-deals': 'Ofertas flash',
+  '/dashboard/quantity-offers': 'Ofertas por cantidad',
+  '/dashboard/profile-menu': 'Perfil',
   '/dashboard': 'Inicio',
   '/dashboard/orders': 'Pedidos',
-  '/dashboard/facturas': 'Facturación',
   '/dashboard/products': 'Productos',
   '/dashboard/products/create': 'Nuevo producto',
-  '/dashboard/disputas': 'Disputas',
+  '/dashboard/disputes': 'Disputas',
   '/dashboard/reviews': 'Reseñas',
   '/dashboard/profile': 'Perfil del productor',
   '/dashboard/profile/personal': 'Información personal',
@@ -89,31 +88,28 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/profile/settings': 'Ajustes de perfil',
   '/dashboard/account': 'Cuenta',
   '/dashboard/account/security': 'Seguridad',
-  '/dashboard/configuracion/cobro': 'Cuenta de cobro',
-  '/dashboard/finanzas': 'Resumen financiero',
-  '/dashboard/finanzas/facturacion': 'Facturación',
-  '/dashboard/finanzas/facturas-origen': 'Facturación',
-  '/dashboard/finanzas/creditos': 'Créditos y premios',
+  '/dashboard/settings/payout-account': 'Cuenta de cobro',
+  '/dashboard/finances': 'Resumen financiero',
+  '/dashboard/finances/billing': 'Facturación',
+  '/dashboard/finances/credits': 'Créditos y premios',
   '/dashboard/notifications': 'Notificaciones',
-  '/dashboard/configuracion': 'Configuraciones',
-  '/dashboard/configuracion/notificaciones': 'Notificaciones',
-  '/dashboard/configuracion/envios': 'Envíos',
-  '/dashboard/configuracion/pagos': 'Cuenta de cobro',
-  '/dashboard/configuracion/perfil': 'Ajustes de perfil',
+  '/dashboard/settings': 'Configuraciones',
+  '/dashboard/settings/notifications': 'Notificaciones',
+  '/dashboard/settings/shipping': 'Envíos',
   '/dashboard/business': 'Mi negocio',
 };
 
 const SEGMENT_LABELS: Record<string, string> = {
-  publicidad: 'Publicidad',
-  reservar: 'Reservar',
-  'ofertas-flash': 'Ofertas flash',
-  'ofertas-por-cantidad': 'Ofertas por cantidad',
+  advertising: 'Publicidad',
+  book: 'Reservar',
+  'flash-deals': 'Ofertas flash',
+  'quantity-offers': 'Ofertas por cantidad',
+  'profile-menu': 'Perfil',
   dashboard: 'Inicio',
   orders: 'Pedidos',
-  facturas: 'Facturación',
   products: 'Productos',
   create: 'Nuevo producto',
-  disputas: 'Disputas',
+  disputes: 'Disputas',
   reviews: 'Reseñas',
   profile: 'Perfil del productor',
   personal: 'Información personal',
@@ -124,15 +120,11 @@ const SEGMENT_LABELS: Record<string, string> = {
   settings: 'Ajustes de perfil',
   notifications: 'Notificaciones',
   security: 'Seguridad',
-  configuracion: 'Configuraciones',
-  notificaciones: 'Notificaciones',
-  envios: 'Envíos',
-  pagos: 'Cuenta de cobro',
-  finanzas: 'Finanzas',
-  'facturas-origen': 'Facturación',
-  facturacion: 'Facturación',
-  creditos: 'Créditos y premios',
-  cobro: 'Cuenta de cobro',
+  shipping: 'Envíos',
+  finances: 'Finanzas',
+  billing: 'Facturación',
+  credits: 'Créditos y premios',
+  'payout-account': 'Cuenta de cobro',
 };
 
 const GENERAL_ITEMS: MenuItem[] = [
@@ -167,8 +159,8 @@ const SALES_ITEMS: MenuItem[] = [
     id: 'disputas',
     label: 'Disputas',
     icon: Scale,
-    href: '/dashboard/disputas',
-    matchPaths: ['/dashboard/disputas*'],
+    href: '/dashboard/disputes',
+    matchPaths: ['/dashboard/disputes*'],
   },
   {
     id: 'resenas',
@@ -188,16 +180,16 @@ const ANALYTICS_ITEMS: MenuItem[] = [
       {
         id: 'oferta-flash',
         label: 'Oferta flash',
-        href: '/dashboard/ofertas-flash',
+        href: '/dashboard/flash-deals',
         icon: Zap,
-        matchPaths: ['/dashboard/ofertas-flash*'],
+        matchPaths: ['/dashboard/flash-deals*'],
       },
       {
         id: 'ofertas-cantidad',
         label: 'Ofertas por cantidad',
-        href: '/dashboard/ofertas-por-cantidad',
+        href: '/dashboard/quantity-offers',
         icon: Layers,
-        matchPaths: ['/dashboard/ofertas-por-cantidad*'],
+        matchPaths: ['/dashboard/quantity-offers*'],
       },
     ],
   },
@@ -212,17 +204,17 @@ const ANALYTICS_ITEMS: MenuItem[] = [
             {
               id: 'publicidad-campanas',
               label: 'Campañas y rendimiento',
-              href: '/dashboard/account/publicidad',
+              href: '/dashboard/account/advertising',
               icon: BarChart3,
               // Solo la página principal: «Reservar» tiene su propia entrada.
-              matchPaths: ['/dashboard/account/publicidad'],
+              matchPaths: ['/dashboard/account/advertising'],
             },
             {
               id: 'publicidad-reservar',
               label: 'Reservar publicidad',
-              href: '/dashboard/account/publicidad/reservar',
+              href: '/dashboard/account/advertising/book',
               icon: CalendarPlus,
-              matchPaths: ['/dashboard/account/publicidad/reservar*'],
+              matchPaths: ['/dashboard/account/advertising/book*'],
             },
           ],
         },
@@ -237,16 +229,16 @@ const FINANCE_ITEMS: MenuItem[] = [
     id: 'cobros-y-pagos',
     label: 'Resumen financiero',
     icon: Wallet,
-    href: '/dashboard/finanzas',
-    matchPaths: ['/dashboard/finanzas'],
+    href: '/dashboard/finances',
+    matchPaths: ['/dashboard/finances'],
   },
   {
     // Único acceso a las facturas: «Mis ventas» y «Comisiones y servicios» son pestañas dentro (petición del humano, 2026-12-04).
     id: 'facturacion',
     label: 'Facturación',
     icon: Receipt,
-    href: '/dashboard/finanzas/facturacion',
-    matchPaths: ['/dashboard/finanzas/facturacion*', '/dashboard/facturas*', '/dashboard/finanzas/facturas-origen*'],
+    href: '/dashboard/finances/billing',
+    matchPaths: ['/dashboard/finances/billing*'],
   },
 ];
 
@@ -257,8 +249,8 @@ const CREDITS_ITEMS: MenuItem[] = [
     id: 'creditos-rewards',
     label: 'Créditos y premios',
     icon: Coins,
-    href: '/dashboard/finanzas/creditos',
-    matchPaths: ['/dashboard/finanzas/creditos*'],
+    href: '/dashboard/finances/credits',
+    matchPaths: ['/dashboard/finances/credits*'],
   },
 ];
 
@@ -276,15 +268,15 @@ const CREDITS_ITEMS: MenuItem[] = [
 //     id: 'envios',
 //     label: 'Logistica',
 //     icon: Truck,
-//     href: '/dashboard/configuracion/envios',
-//     matchPaths: ['/dashboard/configuracion/envios*'],
+//     href: '/dashboard/settings/shipping',
+//     matchPaths: ['/dashboard/settings/shipping*'],
 //   },
 //   {
 //     id: 'cobros',
 //     label: 'Cobros',
 //     icon: CreditCard,
-//     href: '/dashboard/configuracion/pagos',
-//     matchPaths: ['/dashboard/configuracion/pagos*'],
+//     href: '/dashboard/settings/payout-account',
+//     matchPaths: ['/dashboard/settings/payout-account*'],
 //   },
 // ];
 
@@ -334,11 +326,11 @@ export const MOBILE_ROOT_TABS: RootTabItem[] = [
     id: 'perfil',
     label: 'Cuenta',
     icon: User,
-    href: '/dashboard/perfil',
+    href: '/dashboard/profile-menu',
     matchPaths: [
-      '/dashboard/perfil*',
+      '/dashboard/profile-menu*',
       '/dashboard/account*',
-      '/dashboard/configuracion*',
+      '/dashboard/settings*',
       '/dashboard/profile/settings*',
     ],
   },
@@ -420,7 +412,7 @@ export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumbIt
   }
 
   // Publicidad vive en Marketing (menú lateral), no bajo «Cuenta»: sin el escalón «Cuenta» en la ruta de migas.
-  if (pathname.startsWith('/dashboard/account/publicidad')) {
+  if (pathname.startsWith('/dashboard/account/advertising')) {
     return breadcrumbs.filter((crumb) => crumb.href !== '/dashboard/account');
   }
 

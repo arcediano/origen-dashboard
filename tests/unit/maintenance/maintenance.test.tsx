@@ -43,10 +43,10 @@ describe('detección de 503 MAINTENANCE', () => {
     expect(isMaintenanceResponse(500, maintenanceBody)).toBe(false);
   });
 
-  it('detectMaintenanceResponse activa el estado, navega a /mantenimiento y no consume el cuerpo', async () => {
+  it('detectMaintenanceResponse activa el estado, navega a /maintenance y no consume el cuerpo', async () => {
     const res = json(maintenanceBody, 503);
     expect(await detectMaintenanceResponse(res)).toBe(true);
-    expect(replaceSpy).toHaveBeenCalledWith('/mantenimiento');
+    expect(replaceSpy).toHaveBeenCalledWith('/maintenance');
     expect(getMaintenanceState()).toEqual({ active: true, message: 'Volvemos a las 18:00' });
     expect(await res.json()).toEqual(maintenanceBody);
   });
@@ -57,7 +57,7 @@ describe('detección de 503 MAINTENANCE', () => {
     expect(getMaintenanceState().active).toBe(false);
   });
 
-  it('gatewayClient: 503 MAINTENANCE navega a /mantenimiento, no refresca token ni cierra sesión', async () => {
+  it('gatewayClient: 503 MAINTENANCE navega a /maintenance, no refresca token ni cierra sesión', async () => {
     const fetchMock = vi.fn().mockResolvedValue(json(maintenanceBody, 503));
     vi.stubGlobal('fetch', fetchMock);
     const expired = vi.fn();
@@ -70,7 +70,7 @@ describe('detección de 503 MAINTENANCE', () => {
     expect((err as GatewayError).status).toBe(503);
     expect(getMaintenanceState().active).toBe(true);
     expect(replaceSpy).toHaveBeenCalledTimes(1);
-    expect(replaceSpy).toHaveBeenCalledWith('/mantenimiento');
+    expect(replaceSpy).toHaveBeenCalledWith('/maintenance');
     expect(fetchMock).toHaveBeenCalledTimes(1); // sin reintentos
     expect(expired).not.toHaveBeenCalled();
   });
@@ -88,7 +88,7 @@ describe('detección de 503 MAINTENANCE', () => {
     window.removeEventListener('session:expired', expired);
 
     expect(getMaintenanceState().active).toBe(true);
-    expect(replaceSpy).toHaveBeenCalledWith('/mantenimiento');
+    expect(replaceSpy).toHaveBeenCalledWith('/maintenance');
     expect(expired).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -113,14 +113,14 @@ describe('detección de 503 MAINTENANCE', () => {
 });
 
 describe('redirectToMaintenance (anti-bucle)', () => {
-  it('navega con replace a /mantenimiento', () => {
+  it('navega con replace a /maintenance', () => {
     redirectToMaintenance();
-    expect(replaceSpy).toHaveBeenCalledWith('/mantenimiento');
+    expect(replaceSpy).toHaveBeenCalledWith('/maintenance');
   });
 
-  it('no navega si ya está en /mantenimiento', () => {
+  it('no navega si ya está en /maintenance', () => {
     vi.spyOn(window, 'location', 'get').mockReturnValue({
-      pathname: '/mantenimiento',
+      pathname: '/maintenance',
       replace: replaceSpy,
     } as unknown as Location);
     redirectToMaintenance();
@@ -212,7 +212,7 @@ describe('renderizado condicional', () => {
     await act(async () => {
       await window.fetch('/api/upload');
     });
-    expect(replaceSpy).toHaveBeenCalledWith('/mantenimiento');
+    expect(replaceSpy).toHaveBeenCalledWith('/maintenance');
     expect(getMaintenanceState().message).toBe('Volvemos a las 18:00');
     expect(screen.getByText('app normal')).toBeInTheDocument();
   });

@@ -238,7 +238,7 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    // Modo mantenimiento: NUNCA es una sesión caducada → navega a /mantenimiento,
+    // Modo mantenimiento: NUNCA es una sesión caducada → navega a /maintenance,
     // sin refresco de token, sin dispatchSessionExpired y sin reintentos.
     if (isMaintenanceResponse(response.status, data)) {
       if (typeof window !== 'undefined') {

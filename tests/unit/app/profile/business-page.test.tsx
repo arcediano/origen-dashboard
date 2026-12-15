@@ -128,8 +128,8 @@ describe('Mi negocio', () => {
     await open();
     const alert = screen.getByTestId('profile-readiness-alert');
     expect(within(alert).getByText(/Te faltan 3 cosas/)).toBeInTheDocument();
-    expect(within(alert).getByRole('link', { name: /Configurar envíos/ })).toHaveAttribute('href', '/dashboard/configuracion/envios');
-    expect(within(alert).getByRole('link', { name: /Ir a pagos/ })).toHaveAttribute('href', '/dashboard/configuracion/pagos');
+    expect(within(alert).getByRole('link', { name: /Configurar envíos/ })).toHaveAttribute('href', '/dashboard/settings/shipping');
+    expect(within(alert).getByRole('link', { name: /Ir a pagos/ })).toHaveAttribute('href', '/dashboard/settings/payout-account');
     fireEvent.click(within(alert).getByRole('button', { name: /Completar/ }));
     expect(screen.getByRole('tab', { name: 'Tienda y galería', selected: true })).toBeInTheDocument();
   });

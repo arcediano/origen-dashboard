@@ -7,7 +7,7 @@
 
 import { Suspense } from 'react';
 import { ResetPasswordForm } from '@/components/features/auth/components/reset-password-form';
-import { AuthFooter } from '@arcediano/ux-library';
+import { PortalAuthFooter } from '@/components/features/auth/components/PortalAuthFooter';
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 
@@ -46,7 +46,7 @@ export default function ResetPasswordPage() {
         </div>
       </main>
 
-      <AuthFooter variant="forgot" linkComponent={Link} />
+      <PortalAuthFooter variant="forgot" />
     </div>
   );
 }

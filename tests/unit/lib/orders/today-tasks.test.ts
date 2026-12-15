@@ -44,7 +44,7 @@ describe('buildTodayTasks', () => {
     const tasks = buildTodayTasks({ toShip: [], returns: [], disputes: [{ status: 'OPEN' }, { status: 'AWAITING_PRODUCER' }, { status: 'RESOLVED' }, { status: 'AWAITING_BUYER' }], now });
     expect(tasks).toHaveLength(1);
     expect(tasks[0].title).toBe('2 disputas que esperan tu respuesta');
-    expect(tasks[0].href).toBe('/dashboard/disputas');
+    expect(tasks[0].href).toBe('/dashboard/disputes');
   });
 
   it('M3: un pedido con cancelación abierta no cuenta como pendiente de enviar y se avisa aparte', () => {

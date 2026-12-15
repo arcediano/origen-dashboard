@@ -48,7 +48,7 @@ const DEFAULT_ACTIONS: QuickAction[] = [
     title: 'Cobros y pagos',
     description: 'Próximos cobros, pagos pendientes y facturas',
     icon: CreditCard,
-    href: '/dashboard/finanzas',
+    href: '/dashboard/finances',
     gradient: 'from-origen-pino to-origen-bosque',
   },
 ];

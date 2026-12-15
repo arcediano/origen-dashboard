@@ -28,7 +28,7 @@
  *
  * MANTENIMIENTO: además expone la ruta actual al layout raíz (header `x-pathname`)
  * para que la redirección del modo mantenimiento no entre en bucle en
- * `/mantenimiento`. Este es el ÚNICO middleware del repo: con carpeta `src/`,
+ * `/maintenance`. Este es el ÚNICO middleware del repo: con carpeta `src/`,
  * Next.js solo carga `src/middleware.ts` (el antiguo de la raíz nunca se ejecutaba).
  *
  * @module middleware
@@ -180,7 +180,7 @@ export async function middleware(request: NextRequest) {
   // ── 1. Ruta protegida sin cookie → redirect inmediato (sin validar JWT) ─────
   if (isProtected && !accessTokenCookie) {
     const loginUrl = new URL('/auth/login', request.url);
-    loginUrl.searchParams.set('next', pathname);
+    loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`);
     const response = NextResponse.redirect(loginUrl);
     response.headers.set('Content-Security-Policy', cspHeader);
     return response;
@@ -193,6 +193,7 @@ export async function middleware(request: NextRequest) {
     if (!valid) {
       // Token expirado o manipulado → redirigir al login con mensaje
       const loginUrl = new URL('/auth/login', request.url);
+      loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`);
       loginUrl.searchParams.set('reason', 'expired');
       // `searchParams.set` ya codifica: no se pre-codifica el texto (salía doblemente codificado).
       loginUrl.searchParams.set('message', 'Tu sesión ha expirado. Por favor, inicia sesión de nuevo.');

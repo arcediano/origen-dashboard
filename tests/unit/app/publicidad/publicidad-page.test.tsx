@@ -9,9 +9,9 @@ vi.mock('@/app/dashboard/components/PageHeader', () => ({ PageHeader: ({ title, 
 vi.mock('@/hooks/useDelayedLoading', () => ({ useDelayedLoading: () => false }));
 const readinessState = vi.hoisted(() => ({ readiness: null as unknown }));
 vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: readinessState.readiness, isLoading: false, refetch: vi.fn() }) }));
-vi.mock('@/app/dashboard/account/publicidad/components/CampanasFilters', () => ({ CampanasFilters: () => <div data-testid="filters" /> }));
+vi.mock('@/app/dashboard/account/advertising/components/CampanasFilters', () => ({ CampanasFilters: () => <div data-testid="filters" /> }));
 
-import PublicidadPage from '@/app/dashboard/account/publicidad/page';
+import PublicidadPage from '@/app/dashboard/account/advertising/page';
 import { addDays, madridToday } from '@/lib/ad-reservation-flow';
 
 const TODAY = madridToday();
@@ -38,7 +38,7 @@ describe('Publicidad (Mi cuenta)', () => {
   it('cabecera con la acción principal hacia el asistente de reserva (dentro de Mi cuenta)', async () => {
     render(<PublicidadPage />);
     expect(await screen.findByRole('heading', { name: 'Campañas y rendimiento', level: 1 })).toBeInTheDocument();
-    expect(screen.getByTestId('reserve-cta').closest('a')).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
+    expect(screen.getByTestId('reserve-cta').closest('a')).toHaveAttribute('href', '/dashboard/account/advertising/book');
   });
 
   it('distingue activa (se ve ahora) de programada (aprobada, aún no visible) y manda las vencidas al historial', async () => {
@@ -69,7 +69,7 @@ describe('Publicidad (Mi cuenta)', () => {
     const mobile = screen.getByTestId('reserve-cta-mobile');
     expect(desktop.closest('a')).toHaveClass('hidden', 'sm:block');
     expect(mobile.closest('a')).toHaveClass('block', 'sm:hidden');
-    expect(mobile.closest('a')).toHaveAttribute('href', '/dashboard/account/publicidad/reservar');
+    expect(mobile.closest('a')).toHaveAttribute('href', '/dashboard/account/advertising/book');
   });
 
   it('avisa de que la publicidad está en pausa si el perfil no es visible', async () => {

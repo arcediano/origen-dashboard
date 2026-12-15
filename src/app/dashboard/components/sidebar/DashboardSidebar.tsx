@@ -67,7 +67,7 @@ export function DashboardSidebar({ isMobileOpen = false, onMobileClose }: Dashbo
   const footer = (
     <div className="border-t border-border-subtle p-3">
       <Link
-        href="/ayuda"
+        href="/help"
         onClick={handleItemClick}
         className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-muted-foreground transition-all hover:bg-surface"
       >

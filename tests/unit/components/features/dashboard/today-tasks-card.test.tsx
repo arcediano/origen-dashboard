@@ -23,7 +23,7 @@ describe('TodayTasksCard', () => {
     fetchMyDisputes.mockResolvedValue([{ status: 'OPEN' }]);
     render(<TodayTasksCard />);
     expect(await screen.findByTestId('today-task-ship')).toHaveAttribute('href', '/dashboard/orders');
-    expect(screen.getByTestId('today-task-disputes')).toHaveAttribute('href', '/dashboard/disputas');
+    expect(screen.getByTestId('today-task-disputes')).toHaveAttribute('href', '/dashboard/disputes');
     expect(screen.getByText('Qué tienes que hacer hoy')).toBeInTheDocument();
   });
 

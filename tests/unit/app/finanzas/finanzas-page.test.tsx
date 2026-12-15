@@ -5,7 +5,7 @@ const search = vi.hoisted(() => ({ value: '' }));
 const pushMock = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock }),
-  usePathname: () => '/dashboard/finanzas',
+  usePathname: () => '/dashboard/finances',
   useSearchParams: () => new URLSearchParams(search.value),
 }));
 vi.mock('next/link', () => ({ default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
@@ -36,9 +36,9 @@ vi.mock('@/lib/api/orders', async (orig) => ({
     status: 200,
   }),
 }));
-vi.mock('@/app/dashboard/finanzas/PayoutHistorySection', () => ({ PayoutHistorySection: () => <div data-testid="history-view">historial</div> }));
+vi.mock('@/app/dashboard/finances/PayoutHistorySection', () => ({ PayoutHistorySection: () => <div data-testid="history-view">historial</div> }));
 
-import PaymentsPage from '@/app/dashboard/finanzas/page';
+import PaymentsPage from '@/app/dashboard/finances/page';
 
 describe('Finanzas › Cobros y pagos', () => {
   beforeEach(() => {
@@ -56,7 +56,7 @@ describe('Finanzas › Cobros y pagos', () => {
     expect(screen.queryByText('Próximo cobro')).toBeNull(); // ya no hay una tercera cifra repetida
     expect(screen.getByTestId('payout-schedule-notice').textContent).toMatch(/Cobras 14 días naturales/);
     expect(screen.getByTestId('upcoming-payouts')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Facturación/ })).toHaveAttribute('href', '/dashboard/finanzas/facturacion');
+    expect(screen.getByRole('link', { name: /Facturación/ })).toHaveAttribute('href', '/dashboard/finances/billing');
     expect(screen.queryByRole('link', { name: /Facturas de venta/ })).toBeNull();
     expect(screen.queryByTestId('payments-links')).toBeNull();
     expect(screen.queryByTestId('history-view')).toBeNull();
@@ -106,7 +106,7 @@ describe('Finanzas › Cobros y pagos', () => {
   it('enlaza a la cuenta de cobro (Stripe), que vive en Cuenta', async () => {
     render(<PaymentsPage />);
     await screen.findByText('Pendiente de cobrar');
-    expect(screen.getByRole('link', { name: /Cuenta de cobro/ })).toHaveAttribute('href', '/dashboard/configuracion/cobro');
+    expect(screen.getByRole('link', { name: /Cuenta de cobro/ })).toHaveAttribute('href', '/dashboard/settings/payout-account');
   });
 
   it('incluye un glosario plegable con los términos de dinero', async () => {

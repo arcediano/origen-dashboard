@@ -90,17 +90,17 @@ export function getBlockerAction(blocker: string): BlockerAction | null {
     case 'MISSING_BUSINESS_NAME':
     case 'MISSING_ENTITY_TYPE':
     case 'MISSING_LOGO':
-      return { label: 'Completar', href: `${BUSINESS}?tab=datos`, tab: 'datos' };
+      return { label: 'Completar', href: `${BUSINESS}?tab=details`, tab: 'datos' };
     case 'MISSING_LOCATION':
-      return { label: 'Completar', href: `${BUSINESS}?tab=direcciones`, tab: 'direcciones' };
+      return { label: 'Completar', href: `${BUSINESS}?tab=addresses`, tab: 'direcciones' };
     case 'MISSING_CATEGORIES':
     case 'MISSING_TAGLINE':
-      return { label: 'Completar', href: `${BUSINESS}?tab=tienda`, tab: 'tienda' };
+      return { label: 'Completar', href: `${BUSINESS}?tab=store`, tab: 'tienda' };
     case 'MISSING_DELIVERY_OPTION':
-      return { label: 'Configurar envíos', href: '/dashboard/configuracion/envios' };
+      return { label: 'Configurar envíos', href: '/dashboard/settings/shipping' };
     case 'STRIPE_NOT_CONNECTED':
     case 'STRIPE_PAYOUTS_DISABLED':
-      return { label: 'Ir a pagos', href: '/dashboard/configuracion/pagos' };
+      return { label: 'Ir a pagos', href: '/dashboard/settings/payout-account' };
     case 'DOCUMENT_MISSING':
     case 'DOCUMENT_EXPIRED':
     case 'DOCUMENT_REJECTED':
@@ -183,7 +183,7 @@ export function buildVisibilityAlert(
       ? {}
       : {
           action: onlyPayment
-            ? { label: 'Revisar cobros', href: '/dashboard/configuracion/cobro' }
+            ? { label: 'Revisar cobros', href: '/dashboard/settings/payout-account' }
             : onlyVerification
               ? { label: 'Ver estado de verificación', href: '/dashboard/profile/verification' }
               : onlyDocuments

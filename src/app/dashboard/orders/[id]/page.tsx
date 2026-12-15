@@ -1146,7 +1146,7 @@ export default function OrderDetailPage() {
                         <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-hoja-tinta" aria-hidden="true" />
                         <span>
                           {order.payoutOutlook.label}.{' '}
-                          <Link href="/dashboard/finanzas" className="font-medium text-hoja-tinta underline-offset-2 hover:underline">
+                          <Link href="/dashboard/finances" className="font-medium text-hoja-tinta underline-offset-2 hover:underline">
                             Ver mis cobros
                           </Link>
                         </span>

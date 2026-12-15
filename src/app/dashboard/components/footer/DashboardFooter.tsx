@@ -32,10 +32,10 @@ export function DashboardFooter({ className }: DashboardFooterProps) {
 
         {/* Enlaces legales */}
         <div className="flex items-center gap-4">
-          <Link href="/privacidad" className="text-[11px] lg:text-xs text-text-subtle hover:text-origen-pradera transition-colors">
+          <Link href="/privacy" className="text-[11px] lg:text-xs text-text-subtle hover:text-origen-pradera transition-colors">
             Privacidad
           </Link>
-          <Link href="/terminos" className="text-[11px] lg:text-xs text-text-subtle hover:text-origen-pradera transition-colors">
+          <Link href="/terms" className="text-[11px] lg:text-xs text-text-subtle hover:text-origen-pradera transition-colors">
             Términos
           </Link>
           <Link href="/cookies" className="text-[11px] lg:text-xs text-text-subtle hover:text-origen-pradera transition-colors">

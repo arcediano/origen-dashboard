@@ -14,8 +14,8 @@ export interface ChecklistItem {
 }
 
 const ROUTES = {
-  shipping: '/dashboard/configuracion/envios',
-  payments: '/dashboard/configuracion/cobro',
+  shipping: '/dashboard/settings/shipping',
+  payments: '/dashboard/settings/payout-account',
   business: '/dashboard/profile/business',
   certifications: '/dashboard/profile/certifications',
   verification: '/dashboard/profile/verification',

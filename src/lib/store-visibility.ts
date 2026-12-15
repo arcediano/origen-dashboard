@@ -15,13 +15,12 @@ export const SALES_AREA_TAB_IDS: readonly string[] = ['pedidos', 'resenas'];
 
 const LOCKED_PATH_PREFIXES = [
   '/dashboard/orders',
-  '/dashboard/disputas',
+  '/dashboard/disputes',
   '/dashboard/reviews',
-  '/dashboard/ofertas-flash',
-  '/dashboard/ofertas-por-cantidad',
-  '/dashboard/account/publicidad',
-  '/dashboard/finanzas',
-  '/dashboard/facturas',
+  '/dashboard/flash-deals',
+  '/dashboard/quantity-offers',
+  '/dashboard/account/advertising',
+  '/dashboard/finances',
 ];
 
 /** ¿Está bloqueada el área de ventas? `null` (informe aún no cargado) no bloquea: se evita parpadear con datos desconocidos. */

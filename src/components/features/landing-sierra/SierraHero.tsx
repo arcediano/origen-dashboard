@@ -25,7 +25,7 @@ export function SierraHero() {
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/90 sm:text-xl">
-            Quiero ayudarte a que tus productos se vean más allá del valle y a que consigas alguna venta extra, sin montar una web ni
+            Quiero ayudarte a que tus productos lleguen más allá de la Sierra del Rincón y a que consigas alguna venta extra, sin montar una web ni
             complicarte la vida. <strong className="font-semibold text-white">Te acompaño yo, personalmente, en cada paso.</strong>
           </p>
 

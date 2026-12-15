@@ -313,7 +313,7 @@ export function NotificationBell({ initialNotifications = [] }: NotificationBell
                     className="text-text-subtle hover:text-origen-bosque"
                   >
                     <Link
-                      href="/dashboard/configuracion/notificaciones"
+                      href="/dashboard/settings/notifications"
                       onClick={close}
                       aria-label="Preferencias de notificaciones"
                       title="Preferencias de notificaciones"

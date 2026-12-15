@@ -35,7 +35,7 @@ const BUSINESS = '/dashboard/profile/business';
 /** Cosas que también suman pero que no se pueden comprobar desde el perfil (viven en otras pantallas o dependen de los compradores). */
 export const VISIBILITY_TIPS: VisibilityTip[] = [
   { id: 'certs', label: 'Certificaciones de calidad', hint: 'Si tienes sello ecológico, sube el certificado: es lo que más puntúa en tu ficha.', href: '/dashboard/profile/certifications' },
-  { id: 'packaging', label: 'Packaging sostenible', hint: 'Márcalo en tus envíos si usas embalaje reciclable o reutilizable.', href: '/dashboard/configuracion/envios' },
+  { id: 'packaging', label: 'Packaging sostenible', hint: 'Márcalo en tus envíos si usas embalaje reciclable o reutilizable.', href: '/dashboard/settings/shipping' },
   { id: 'photos', label: 'Fotos de tu equipo, tu entorno y tu elaboración', hint: 'Enseñan quién hay detrás y por qué tu producto es distinto.', href: `${BUSINESS}#historia` },
   { id: 'products', label: 'Productos con buenas fotos y descripción', hint: 'Es lo primero que ve quien entra en tu tienda desde tu ficha.', href: '/dashboard/products' },
   { id: 'reviews', label: 'Reseñas de tus compradores', hint: 'Tu valoración aparece en tu tarjeta en cuanto tengas reseñas aprobadas.', href: '/dashboard/reviews' },

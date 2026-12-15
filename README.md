@@ -2,6 +2,13 @@
 
 > Panel de administración para vendedores del marketplace Origen con flujo completo de alta y verificación.
 
+Las rutas del portal usan segmentos en inglés; el contenido sigue en español.
+Los enlaces antiguos se mantienen en [portal-redirects.json](./src/lib/portal-redirects.json).
+Al cambiar una ruta, actualiza sus enlaces en el portal y en el servicio de
+notificaciones (incluidos los CTA de correo) y conserva el alias anterior.
+Despliega primero el portal con las redirecciones y después los nuevos enlaces
+del backend. El nombre propio `/sierra-del-rincon` no cambia.
+
 ## 📋 Características Principales
 
 ✅ **Registro Simplificado** - Formulario inicial de 2-3 minutos

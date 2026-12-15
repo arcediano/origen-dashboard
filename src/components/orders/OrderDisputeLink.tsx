@@ -1,7 +1,7 @@
 /**
  * @file OrderDisputeLink.tsx
  * @description Aviso en el detalle de un pedido cuando tiene una disputa: estado y enlace a su detalle. La
- * conversación NO vive aquí, solo en el detalle de la disputa (`/dashboard/disputas?id=`). No se pinta si el
+ * conversación NO vive aquí, solo en el detalle de la disputa (`/dashboard/disputes?id=`). No se pinta si el
  * pedido no tiene disputa.
  */
 
@@ -35,7 +35,7 @@ export function OrderDisputeLink({ orderId }: { orderId: string }) {
 
   return (
     <Link
-      href={`/dashboard/disputas?id=${encodeURIComponent(dispute.id)}`}
+      href={`/dashboard/disputes?id=${encodeURIComponent(dispute.id)}`}
       data-testid="order-dispute-link"
       className="mb-4 flex items-center gap-3 rounded-[28px] border border-origen-pradera/25 bg-surface-alt p-4 shadow-sm transition-colors hover:bg-origen-pastel/30 sm:p-5 lg:mb-6"
     >

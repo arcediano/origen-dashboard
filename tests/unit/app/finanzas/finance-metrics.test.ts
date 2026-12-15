@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthlyCollected, splitHistory } from '@/app/dashboard/finanzas/finance-metrics';
+import { monthlyCollected, splitHistory } from '@/app/dashboard/finances/finance-metrics';
 import type { SellerPayoutHistoryItem } from '@/lib/api/orders';
 
 const item = (over: Partial<SellerPayoutHistoryItem>): SellerPayoutHistoryItem => ({

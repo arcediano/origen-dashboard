@@ -68,7 +68,7 @@ test.describe('Formulario de registro', () => {
 
   test('tiene los checkboxes de términos y privacidad', async ({ page }) => {
     await expect(page.getByLabel(/términos/i)).toBeVisible();
-    await expect(page.getByLabel(/privacidad/i)).toBeVisible();
+    await expect(page.getByLabel(/privacy/i)).toBeVisible();
   });
 });
 
@@ -101,7 +101,7 @@ test.describe('Registro completo — flujo feliz', () => {
 
     // Aceptar términos
     await page.getByLabel(/términos/i).click();
-    await page.getByLabel(/privacidad/i).click();
+    await page.getByLabel(/privacy/i).click();
 
     await page.getByRole('button', { name: /enviar solicitud/i }).click();
 

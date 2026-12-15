@@ -6,7 +6,7 @@ export const DASHBOARD_SMOKE_ROUTES = [
   '/dashboard/profile/business',
   '/dashboard/account',
   '/dashboard/security',
-  '/dashboard/configuracion',
-  '/dashboard/configuracion/pagos',
+  '/dashboard/settings',
+  '/dashboard/settings/payout-account',
   '/dashboard/notifications',
 ] as const;

@@ -3,7 +3,7 @@
  * @version 2.0.0 - Rediseño con Manual de Marca v3.0 "Bosque Profundo"
  */
 
-import { AuthFooter } from '@arcediano/ux-library';
+import { PortalAuthFooter } from '@/components/features/auth/components/PortalAuthFooter';
 import Link from 'next/link';
 import { Store, ArrowRight, Cookie, CheckCircle, ArrowLeft, Info } from 'lucide-react';
 import { companyContact, fetchCompanyInfo, type CompanyInfo } from '@/lib/company-info';
@@ -236,7 +236,7 @@ export default async function CookiePolicyPage() {
         </div>
       </main>
 
-      <AuthFooter variant="info" linkComponent={Link} />
+      <PortalAuthFooter variant="info" />
     </div>
   );
 }

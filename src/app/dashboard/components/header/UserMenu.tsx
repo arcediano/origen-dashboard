@@ -291,7 +291,7 @@ export function UserMenu({
             )}
 
             <div className="py-2 border-t border-border-subtle">
-              <Link href="/dashboard/configuracion" onClick={closeMenu} role="menuitem">
+              <Link href="/dashboard/settings" onClick={closeMenu} role="menuitem">
                 <div className="flex items-center gap-3 px-4 py-3 hover:bg-origen-crema/50 transition-colors group">
                   <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center group-hover:bg-origen-pradera/10">
                     <Settings2 className="w-5 h-5 text-text-subtle group-hover:text-origen-pradera" />
@@ -306,7 +306,7 @@ export function UserMenu({
             </div>
 
             <div className="px-5 py-3 bg-surface border-y border-border-subtle">
-              <Link href="/ayuda" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-origen-pradera" onClick={closeMenu} role="menuitem">
+              <Link href="/help" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-origen-pradera" onClick={closeMenu} role="menuitem">
                 <HelpCircle className="w-4 h-4" />
                 <span>Centro de ayuda</span>
               </Link>

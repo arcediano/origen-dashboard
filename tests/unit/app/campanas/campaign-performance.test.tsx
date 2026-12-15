@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 const fetchReport = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/campaigns', () => ({ fetchCampaignReport: fetchReport }));
-import { CampaignPerformance } from '@/app/dashboard/account/publicidad/components/CampaignPerformance';
+import { CampaignPerformance } from '@/app/dashboard/account/advertising/components/CampaignPerformance';
 
 const report = (over: Record<string, unknown> = {}) => ({
   status: 200,

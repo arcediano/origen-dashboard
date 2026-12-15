@@ -36,7 +36,7 @@ export default function AccountPage() {
 
       <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8 space-y-6`}>
         <Card variant="section" padding="md">
-          <Link href="/dashboard/finanzas" className="flex items-center gap-4" data-testid="account-finance-pointer">
+          <Link href="/dashboard/finances" className="flex items-center gap-4" data-testid="account-finance-pointer">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pradera/10">
               <Wallet className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
             </span>
@@ -79,7 +79,7 @@ export default function AccountPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Link href="/ayuda" className="flex items-center justify-between rounded-xl border border-border-subtle p-4 transition-colors hover:bg-surface-alt">
+              <Link href="/help" className="flex items-center justify-between rounded-xl border border-border-subtle p-4 transition-colors hover:bg-surface-alt">
                 <div>
                   <p className="text-sm font-medium text-origen-bosque">Centro de ayuda</p>
                   <p className="mt-1 text-xs text-muted-foreground">Resuelve dudas sobre pedidos, cobros y configuración.</p>

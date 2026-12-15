@@ -45,7 +45,7 @@ export function SierraWhy() {
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-hoja-tinta">Por qué Origen</p>
           <h2 id="sierra-why" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-4xl">Producís muy bien. Falta que os encuentren.</h2>
           <p className="mt-4 text-base leading-relaxed text-text-subtle sm:text-lg">
-            En la Sierra del Rincón hay productos extraordinarios que casi nadie fuera del valle conoce. Origen es un sitio donde mostrarlos al público
+            En la Sierra del Rincón hay productos extraordinarios que poca gente conoce fuera de la zona. Origen es un sitio donde mostrarlos al público
             y, con un poco de suerte, vender algo más.
           </p>
           <ul className="mt-8 space-y-6">

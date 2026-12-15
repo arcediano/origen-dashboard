@@ -123,8 +123,8 @@ export function MobileTopBar() {
   const subTitle = getDashboardPageTitle(pathname);
 
   const handleBackNavigation = () => {
-    if (pathname.startsWith('/dashboard/configuracion/cobro')) {
-      router.push('/dashboard/configuracion');
+    if (pathname.startsWith('/dashboard/settings/payout-account')) {
+      router.push('/dashboard/settings');
       return;
     }
     router.back();
@@ -270,7 +270,7 @@ export function MobileTopBar() {
                   className="text-text-subtle hover:text-origen-bosque"
                 >
                   <Link
-                    href="/dashboard/configuracion/notificaciones"
+                    href="/dashboard/settings/notifications"
                     onClick={closeNotifications}
                     aria-label="Preferencias de notificaciones"
                     title="Preferencias de notificaciones"

@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
+import { postLoginPath } from '@/lib/portal-links';
 
 // ─── Banner de sesión expirada ────────────────────────────────────────────────
 // Usa useSearchParams → requiere Suspense para SSR/SSG
@@ -108,6 +109,11 @@ export function normalizeNotice(raw: string): string {
 export function SimpleLogin() {
   const router = useRouter();
   const { setUserFromLogin, clearUser } = useAuth();
+  const redirectAfterLogin = (onboardingCompleted?: boolean) => {
+    const next = new URLSearchParams(window.location.search).get('next');
+    const destination = next && !next.includes('#') ? next + window.location.hash : next;
+    router.push(postLoginPath(destination, onboardingCompleted));
+  };
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -208,7 +214,7 @@ export function SimpleLogin() {
         return;
       }
 
-      router.push(loggedUser.onboardingCompleted === false ? '/onboarding' : '/dashboard');
+      redirectAfterLogin(loggedUser.onboardingCompleted);
     } catch (err) {
       setErrors({ general: 'Sesión iniciada correctamente, pero no se pudo cargar tu perfil. Inténtalo de nuevo.' });
     } finally {
@@ -261,7 +267,7 @@ export function SimpleLogin() {
         return;
       }
 
-      router.push(loggedUser.onboardingCompleted === false ? '/onboarding' : '/dashboard');
+      redirectAfterLogin(loggedUser.onboardingCompleted);
     } catch (err) {
       setErrors({ twoFactor: 'Verificación exitosa, pero no se pudo cargar tu perfil. Inténtalo de nuevo.' });
       setIsLoading(false);
@@ -562,4 +568,3 @@ export function SimpleLogin() {
     </div>
   );
 }
-

@@ -1,12 +1,12 @@
 /**
  * Plantilla compartida de las pantallas legales (Términos y condiciones,
- * Política de privacidad). Mismo patrón visual que `/aviso-legal` y
+ * Política de privacidad). Mismo patrón visual que `/legal-notice` y
  * `/cookies`: cabecera de marca, tarjetas numeradas y pie `AuthFooter`.
  */
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { AuthFooter } from '@arcediano/ux-library';
+import { PortalAuthFooter } from '@/components/features/auth/components/PortalAuthFooter';
 import { Store, ArrowRight, CheckCircle, ArrowLeft } from 'lucide-react';
 
 export interface LegalSection {
@@ -149,7 +149,7 @@ export function LegalPage({ icon, title, updated, intro, sections, related }: Le
         </div>
       </main>
 
-      <AuthFooter variant="info" linkComponent={Link} />
+      <PortalAuthFooter variant="info" />
     </div>
   );
 }

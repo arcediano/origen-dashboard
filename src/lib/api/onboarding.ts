@@ -293,7 +293,7 @@ export async function saveStep2(keys: Step2Keys): Promise<StepSaveResponse> {
   return gatewayClient.post('/producers/onboarding/step/2', buildStep2Body(keys));
 }
 
-// ─── Paso 3: Envíos (también lo usa /dashboard/configuracion/envios) ─────────
+// ─── Paso 3: Envíos (también lo usa /dashboard/settings/shipping) ─────────
 
 const toApiZone = (z: ShippingZone) => ({
   type: z.type.toUpperCase() as 'PROVINCE' | 'POSTAL' | 'CUSTOM',

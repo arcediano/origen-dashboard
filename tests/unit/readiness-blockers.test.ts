@@ -56,7 +56,7 @@ describe('buildVisibilityAlert', () => {
       blockers: ['STRIPE_NOT_CONNECTED'],
       payment: { status: 'PENDING_VERIFICATION' },
     });
-    expect(alert!.action).toEqual({ label: 'Revisar cobros', href: '/dashboard/configuracion/cobro' });
+    expect(alert!.action).toEqual({ label: 'Revisar cobros', href: '/dashboard/settings/payout-account' });
     expect(alert!.description).toContain('Stripe está validando tu cuenta de cobro');
   });
 
@@ -85,8 +85,8 @@ describe('getBlockerAction — dónde se resuelve cada motivo', () => {
   });
 
   it('envíos, pagos y documentación tienen su ruta', () => {
-    expect(getBlockerAction('MISSING_DELIVERY_OPTION')?.href).toBe('/dashboard/configuracion/envios');
-    expect(getBlockerAction('STRIPE_PAYOUTS_DISABLED')?.href).toBe('/dashboard/configuracion/pagos');
+    expect(getBlockerAction('MISSING_DELIVERY_OPTION')?.href).toBe('/dashboard/settings/shipping');
+    expect(getBlockerAction('STRIPE_PAYOUTS_DISABLED')?.href).toBe('/dashboard/settings/payout-account');
     expect(getBlockerAction('DOCUMENT_MISSING:CIF')?.href).toContain('/dashboard/profile/verification');
     expect(getBlockerAction('VERIFICATION_NOT_COMPLETE:FOOD_PENDING')?.href).toBe('/dashboard/profile/verification');
   });

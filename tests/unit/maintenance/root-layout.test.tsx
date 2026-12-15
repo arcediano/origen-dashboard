@@ -39,30 +39,30 @@ describe('RootLayout — modo mantenimiento (redirección)', () => {
   });
 
   it.each(['/dashboard', '/auth/login', '/', '/onboarding'])(
-    'modo activo en %s → redirect a /mantenimiento',
+    'modo activo en %s → redirect a /maintenance',
     async (p) => {
       pathname = p;
       fetchSiteStatus.mockResolvedValue(status(true));
-      await expect(bodyChild()).rejects.toThrow('REDIRECT:/mantenimiento');
+      await expect(bodyChild()).rejects.toThrow('REDIRECT:/maintenance');
     },
   );
 
-  it('modo activo en /mantenimiento → NO redirige (sin bucle) y sin Providers', async () => {
-    pathname = '/mantenimiento';
+  it('modo activo en /maintenance → NO redirige (sin bucle) y sin Providers', async () => {
+    pathname = '/maintenance';
     fetchSiteStatus.mockResolvedValue(status(true));
     const child = await bodyChild();
     expect(child.type).not.toBe(Providers);
     expect((child.props as { children?: unknown }).children ?? child).toBeTruthy();
   });
 
-  it('/mantenimiento con el modo desactivado → redirect a /', async () => {
-    pathname = '/mantenimiento';
+  it('/maintenance con el modo desactivado → redirect a /', async () => {
+    pathname = '/maintenance';
     fetchSiteStatus.mockResolvedValue(status(false));
     await expect(bodyChild()).rejects.toThrow('REDIRECT:/');
   });
 
-  it('/mantenimiento con /site-status caído (fail-open) → redirect a /', async () => {
-    pathname = '/mantenimiento';
+  it('/maintenance con /site-status caído (fail-open) → redirect a /', async () => {
+    pathname = '/maintenance';
     fetchSiteStatus.mockResolvedValue(null);
     await expect(bodyChild()).rejects.toThrow('REDIRECT:/');
   });

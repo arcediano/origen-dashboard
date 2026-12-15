@@ -1,8 +1,8 @@
 /**
  * Datos de identificación de Origen (razón social, CIF, dirección, email),
  * tal como se registran en origen-admin → Configuración → Datos fiscales.
- * Solo servidor: alimentan las pantallas legales (/aviso-legal, /terminos,
- * /privacidad, /cookies). Fuente única: nunca se duplican a mano en el código.
+ * Solo servidor: alimentan las pantallas legales (/legal-notice, /terms,
+ * /privacy, /cookies). Fuente única: nunca se duplican a mano en el código.
  */
 
 export interface CompanyInfo {

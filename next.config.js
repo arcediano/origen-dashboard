@@ -1,5 +1,6 @@
 const path = require("path");
 const fs = require("fs");
+const portalRedirects = require("./src/lib/portal-redirects.json");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -7,6 +8,13 @@ const nextConfig = {
   poweredByHeader: false,
   // Evita que Next.js confunda el workspace root con directorios padre
   outputFileTracingRoot: path.join(__dirname),
+  async redirects() {
+    return Object.entries(portalRedirects).map(([source, destination]) => ({
+      source,
+      destination,
+      permanent: true,
+    }));
+  },
   images: {
     remotePatterns: [
       { protocol: "http", hostname: "localhost" },

@@ -261,7 +261,7 @@ test.describe.serial('Dashboard - Seguridad, Cobros y Mi Negocio (Real)', () => 
   test('accede a cobros y valida estado de pago Stripe', async ({ page }) => {
     await loginAsProducer(page, credentials);
 
-    await page.goto('/dashboard/configuracion/pagos', { waitUntil: 'domcontentloaded' });
+    await page.goto('/dashboard/settings/payout-account', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle');
 
     await testPaymentStatusDisplay(page);
@@ -317,7 +317,7 @@ test.describe.serial('Dashboard - Seguridad, Cobros y Mi Negocio (Real)', () => 
 
     // Los tres enlaces del accountSections deben ser navegables
     const securityLink = page.locator('a[href="/dashboard/security"]').first();
-    const paymentsLink = page.locator('a[href="/dashboard/configuracion/pagos"]').first();
+    const paymentsLink = page.locator('a[href="/dashboard/settings/payout-account"]').first();
     const profileLink = page.locator('a[href="/dashboard/profile"]').first();
 
     await expect(securityLink).toBeVisible({ timeout: 10_000 });
@@ -330,9 +330,9 @@ test.describe.serial('Dashboard - Seguridad, Cobros y Mi Negocio (Real)', () => 
     await page.goBack();
 
     // Navegar a Cobros y volver
-    await expect(page.locator('a[href="/dashboard/configuracion/pagos"]').first()).toBeVisible({ timeout: 10_000 });
-    await page.locator('a[href="/dashboard/configuracion/pagos"]').first().click();
-    await expect(page).toHaveURL(/\/dashboard\/configuracion\/pagos/, { timeout: 10_000 });
+    await expect(page.locator('a[href="/dashboard/settings/payout-account"]').first()).toBeVisible({ timeout: 10_000 });
+    await page.locator('a[href="/dashboard/settings/payout-account"]').first().click();
+    await expect(page).toHaveURL(/\/dashboard\/settings\/payout-account/, { timeout: 10_000 });
 
     console.log('[account-hub] All navigation links work correctly');
   });

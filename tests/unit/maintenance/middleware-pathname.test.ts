@@ -3,10 +3,10 @@ import { NextRequest } from 'next/server';
 import { middleware, config } from '@/middleware';
 
 describe('src/middleware — x-pathname, CSP y protección de rutas (middleware único)', () => {
-  it('propaga la ruta al layout raíz sin redirigir ni exigir sesión en /mantenimiento', async () => {
+  it('propaga la ruta al layout raíz sin redirigir ni exigir sesión en /maintenance', async () => {
     const res = await middleware(new NextRequest('http://localhost/mantenimiento'));
     expect(res.status).toBe(200);
-    expect(res.headers.get('x-middleware-request-x-pathname')).toBe('/mantenimiento');
+    expect(res.headers.get('x-middleware-request-x-pathname')).toBe('/maintenance');
   });
 
   it('añade la CSP con nonce y la propaga en la petición', async () => {
@@ -40,7 +40,7 @@ describe('src/middleware — x-pathname, CSP y protección de rutas (middleware 
 
   it('el matcher excluye assets y ficheros con extensión', () => {
     const re = new RegExp(`^${config.matcher[0]}$`);
-    expect(re.test('/mantenimiento')).toBe(true);
+    expect(re.test('/maintenance')).toBe(true);
     expect(re.test('/dashboard/orders')).toBe(true);
     expect(re.test('/_next/static/x.js')).toBe(false);
     expect(re.test('/origen-icon.svg')).toBe(false);

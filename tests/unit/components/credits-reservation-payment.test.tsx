@@ -9,7 +9,7 @@ vi.mock('@/app/dashboard/products/components/ai-onboarding/AddCreditsModal', () 
   AddCreditsModal: ({ open }: { open: boolean }) => (open ? <div>modal-creditos</div> : null),
 }));
 
-import { CreditsReservationPayment } from '@/app/dashboard/account/publicidad/reservar/components/CreditsReservationPayment';
+import { CreditsReservationPayment } from '@/app/dashboard/account/advertising/book/components/CreditsReservationPayment';
 
 const input: any = { placement: 'homepage-promo-banner', start: '2026-12-10', end: '2026-12-12', targetType: 'PRODUCER' };
 

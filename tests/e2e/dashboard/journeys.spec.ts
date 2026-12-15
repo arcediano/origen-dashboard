@@ -96,15 +96,15 @@ test.describe.serial('Flujos encadenados de productores', () => {
       ).toBeVisible({ timeout: 15_000 });
 
       await expect(primaryAccountLink(page, '/dashboard/security')).toBeVisible();
-      await expect(primaryAccountLink(page, '/dashboard/configuracion/pagos')).toBeVisible();
+      await expect(primaryAccountLink(page, '/dashboard/settings/payout-account')).toBeVisible();
       await expect(primaryAccountLink(page, '/dashboard/profile')).toBeVisible();
 
       await primaryAccountLink(page, '/dashboard/security').click();
       await expect(page).toHaveURL(/dashboard\/security/);
 
       await page.goto('/dashboard/account');
-      await primaryAccountLink(page, '/dashboard/configuracion/pagos').click();
-      await expect(page).toHaveURL(/dashboard\/configuracion\/pagos/);
+      await primaryAccountLink(page, '/dashboard/settings/payout-account').click();
+      await expect(page).toHaveURL(/dashboard\/settings\/payout-account/);
 
       await page.goto('/dashboard/account');
       await expect(primaryAccountLink(page, '/dashboard/profile')).toHaveAttribute('href', '/dashboard/profile');
@@ -119,9 +119,9 @@ test.describe.serial('Flujos encadenados de productores', () => {
       );
 
       await loginAsProducer(page, activeProducerCredentials!);
-      await page.goto('/dashboard/configuracion');
+      await page.goto('/dashboard/settings');
 
-      await expect(page).toHaveURL(/dashboard\/configuracion/, { timeout: 15_000 });
+      await expect(page).toHaveURL(/dashboard\/settings/, { timeout: 15_000 });
       await expect(
         page.locator('#main-content').getByRole('heading', { name: /configuraciones/i }),
       ).toBeVisible({ timeout: 15_000 });

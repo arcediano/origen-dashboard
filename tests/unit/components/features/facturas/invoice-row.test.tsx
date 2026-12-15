@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { InvoiceRow } from '@/app/dashboard/facturas/components/InvoiceRow';
+import { InvoiceRow } from '@/app/dashboard/finances/billing/sales/InvoiceRow';
 import type { InvoiceListItem } from '@/lib/api/orders';
 
 const base: InvoiceListItem = {

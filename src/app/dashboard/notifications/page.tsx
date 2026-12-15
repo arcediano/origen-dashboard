@@ -406,12 +406,12 @@ export default function NotificationsPage() {
                       size="icon"
                       className={cn(TINTED_BUTTON, 'sm:hidden')}
                     >
-                      <Link href="/dashboard/configuracion/notificaciones" aria-label="Preferencias de notificaciones" title="Preferencias de notificaciones">
+                      <Link href="/dashboard/settings/notifications" aria-label="Preferencias de notificaciones" title="Preferencias de notificaciones">
                         <Settings className="w-4 h-4" />
                       </Link>
                     </Button>
                     <Link
-                      href="/dashboard/configuracion/notificaciones"
+                      href="/dashboard/settings/notifications"
                       className="hidden sm:inline-flex items-center gap-1.5 text-sm text-hoja-tinta hover:underline transition-colors font-medium whitespace-nowrap"
                     >
                       <Settings className="w-3.5 h-3.5" aria-hidden />

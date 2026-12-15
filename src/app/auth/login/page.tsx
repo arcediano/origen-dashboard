@@ -10,7 +10,7 @@
 
 import { Suspense } from 'react';
 import { SimpleLogin } from '@/components/features/auth/components/login-form';
-import { AuthFooter } from '@arcediano/ux-library';
+import { PortalAuthFooter } from '@/components/features/auth/components/PortalAuthFooter';
 import Link from 'next/link';
 import {
   Shield,
@@ -147,7 +147,7 @@ export default function LoginPage() {
                   <div className="inline-flex items-center gap-3 bg-surface-alt rounded-full px-5 py-2.5 border border-border shadow-sm hover:border-origen-pradera transition-all">
                     <span className="text-sm text-muted-foreground">¿Problemas para acceder?</span>
                     <Link
-                      href="/contacto"
+                      href="/contact"
                       className="text-sm font-medium text-hoja-tinta hover:underline transition-colors flex items-center gap-1"
                     >
                       Contactar soporte
@@ -164,7 +164,7 @@ export default function LoginPage() {
       {/* ================================================================
           FOOTER - Componente compartido
       ================================================================ */}
-      <AuthFooter variant="login" linkComponent={Link} />
+      <PortalAuthFooter variant="login" />
     </div>
   );
 }

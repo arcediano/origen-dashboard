@@ -22,7 +22,7 @@ function gatewayUrl(): string {
  * Consulta GET /api/v1/site-status sin caché.
  * FAIL-OPEN: ante cualquier fallo (red, timeout, 4xx/5xx, cuerpo inesperado)
  * devuelve null y la app funciona con normalidad.
- * Memoizada por petición (cache de React): layout raíz y /mantenimiento comparten
+ * Memoizada por petición (cache de React): layout raíz y /maintenance comparten
  * una única llamada.
  */
 export const fetchSiteStatus = cache(async function fetchSiteStatus(): Promise<SiteStatus | null> {
