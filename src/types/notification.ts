@@ -134,18 +134,3 @@ export interface NotificationsResponse {
   stats: NotificationStats;
   hasMore: boolean;
 }
-
-// ─── MAPPERS DE PRIORIDAD ─────────────────────────────────────────────────────
-
-/** Prioridades P1 (bloqueos críticos de negocio) */
-export const PRIORITY_P1_EVENTS: NotificationEventType[] = [
-  'SYSTEM_ALERT',
-  'ORDER_CANCELLED',
-];
-
-/** Prioridades P2 (operativas — requieren acción próxima) */
-export const PRIORITY_P2_EVENTS: NotificationEventType[] = [
-  'NEW_ORDER',
-  'ORDER_STATUS_CHANGED',
-  'PRODUCT_LOW_STOCK',
-];

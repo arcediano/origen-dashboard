@@ -9,7 +9,7 @@ import { CheckCircle, type LucideIcon } from 'lucide-react';
 import { Badge, CardHeader, CardTitle } from '@arcediano/ux-library';
 import type { SectionStatus } from '@/lib/profile/business-form';
 
-export function SectionStatusBadge({ status }: { status: SectionStatus }) {
+function SectionStatusBadge({ status }: { status: SectionStatus }) {
   if (status.isComplete) {
     return (
       <Badge variant="success" size="xs" className="w-fit gap-1">

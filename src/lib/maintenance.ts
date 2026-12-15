@@ -9,7 +9,7 @@
  * Este módulo NO importa nada de next/* para poder usarse en el browser y en tests.
  */
 
-export const MAINTENANCE_CODE = 'MAINTENANCE';
+const MAINTENANCE_CODE = 'MAINTENANCE';
 
 /** Ruta de la pantalla de mantenimiento (fuera del panel, sin navegación). */
 export const MAINTENANCE_PATH = '/mantenimiento';

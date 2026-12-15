@@ -3,7 +3,7 @@
  * propio» no hay seguimiento). Refleja la validación del backend para avisar antes de enviar.
  */
 
-export const OWN_DELIVERY = 'Reparto propio';
+const OWN_DELIVERY = 'Reparto propio';
 
 export const CARRIER_OPTIONS = ['Correos', 'SEUR', 'MRW', 'GLS', 'DHL', 'UPS', 'Nacex', OWN_DELIVERY, 'Otro'] as const;
 

@@ -5,9 +5,6 @@ const fs = require("fs");
 const nextConfig = {
   // No anunciar el framework en cada respuesta.
   poweredByHeader: false,
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   // Evita que Next.js confunda el workspace root con directorios padre
   outputFileTracingRoot: path.join(__dirname),
   images: {
@@ -20,6 +17,17 @@ const nextConfig = {
       { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
     ],
   },
+  // Las respuestas de la API del portal son de una sesión autenticada: no deben guardarse en cachés compartidas ni del navegador
+  // (los rewrites heredaban `public, max-age=0, must-revalidate`).
+  async headers() {
+    return [
+      {
+        source: "/api/v1/:path*",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
+    ];
+  },
+
   // Proxy API calls through Next.js to avoid cross-origin cookie issues on mobile (iOS Safari)
   // Falls back to localhost:3000 when NEXT_PUBLIC_API_GATEWAY_URL is not set (e.g. local builds)
   async rewrites() {

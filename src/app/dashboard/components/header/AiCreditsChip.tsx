@@ -18,7 +18,7 @@ import { creditsLabel } from '@/lib/ai-assist/credit-costs';
 import { AddCreditsModal } from '@/app/dashboard/products/components/ai-onboarding/AddCreditsModal';
 
 /** Botón del saldo (presentacional): en pantallas estrechas solo muestra el número. */
-export function AiCreditsChipButton({
+function AiCreditsChipButton({
   remaining,
   low,
   onClick,

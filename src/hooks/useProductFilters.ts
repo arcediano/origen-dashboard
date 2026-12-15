@@ -51,32 +51,6 @@ export interface UseProductFiltersReturn {
 
 const ITEMS_PER_PAGE = 10;
 
-// Opciones para los selects (solo para uso en componentes, no como valores por defecto)
-export const STATUS_OPTIONS = [
-  { value: 'active', label: 'Activos' },
-  { value: 'inactive', label: 'Inactivos' },
-  { value: 'out_of_stock', label: 'Sin stock' },
-  { value: 'draft', label: 'Borradores' },
-];
-
-export const STOCK_OPTIONS = [
-  { value: 'bajo', label: 'Stock bajo' },
-  { value: 'agotado', label: 'Agotados' },
-  { value: 'disponible', label: 'Con stock' },
-];
-
-export const SORT_OPTIONS = [
-  { value: 'newest', label: 'Más recientes' },
-  { value: 'oldest', label: 'Más antiguos' },
-  { value: 'name-asc', label: 'Nombre A-Z' },
-  { value: 'name-desc', label: 'Nombre Z-A' },
-  { value: 'price-asc', label: 'Precio (menor a mayor)' },
-  { value: 'price-desc', label: 'Precio (mayor a menor)' },
-  { value: 'stock-asc', label: 'Stock (menor a mayor)' },
-  { value: 'stock-desc', label: 'Stock (mayor a menor)' },
-  { value: 'sales-desc', label: 'Más vendidos' },
-];
-
 // ============================================================================
 // HOOK PRINCIPAL
 // ============================================================================

@@ -13,8 +13,8 @@ export type ProfileInputIssue =
 
 export type ProfileInputVerdict = { ok: true } | { ok: false; issue: ProfileInputIssue; message: string };
 
-export const PROFILE_INPUT_MIN_WORDS = 4;
-export const PROFILE_INPUT_MIN_LETTERS = 20;
+const PROFILE_INPUT_MIN_WORDS = 4;
+const PROFILE_INPUT_MIN_LETTERS = 20;
 
 const MESSAGES: Record<ProfileInputIssue, string> = {
   INAPPROPRIATE:

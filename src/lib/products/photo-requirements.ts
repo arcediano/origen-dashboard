@@ -1,10 +1,10 @@
 import { getImageDimensions } from '@/lib/validations/image-quality';
 
 /** Lo que la IA exige de la foto principal (mismo criterio que el servidor: 800 px, 4:5 a 5:4). */
-export const MAIN_PHOTO_MIN_SIDE_PX = 800;
-export const MAIN_PHOTO_MIN_RATIO = 0.8; // 4:5
-export const MAIN_PHOTO_MAX_RATIO = 1.25; // 5:4
-export const MAIN_PHOTO_MAX_MB = 10;
+const MAIN_PHOTO_MIN_SIDE_PX = 800;
+const MAIN_PHOTO_MIN_RATIO = 0.8; // 4:5
+const MAIN_PHOTO_MAX_RATIO = 1.25; // 5:4
+const MAIN_PHOTO_MAX_MB = 10;
 
 /** Requisitos en lenguaje llano, para mostrarlos antes de elegir el archivo. */
 export const MAIN_PHOTO_REQUIREMENTS: string[] = [

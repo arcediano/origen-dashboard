@@ -42,17 +42,6 @@ export function sanitizeHtml(html: string): string {
   return DOMPurify.sanitize(html, SANITIZE_CONFIG);
 }
 
-/**
- * Renderiza HTML sanitizado de forma segura con dangerouslySetInnerHTML
- * @param html - HTML a renderizar
- * @returns Objeto para usar con dangerouslySetInnerHTML
- */
-export function createSafeHtml(html: string): { __html: string } {
-  return {
-    __html: sanitizeHtml(html),
-  };
-}
-
 function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

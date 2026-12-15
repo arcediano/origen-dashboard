@@ -44,7 +44,7 @@ export async function assessBannerPhoto(file: File): Promise<BannerPhotoVerdict>
 }
 
 /** Parte mínima de la foto que debe conservarse al recortarla a panorámica (mismo criterio que el backend). */
-export const BANNER_CROP_MIN_KEPT = 0.4;
+const BANNER_CROP_MIN_KEPT = 0.4;
 
 export const NOT_ADAPTABLE_MESSAGE =
   'Esta foto no es lo bastante horizontal: para la cabecera panorámica habría que recortar más de la mitad y quedaría mal. Elige una foto apaisada o crea una cabecera con IA.';

@@ -14,7 +14,7 @@ export function creditsLabel(n: number): string {
 }
 
 /** IVA por defecto de los créditos (los precios que ve el productor ya lo llevan incluido). */
-export const CREDITS_VAT_RATE_PCT = 21;
+const CREDITS_VAT_RATE_PCT = 21;
 
 /** Separa un importe con IVA incluido en base imponible + IVA (céntimos, redondeo al céntimo). */
 export function splitVatIncluded(

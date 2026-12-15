@@ -35,7 +35,7 @@ import type { Review } from '@/types/review';
 
 export type ReviewFlagReason = 'inappropriate' | 'spam' | 'fake' | 'offensive' | 'other';
 
-export const FLAG_REASONS: ReadonlyArray<{
+const FLAG_REASONS: ReadonlyArray<{
   value: ReviewFlagReason;
   label: string;
   description: string;

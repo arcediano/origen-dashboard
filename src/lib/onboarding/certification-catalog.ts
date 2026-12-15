@@ -21,9 +21,3 @@ export const CERTIFICATION_CATALOG: CertificationCatalogEntry[] = [
   { id: 'bienestar_animal', name: 'Bienestar animal', description: 'Certificación de bienestar animal' },
   { id: 'agricultura_regenerativa', name: 'Agricultura regenerativa', description: 'Prácticas que regeneran el suelo' },
 ];
-
-export const CERTIFICATION_IDS = CERTIFICATION_CATALOG.map((c) => c.id);
-
-export function getCertificationName(id: string): string {
-  return CERTIFICATION_CATALOG.find((c) => c.id === id)?.name ?? id;
-}

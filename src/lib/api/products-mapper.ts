@@ -610,46 +610,6 @@ export function mapApiProducts(apiProducts: ApiProduct[]): Product[] {
 }
 
 /**
- * Calcula estadísticas agregadas a partir de una lista de productos.
- * Usado por fetchProductStats() cuando no hay un endpoint dedicado de stats.
- * @deprecated Sin uso activo en runtime - fetchProductStats usa el endpoint del backend.
- * Mantener como utilidad de tests unitarios o fallback offline.
- */
-export function computeProductStats(products: Product[]): ProductStats {
-  const active    = products.filter(p => p.status === 'active').length;
-  const draft     = products.filter(p => p.status === 'draft').length;
-  const inactive  = products.filter(p => p.status === 'inactive').length;
-  const outOfStock = products.filter(p => p.stock === 0 || p.status === 'out_of_stock').length;
-  const lowStock  = products.filter(
-    p => p.stock > 0 && p.stock <= p.lowStockThreshold && p.status !== 'out_of_stock',
-  ).length;
-
-  const totalRevenue = products.reduce((sum, p) => sum + (p.revenue ?? 0), 0);
-  const totalSales   = products.reduce((sum, p) => sum + (p.sales ?? 0), 0);
-  const totalViews   = products.reduce((sum, p) => sum + (p.views ?? 0), 0);
-
-  const rated    = products.filter(p => (p.rating ?? 0) > 0);
-  const avgRating = rated.length > 0
-    ? parseFloat(
-        (rated.reduce((sum, p) => sum + (p.rating ?? 0), 0) / rated.length).toFixed(1),
-      )
-    : 0;
-
-  return {
-    total:        products.length,
-    active,
-    draft,
-    inactive,
-    lowStock,
-    outOfStock,
-    totalRevenue,
-    totalSales,
-    totalViews,
-    avgRating,
-  };
-}
-
-/**
  * Convierte el status del frontend (lower_case) al formato que espera el backend (UPPER_CASE).
  */
 export function mapStatusToApi(status: Product['status'] | string): string {

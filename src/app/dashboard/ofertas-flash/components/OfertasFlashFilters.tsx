@@ -20,7 +20,7 @@ import {
 } from '@arcediano/ux-library';
 import { FilterSidebar, type FilterField } from '@/components/filters/FilterSidebar';
 
-export const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
+const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'todas', label: 'Todas las ofertas' },
   { value: 'active', label: 'Activas' },
   { value: 'scheduled', label: 'Programadas' },

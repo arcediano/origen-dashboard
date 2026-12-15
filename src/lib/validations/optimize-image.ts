@@ -4,7 +4,7 @@
  * «pesa demasiado» y la tienda carga más rápido. No toca GIF (animación) ni imágenes que ya son ligeras.
  */
 
-export const OPTIMIZE_MAX_EDGE = 2400;
+const OPTIMIZE_MAX_EDGE = 2400;
 const OPTIMIZE_MIN_BYTES = 1.5 * 1024 * 1024;
 const QUALITY = 0.85;
 

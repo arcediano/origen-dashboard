@@ -67,7 +67,7 @@ export const isPending = (item: ProfileImageItem): boolean => Boolean(item.file)
 export const activeItems = (items: ProfileImageItem[]): ProfileImageItem[] =>
   items.filter((item) => !item.removed);
 
-export const fileSignature = (file: File): string => `${file.name}:${file.size}:${file.lastModified}`;
+const fileSignature = (file: File): string => `${file.name}:${file.size}:${file.lastModified}`;
 
 export function itemsFromApi(
   images: ProducerProfileImage[] | undefined | null,

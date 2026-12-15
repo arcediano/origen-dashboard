@@ -28,7 +28,7 @@ export interface ResultItem {
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 /** «junio, julio y agosto» a partir de los números de mes (1-12). */
-export function formatMonths(months: number[]): string {
+function formatMonths(months: number[]): string {
   const names = [...new Set(months)].filter((m) => m >= 1 && m <= 12).sort((a, b) => a - b).map((m) => MONTHS[m - 1]);
   return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
 }

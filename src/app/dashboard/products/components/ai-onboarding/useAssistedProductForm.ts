@@ -14,7 +14,7 @@ import {
 } from '@/lib/ai-assist/assisted-product';
 
 export const DRAFT_STORAGE_KEY = 'origen-ai-assist-form-v2';
-export const MAX_FILE_MB = 10;
+const MAX_FILE_MB = 10;
 
 export type PhotoKey = 'product' | 'nutrition' | 'ingredients' | 'conservation';
 
@@ -41,7 +41,7 @@ function readStoredDraft(): StoredDraft | null {
 }
 
 /** Valida el archivo elegido; devuelve el mensaje de error o `null`. */
-export function validatePhotoFile(file: File): string | null {
+function validatePhotoFile(file: File): string | null {
   if (!file.type.startsWith('image/')) return 'El archivo debe ser una imagen (JPG, PNG o WebP).';
   if (file.size > MAX_FILE_MB * 1024 * 1024) {
     return `La imagen "${file.name}" supera los ${MAX_FILE_MB} MB. Prueba con otra.`;

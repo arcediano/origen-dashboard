@@ -39,7 +39,7 @@ import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 // ─── Piezas comunes ───────────────────────────────────────────────────────────
 
-export function StepFrame({ title, question, children }: { title: string; question: string; children: ReactNode }) {
+function StepFrame({ title, question, children }: { title: string; question: string; children: ReactNode }) {
   return (
     <div className="space-y-6 sm:space-y-8">
       <header className="space-y-2">
@@ -52,7 +52,7 @@ export function StepFrame({ title, question, children }: { title: string; questi
 }
 
 /** Aclaración sobre qué hará la IA con lo que el usuario escriba o suba. */
-export function Disclaimer({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warning' }) {
+function Disclaimer({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warning' }) {
   return (
     <div
       role="note"
