@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   CalendarClock,
   RefreshCw,
+  ChevronDown,
 } from 'lucide-react';
 import { Card, CardContent, Input, PageLoader } from '@arcediano/ux-library';
 import { Button, Badge } from '@arcediano/ux-library';
@@ -28,6 +29,7 @@ import { uploadFile } from '@/lib/api/media';
 import { GatewayError } from '@/lib/api/client';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { DocList, DocRow } from './DocRow';
+import { CERTIFICATION_CATALOG } from '@/lib/onboarding/certification-catalog';
 import { DialogHeaderWithClose } from '@/components/shared/DialogHeaderWithClose';
 import { 
   type DocStatus,
@@ -210,6 +212,8 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
   const [censalCsv, setCensalCsv] = useState('');
   // Error del envío del código CSV: se muestra pegado al campo (el aviso general va arriba de la página y pasaba desapercibido).
   const [csvError, setCsvError] = useState<string | null>(null);
+  // Error del envío de un certificado de calidad, junto a su formulario.
+  const [certError, setCertError] = useState<{ id: string; message: string } | null>(null);
 
   // Un error de guardado general va arriba de la página: se lleva a la vista para que no pase desapercibido.
   useEffect(() => {
@@ -525,13 +529,13 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
 
     // Validar que la fecha de caducidad está presente (requerida)
     if (!expiresAtCertInputs[certificationId]) {
-      setSaveError('Debes indicar la fecha de caducidad del certificado antes de subirlo.');
+      setCertError({ id: certificationId, message: 'Debes indicar la fecha de caducidad del certificado antes de subirlo.' });
       return;
     }
 
     setSavingFor(certificationId);
     setSaveError(null);
-    setUploadingFor(null);
+    setCertError(null);
     try {
       const { key } = await uploadFile(nativeFile, `documents/certifications/${certificationId}`);
       await updateProducerCertification(
@@ -539,6 +543,8 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
         key,
         expiresAtCertInputs[certificationId] ?? undefined,
       );
+      // El formulario solo se cierra si el envío ha ido bien: con un error se queda abierto y el motivo se ve junto a él.
+      setUploadingFor(null);
       // Limpiar la fecha de caducidad después de subir
       setExpiresAtCertInputs((prev) => {
         const next = { ...prev };
@@ -547,11 +553,32 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
       });
       await fetchData();
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Error al guardar el certificado.');
+      setCertError({ id: certificationId, message: err instanceof Error ? err.message : 'Error al guardar el certificado.' });
     } finally {
       setSavingFor(null);
     }
   };
+
+  // Todos los certificados que se pueden aportar: los ya declarados (con su estado) y el resto del catálogo, listos para subir
+  // (antes solo salían los declarados en el alta y, al quitarse ese paso, no había forma de subir ninguno).
+  const certRows: CertItem[] = [
+    ...CERTIFICATION_CATALOG.map(
+      (entry): CertItem =>
+        certifications.find((c) => c.certificationId === entry.id) ?? {
+          certificationId: entry.id,
+          name: entry.name,
+          issuingBody: entry.description,
+          documentRef: null,
+          documentUrl: null,
+          status: null,
+          verifiedAt: null,
+          expiresAt: null,
+          pendingDocumentRef: null,
+          pendingExpiresAt: null,
+        },
+    ),
+    ...certifications.filter((c) => !CERTIFICATION_CATALOG.some((entry) => entry.id === c.certificationId)),
+  ];
 
   // ── Stats ───────────────────────────────────────────────────────────────────
   const certificationStats = countDocumentStates(certifications);
@@ -889,18 +916,21 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
             </section>
           )}
 
-          {/* ═══ OPCIONAL: seguro y formación ═══ */}
+          {/* ═══ OPCIONAL: seguro y formación ═══ (sin caja propia: las filas ya son cards y una card dentro de otra rompe la guía de diseño) */}
           {!loading && !error && (
-            <details id="opcionales" className="scroll-mt-24 rounded-2xl border border-border-subtle bg-surface-alt shadow-subtle">
-              <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+            <details id="opcionales" className="group scroll-mt-24">
+              <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-xl px-1 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera [&::-webkit-details-marker]:hidden">
                 <span className="flex items-center gap-2 text-base font-semibold text-origen-bosque">
                   <Award className="w-5 h-5 text-hoja-tinta" />
                   Sellos de confianza
                   <span className="rounded-full bg-origen-pastel px-2.5 py-0.5 text-xs font-semibold text-hoja-tinta">Opcional</span>
                 </span>
-                <span className="text-xs font-medium text-text-subtle">Seguro, formación y certificados de calidad</span>
+                <span className="flex items-center gap-1 text-xs font-medium text-text-subtle">
+                  Seguro, formación y certificados de calidad
+                  <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </span>
               </summary>
-              <div className="space-y-6 border-t border-border-subtle p-4 sm:p-5">
+              <div className="space-y-6 pt-2">
             <section aria-labelledby="legal-docs-title" className="space-y-3">
               <div>
                 <h2 id="legal-docs-title" className="flex items-center gap-2 text-lg font-semibold text-origen-bosque">
@@ -928,13 +958,8 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                 </p>
               </div>
               <div>
-                {certifications.length === 0 ? (
-                  <p className="rounded-2xl border border-border-subtle bg-surface-alt p-4 text-sm text-text-subtle shadow-subtle">
-                    Aún no has declarado certificaciones de calidad en tu perfil.
-                  </p>
-                ) : (
                 <DocList label="Certificados de calidad">
-                  {certifications.map((cert) => {
+                  {certRows.map((cert) => {
                     const hasUploadedDocument = hasDocumentReference(cert.documentRef, cert.documentUrl);
                     const showUploadZone = uploadingFor === cert.certificationId;
                     const showUploadButton = !hasUploadedDocument && !showUploadZone;
@@ -1035,6 +1060,11 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                         expanded={showUploadZone}
                       >
                         <div className="space-y-3">
+                          {certError?.id === cert.certificationId && (
+                            <Alert variant="error">
+                              <AlertDescription>{certError.message}</AlertDescription>
+                            </Alert>
+                          )}
                           <DateInput
                                 id={`expires-cert-${cert.certificationId}`}
                                 label="Fecha de caducidad (obligatoria)"
@@ -1076,7 +1106,6 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                     );
                   })}
                 </DocList>
-                )}
               </div>
             </section>
               </div>
