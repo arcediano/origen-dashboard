@@ -97,6 +97,18 @@ const DOC_META: Record<DocType, { label: string; description: string; category: 
 };
 
 /** ¿Venció ya, pero sigue dentro de la cortesía de 15 días (perfil visible, con aviso)? */
+/** Fecha de hoy (YYYY-MM-DD) en la hora local del usuario. */
+function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Una fecha de caducidad no puede ser anterior a hoy (la de hoy vale): el campo `min` solo es una pista y se salta escribiendo la fecha. */
+const PAST_EXPIRY_MESSAGE = 'La fecha de caducidad no puede ser anterior a hoy: el documento ya estaría caducado. Sube uno en vigor.';
+function isPastDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && value < localToday();
+}
+
 function isInGrace(status: DocStatus | null, expiresAt: string | null, graceEndsAt: string | null | undefined): boolean {
   if (status !== 'VERIFIED' || !expiresAt || !graceEndsAt) return false;
   const now = Date.now();
@@ -468,6 +480,10 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
       else setSaveError('Debes indicar la fecha de caducidad del documento antes de subirlo.');
       return;
     }
+    if (type !== 'CENSAL_AEAT' && isPastDate(expiresAtInputs[type] ?? '')) {
+      setSaveError(PAST_EXPIRY_MESSAGE);
+      return;
+    }
 
     setSavingFor(type);
     setSaveError(null);
@@ -531,6 +547,10 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
       setCertError({ id: certificationId, message: 'Debes indicar la fecha de caducidad del certificado antes de subirlo.' });
       return;
     }
+    if (isPastDate(expiresAtCertInputs[certificationId])) {
+      setCertError({ id: certificationId, message: PAST_EXPIRY_MESSAGE });
+      return;
+    }
 
     setSavingFor(certificationId);
     setSaveError(null);
@@ -592,7 +612,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
   const overallProgress = totalItems > 0
     ? Math.round(((verifiedCerts + verifiedDocs) / totalItems) * 100)
     : 0;
-  const today = new Date().toISOString().split('T')[0];
+  const today = localToday();
 
   // ── Render ──────────────────────────────────────────────────────────────────
   if (loading) return <PageLoader message="Cargando documentación..." />;
@@ -825,6 +845,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                                 min={today}
                                 value={expiresAtInputs[doc.type] ?? ''}
                                 onChange={(e) => setExpiresAtInputs((prev) => ({ ...prev, [doc.type]: e.target.value }))}
+                                error={isPastDate(expiresAtInputs[doc.type] ?? '') ? PAST_EXPIRY_MESSAGE : undefined}
                                 required
                               />
                               {savingFor === doc.type ? (
@@ -834,7 +855,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                                 </div>
                               ) : (
                                 <>
-                                  {expiresAtInputs[doc.type] ? (
+                                  {expiresAtInputs[doc.type] && !isPastDate(expiresAtInputs[doc.type] ?? '') ? (
                                     <FileUpload
                                       value={[]}
                                       onChange={(files) => handleLegalDocUpload(doc.type, files)}
@@ -845,7 +866,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                                     />
                                   ) : (
                                     <p className="text-xs text-text-subtle" role="status">
-                                      Indica la fecha de caducidad para poder seleccionar el archivo.
+                                      Indica una fecha de caducidad en vigor para poder seleccionar el archivo.
                                     </p>
                                   )}
                                   <div className="flex justify-end">
@@ -1073,6 +1094,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                                 min={today}
                                 value={expiresAtCertInputs[cert.certificationId] ?? ''}
                                 onChange={(e) => setExpiresAtCertInputs((prev) => ({ ...prev, [cert.certificationId]: e.target.value }))}
+                                error={isPastDate(expiresAtCertInputs[cert.certificationId] ?? '') ? PAST_EXPIRY_MESSAGE : undefined}
                                 required
                               />
                               {savingFor === cert.certificationId ? (
@@ -1082,7 +1104,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                                 </div>
                               ) : (
                                 <>
-                                  {expiresAtCertInputs[cert.certificationId] ? (
+                                  {expiresAtCertInputs[cert.certificationId] && !isPastDate(expiresAtCertInputs[cert.certificationId]) ? (
                                     <FileUpload
                                       value={[]}
                                       onChange={(files) => handleCertUpload(cert.certificationId, files)}
@@ -1093,7 +1115,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                                     />
                                   ) : (
                                     <p className="text-xs text-text-subtle" role="status">
-                                      Indica la fecha de caducidad para poder seleccionar el archivo.
+                                      Indica una fecha de caducidad en vigor para poder seleccionar el archivo.
                                     </p>
                                   )}
                                   <div className="flex justify-end">
