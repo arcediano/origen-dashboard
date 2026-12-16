@@ -50,7 +50,7 @@ export function VisitsChart({ period = '6m' }: VisitsChartProps) {
       data-testid="visits-chart"
     >
       <div className="mb-3">
-        <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <h3 className="text-sm font-semibold text-origen-bosque">
           Visitas al perfil · {periodLabel}
         </h3>
       </div>

@@ -26,7 +26,7 @@ export function TopProducts({ products, isLoading = false, className }: TopProdu
       className={`space-y-4 ${className || ''}`}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-text-subtle uppercase tracking-wider">
+        <h3 className="text-sm font-semibold text-origen-bosque">
           Productos top
         </h3>
         <Link

@@ -26,7 +26,7 @@ export function OrdersSummary({ orders, isLoading = false, className }: OrdersSu
       className={`lg:col-span-2 space-y-4 ${className || ''}`}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-text-subtle uppercase tracking-wider">
+        <h3 className="text-sm font-semibold text-origen-bosque">
           Pedidos recientes
         </h3>
         <Link

@@ -198,7 +198,7 @@ export function SalesChart({ period = '6m' }: SalesChartProps) {
   return (
     <section className="rounded-[24px] border border-border-subtle bg-surface-alt p-4 shadow-sm sm:p-5 overflow-hidden" data-testid="sales-chart">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{title}</h3>
+        <h3 className="text-sm font-semibold text-origen-bosque">{title}</h3>
         {isLoading && <span className="text-xs text-text-subtle">Actualizando...</span>}
       </div>
       <div className="h-52 w-full">
