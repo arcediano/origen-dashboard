@@ -240,7 +240,7 @@ export function OrdersTable({
     <div className="flex flex-col gap-4 p-2">
       {/* Línea de tiempo */}
       <div>
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-hoja-tinta">Línea de tiempo</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wide text-hoja-tinta">Línea de tiempo</h4>
         <div className="flex flex-wrap gap-4 mt-2">
           {order.timeline.map((event, index) => (
             <span
@@ -265,7 +265,7 @@ export function OrdersTable({
 
       {/* Productos */}
       <div>
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-hoja-tinta">Productos</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wide text-hoja-tinta">Productos</h4>
         <div className="space-y-2 mt-2">
           {order.items.map((item) => (
             <div key={item.id} className="flex items-center gap-3 p-2.5 sm:px-3.5 bg-white border border-border-subtle rounded-[10px]">
@@ -288,7 +288,7 @@ export function OrdersTable({
 
       {/* Dirección de envío */}
       <div>
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-hoja-tinta">Dirección de envío</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wide text-hoja-tinta">Dirección de envío</h4>
         <p className="mt-2 text-xs leading-relaxed text-text-subtle">
           {order.shipping.address.fullName}<br />
           {order.shipping.address.addressLine1}
@@ -301,7 +301,7 @@ export function OrdersTable({
       {/* Seguimiento */}
       {order.shipping.trackingNumber && (
         <div>
-          <h4 className="text-[11px] font-bold uppercase tracking-wide text-hoja-tinta">Seguimiento</h4>
+          <h4 className="text-xs font-bold uppercase tracking-wide text-hoja-tinta">Seguimiento</h4>
           <p className="mt-2 text-xs leading-relaxed text-text-subtle">
             Método: {order.shipping.method} · Transportista: {order.shipping.carrier}<br />
             Nº seguimiento: {order.shipping.trackingNumber}

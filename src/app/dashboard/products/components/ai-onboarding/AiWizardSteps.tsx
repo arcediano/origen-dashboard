@@ -538,7 +538,7 @@ function SummaryRow({
       )}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-origen-bosque/70">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-origen-bosque/70">{label}</p>
         <div className="mt-1 break-words text-sm text-origen-oscuro">{children}</div>
       </div>
       <button

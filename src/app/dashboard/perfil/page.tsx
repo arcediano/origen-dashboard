@@ -163,7 +163,7 @@ export default function PerfilPage() {
             mismo aviso persistente en móvil que ya tenía en escritorio. */}
         {readinessReport && (
           <div className="rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-sm">
-            <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-2">
+            <p className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
               Visibilidad en marketplace
             </p>
             {readinessReport.canSubmitProducts ? (
@@ -191,7 +191,7 @@ export default function PerfilPage() {
                         ? [statusBlocker]
                         : [];
                   return reasons.map((blocker) => (
-                    <p key={blocker} className="text-[11px] text-text-muted pl-5">
+                    <p key={blocker} className="text-xs text-text-muted pl-5">
                       · {mapBlockerToText(blocker)}
                     </p>
                   ));
@@ -201,7 +201,7 @@ export default function PerfilPage() {
             {readinessReport.blockers.some((b) => b.startsWith('DOCUMENT_EXPIRED') || b.startsWith('DOCUMENT_MISSING') || b.startsWith('DOCUMENT_REJECTED') || b.startsWith('DOCUMENT_PENDING')) && (
               <Link
                 href="/dashboard/profile/certifications"
-                className="mt-2 flex items-center gap-1.5 text-[11px] text-hoja-tinta hover:underline"
+                className="mt-2 flex items-center gap-1.5 text-xs text-hoja-tinta hover:underline"
               >
                 <AlertTriangle className="w-3 h-3" />
                 Revisar documentos requeridos →
@@ -215,7 +215,7 @@ export default function PerfilPage() {
           <section key={section.id} aria-labelledby={`perfil-${section.id}`} data-testid={`perfil-section-${section.id}`}>
             <h2
               id={`perfil-${section.id}`}
-              className="px-1 pb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted"
+              className="px-1 pb-2 text-xs font-semibold uppercase tracking-wider text-text-muted"
             >
               {section.label}
             </h2>

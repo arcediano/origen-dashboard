@@ -308,7 +308,7 @@ export function SierraContact() {
         <p className="mx-auto mt-10 max-w-2xl text-xs uppercase tracking-[0.18em] text-white/70">
           Montejo de la Sierra · Prádena del Rincón · La Hiruela · Horcajuelo de la Sierra · Puebla de la Sierra
         </p>
-        <p className="mt-4 text-[11px] text-white/60">Imagen de fondo ilustrativa.</p>
+        <p className="mt-4 text-xs text-white/60">Imagen de fondo ilustrativa.</p>
       </div>
     </section>
   );

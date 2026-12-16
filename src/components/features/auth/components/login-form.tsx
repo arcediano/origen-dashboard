@@ -362,7 +362,7 @@ export function SimpleLogin() {
                 <span /> {/* spacer para alinear el enlace a la derecha */}
                 <Link
                   href="/auth/forgot-password"
-                  className="text-[10px] md:text-xs text-hoja-tinta hover:underline transition-colors"
+                  className="text-xs md:text-xs text-hoja-tinta hover:underline transition-colors"
                 >
                   ¿Olvidaste?
                 </Link>
@@ -409,7 +409,7 @@ export function SimpleLogin() {
                 Acceder al panel
               </Button>
 
-              <p className="text-center text-[11px] md:text-xs text-muted-foreground">
+              <p className="text-center text-xs md:text-xs text-muted-foreground">
                 ¿No tienes cuenta?{' '}
                 <Link
                   href="/auth/register"
@@ -543,7 +543,7 @@ export function SimpleLogin() {
       </div>
 
       {/* Trust badges */}
-      <div className="mt-5 md:mt-6 flex flex-wrap items-center justify-center gap-2 md:gap-3 text-[10px] md:text-xs">
+      <div className="mt-5 md:mt-6 flex flex-wrap items-center justify-center gap-2 md:gap-3 text-xs md:text-xs">
         <div className="flex items-center gap-1">
           <Shield className="w-3 h-3 md:w-3.5 md:h-3.5 text-hoja-tinta" />
           <span className="text-muted-foreground">SSL 256-bit</span>

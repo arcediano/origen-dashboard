@@ -222,7 +222,7 @@ export function ProductExpandableDetails({ product, className }: ProductExpandab
                 <XAxis dataKey="label" tick={{ fill: 'hsl(var(--text-subtle))', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: 'hsl(var(--text-subtle))', fontSize: 11 }} axisLine={false} tickLine={false} width={32} />
                 <Tooltip formatter={(value, name) => [`${value}`, name]} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} formatter={(value) => <span className="text-text-subtle">{value}</span>} />
                 <Bar dataKey="currentPeriod" name="Periodo actual" fill="hsl(var(--hoja))" radius={[4, 4, 0, 0]} />
                 <Line
                   type="monotone"

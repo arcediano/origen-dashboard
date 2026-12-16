@@ -84,7 +84,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold text-text-subtle uppercase tracking-wider mb-3">
+    <p className="text-xs font-semibold text-text-subtle uppercase tracking-wider mb-3">
       {children}
     </p>
   );
@@ -409,7 +409,7 @@ function AtributosSection({ product }: { product: Product }) {
     <div className="grid grid-cols-2 gap-2.5 pt-3">
       {visible.map(attr => (
         <div key={attr.id} className="p-3 rounded-xl bg-origen-crema/30">
-          <p className="text-[10px] font-semibold text-text-subtle uppercase tracking-wider mb-1">{attr.name}</p>
+          <p className="text-xs font-semibold text-text-subtle uppercase tracking-wider mb-1">{attr.name}</p>
           <p className="text-sm font-semibold text-origen-bosque truncate">
             {attr.type === 'boolean' ? (attr.value ? 'Sí' : 'No') : String(attr.value)}
             {attr.unit && attr.type !== 'boolean' ? ` ${attr.unit}` : ''}
@@ -598,7 +598,7 @@ function StatusCard({
       {isInactive && !product.hasPendingRevision && (
         <div className="rounded-2xl border border-origen-pradera/20 bg-origen-crema/40 p-3 flex items-start gap-2">
           <Info className="w-3.5 h-3.5 text-hoja-tinta shrink-0 mt-0.5" />
-          <p className="text-[11px] text-origen-bosque leading-relaxed">
+          <p className="text-xs text-origen-bosque leading-relaxed">
             El producto está inactivo. Puedes volver a activarlo directamente cuando quieras.
           </p>
         </div>
@@ -1052,7 +1052,7 @@ export default function ProductoDetallePage() {
                         {/* Precio + Stock — únicos KPIs relevantes */}
                         <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5">
                           <div className="shrink-0">
-                            <p className="text-[10px] font-semibold text-text-subtle uppercase tracking-wider leading-none mb-1">
+                            <p className="text-xs font-semibold text-text-subtle uppercase tracking-wider leading-none mb-1">
                               Precio
                             </p>
                             <p className="text-sm font-bold text-origen-bosque tabular-nums">
@@ -1061,7 +1061,7 @@ export default function ProductoDetallePage() {
                           </div>
                           <div className="w-px h-7 bg-border-subtle shrink-0" />
                           <div className="shrink-0">
-                            <p className="text-[10px] font-semibold text-text-subtle uppercase tracking-wider leading-none mb-1">
+                            <p className="text-xs font-semibold text-text-subtle uppercase tracking-wider leading-none mb-1">
                               Stock
                             </p>
                             <p className={cn('text-sm font-bold tabular-nums', stockColor)}>
@@ -1126,11 +1126,11 @@ export default function ProductoDetallePage() {
                             <div className="flex-1 min-w-0">
                               <p className="text-xs font-semibold text-origen-bosque truncate">{cert.name}</p>
                               {cert.issuingBody && (
-                                <p className="text-[10px] text-text-subtle truncate">{cert.issuingBody}</p>
+                                <p className="text-xs text-text-subtle truncate">{cert.issuingBody}</p>
                               )}
                             </div>
                             {cert.expiryDate && (
-                              <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                              <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                                 {new Date(cert.expiryDate).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' })}
                               </span>
                             )}
@@ -1207,7 +1207,7 @@ export default function ProductoDetallePage() {
 
             {/* Bloque destacado: nombre del producto */}
             <div className="mx-6 mb-4 rounded-xl border border-border bg-surface px-4 py-3">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-text-subtle mb-0.5">
+              <p className="text-xs font-medium uppercase tracking-wide text-text-subtle mb-0.5">
                 Producto a eliminar
               </p>
               <p className="text-sm font-semibold text-origen-bosque truncate">{product.name}</p>

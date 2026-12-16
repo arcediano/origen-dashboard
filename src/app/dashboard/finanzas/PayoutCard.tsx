@@ -69,7 +69,7 @@ export function PayoutCard({ icon, title, ariaLabel, badge, badgeBelowText, subt
         <div className="min-w-0 flex-1">
           <span className="mb-0.5 block break-words text-sm font-bold text-origen-bosque">{title}</span>
           {subtitle && <div className="text-sm text-text-subtle">{subtitle}</div>}
-          {meta && <div className="mt-1.5 text-[11px] text-text-subtle">{meta}</div>}
+          {meta && <div className="mt-1.5 text-xs text-text-subtle">{meta}</div>}
           {badge && badgeBelowText && <div className="mt-2">{badge}</div>}
         </div>
         {/* Importe + estado, como el importe + badge de pago de OrderCard */}

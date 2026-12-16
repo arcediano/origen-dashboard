@@ -54,7 +54,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
             </div>
             <div className="inline-flex items-center gap-1.5 bg-origen-crema rounded-full px-3 py-1 border border-origen-hoja/30 mb-2">
               <div className="w-1.5 h-1.5 rounded-full bg-origen-hoja animate-pulse" />
-              <span className="text-[10px] font-bold text-origen-bosque uppercase tracking-wider">Solicitud recibida</span>
+              <span className="text-xs font-bold text-origen-bosque uppercase tracking-wider">Solicitud recibida</span>
             </div>
             <h2 className="text-base sm:text-xl font-bold text-origen-bosque leading-tight">
               ¡Gracias, {contactName}!
@@ -68,7 +68,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
 
           {/* Tracking code */}
           <div className="bg-linear-to-br from-gray-900 to-origen-bosque rounded-xl p-3 sm:p-4">
-            <p className="text-[10px] font-medium text-white/50 uppercase tracking-widest mb-1.5">Código de seguimiento</p>
+            <p className="text-xs font-medium text-white/50 uppercase tracking-widest mb-1.5">Código de seguimiento</p>
             <div className="flex items-center justify-between gap-3">
               <code className="font-mono text-sm sm:text-lg font-bold text-white tracking-wide break-all">
                 {trackingCode}
@@ -83,7 +83,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
                   : <Copy className="w-3.5 h-3.5 text-white" />}
               </button>
             </div>
-            <p className="text-[10px] text-white/40 mt-1.5">
+            <p className="text-xs text-white/40 mt-1.5">
               Guarda este código para consultar el estado de tu solicitud.
             </p>
           </div>

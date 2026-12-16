@@ -967,24 +967,24 @@ export function StepCertificationsAttributes({
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <h4 className="text-sm font-semibold text-origen-bosque">{cert.name}</h4>
                                     {cert.verified ? (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-origen-pastel text-origen-hoja border border-origen-pradera/30">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-origen-pastel text-origen-hoja border border-origen-pradera/30">
                                         <CheckCircle className="w-3 h-3" /> Verificada
                                       </span>
                                     ) : cert.status === 'under_review' || cert.status === 'UNDER_REVIEW' ? (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-feedback-info-subtle text-feedback-info-text border border-feedback-info/30">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-feedback-info-subtle text-feedback-info-text border border-feedback-info/30">
                                         <Clock className="w-3 h-3" /> En revisión
                                       </span>
                                     ) : cert.status === 'rejected' || cert.status === 'REJECTED' ? (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-feedback-danger-subtle text-feedback-danger-text border border-feedback-danger/20">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-feedback-danger-subtle text-feedback-danger-text border border-feedback-danger/20">
                                         <XCircle className="w-3 h-3" /> No verificada
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-feedback-warning-subtle text-feedback-warning-text border border-feedback-warning/30">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-feedback-warning-subtle text-feedback-warning-text border border-feedback-warning/30">
                                         <Clock className="w-3 h-3" /> Pendiente revisión
                                       </span>
                                     )}
                                     {isExpired && (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-feedback-danger-subtle text-feedback-danger-text border border-feedback-danger/20">
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-feedback-danger-subtle text-feedback-danger-text border border-feedback-danger/20">
                                         <AlertCircle className="w-3 h-3" /> Caducada
                                       </span>
                                     )}
@@ -1101,7 +1101,7 @@ export function StepCertificationsAttributes({
                     </p>
                     {/* Mini preview de cómo se ven en la ficha */}
                     <div className="mt-3 p-3 bg-surface rounded-lg border border-border">
-                      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                         Así se ven en la ficha del producto (sección &quot;Características&quot;):
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -1146,7 +1146,7 @@ export function StepCertificationsAttributes({
                         <div className="flex-1">
                           <p className="text-sm font-medium text-origen-bosque">{example.name}</p>
                           <p className="text-xs text-muted-foreground mt-0.5">{example.description}</p>
-                          <div className="mt-1.5 flex items-center gap-1 text-[10px] text-hoja-tinta">
+                          <div className="mt-1.5 flex items-center gap-1 text-xs text-hoja-tinta">
                             <span>Ej: {example.example}{example.unit ? ` ${example.unit}` : ''}</span>
                           </div>
                         </div>
@@ -1159,7 +1159,7 @@ export function StepCertificationsAttributes({
                             exit={{ opacity: 0, y: 5 }}
                             className="hidden sm:block absolute -top-2 right-4 z-10"
                           >
-                            <span className="inline-flex items-center gap-1 px-2 py-1 bg-origen-oscuro text-white text-[10px] rounded shadow-lg">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 bg-origen-oscuro text-white text-xs rounded shadow-lg">
                               <Plus className="w-3 h-3" /> Click para usar
                             </span>
                           </motion.div>
@@ -1167,7 +1167,7 @@ export function StepCertificationsAttributes({
                       </AnimatePresence>
                       {/* Chip "Usar" siempre visible en móvil */}
                       <div className="absolute top-2 right-2 sm:hidden">
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-origen-pradera/10 text-hoja-tinta text-[10px] rounded-full font-medium border border-origen-pradera/20">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-origen-pradera/10 text-hoja-tinta text-xs rounded-full font-medium border border-origen-pradera/20">
                           <Plus className="w-2.5 h-2.5" /> Usar
                         </span>
                       </div>

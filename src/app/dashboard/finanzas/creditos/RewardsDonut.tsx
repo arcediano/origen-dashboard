@@ -32,7 +32,7 @@ export function RewardsDonut({ progress }: { progress: RewardsProgress }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-3xl font-extrabold leading-none text-origen-bosque">{pct} %</span>
-          <span className="mt-1 text-[11px] text-text-subtle">del siguiente</span>
+          <span className="mt-1 text-xs text-text-subtle">del siguiente</span>
         </div>
       </div>
       <div className="min-w-0">

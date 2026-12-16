@@ -212,9 +212,9 @@ export default function ProducerDashboard() {
               value={chartPeriod}
               onValueChange={(v) => v && setChartPeriod(v as '7d' | '6m' | '1y')}
             >
-              <ToggleGroupItem value="7d">7D</ToggleGroupItem>
-              <ToggleGroupItem value="6m">6M</ToggleGroupItem>
-              <ToggleGroupItem value="1y">1A</ToggleGroupItem>
+              <ToggleGroupItem className="min-h-11 sm:min-h-0" value="7d">7D</ToggleGroupItem>
+              <ToggleGroupItem className="min-h-11 sm:min-h-0" value="6m">6M</ToggleGroupItem>
+              <ToggleGroupItem className="min-h-11 sm:min-h-0" value="1y">1A</ToggleGroupItem>
             </ToggleGroup>
           </div>
 

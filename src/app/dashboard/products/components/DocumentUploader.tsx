@@ -191,7 +191,7 @@ export function DocumentUploader({
                 : 'Arrastra o haz clic para subir'
             }
           </p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {acceptedFormats.join(', ').toUpperCase()} hasta {maxSize}MB
           </p>
         </div>
@@ -209,7 +209,7 @@ export function DocumentUploader({
                 <FileText className="w-5 h-5 text-hoja-tinta shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground truncate" title={doc.name}>{doc.name}</p>
-                  <p className="text-[10px] text-text-subtle">{formatFileSize(doc.size)}</p>
+                  <p className="text-xs text-text-subtle">{formatFileSize(doc.size)}</p>
                 </div>
               </div>
 
@@ -217,13 +217,13 @@ export function DocumentUploader({
                 {doc.uploading && (
                   <div className="flex items-center gap-1">
                     <Loader2 className="w-3 h-3 text-hoja-tinta animate-spin" />
-                    <span className="text-[10px] text-muted-foreground">Subiendo...</span>
+                    <span className="text-xs text-muted-foreground">Subiendo...</span>
                   </div>
                 )}
                 {doc.error && (
                   <div className="flex items-center gap-1 text-feedback-danger">
                     <AlertCircle className="w-3 h-3" />
-                    <span className="text-[10px]">{doc.error}</span>
+                    <span className="text-xs">{doc.error}</span>
                   </div>
                 )}
                 {showVerification && !doc.uploading && !doc.error && (

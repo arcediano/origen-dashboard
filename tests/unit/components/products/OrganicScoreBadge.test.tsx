@@ -116,10 +116,10 @@ describe('OrganicScoreBadge', () => {
 
   // ─── Prop size ────────────────────────────────────────────────────────────
 
-  it('aplica text-[10px] con size=sm (defecto)', () => {
+  it('aplica text-xs con size=sm (defecto)', () => {
     const { container } = render(<OrganicScoreBadge score={0.5} />);
     const badge = container.querySelector('span');
-    expect(badge?.className).toContain('text-[10px]');
+    expect(badge?.className).toContain('text-xs');
   });
 
   it('aplica text-xs con size=md', () => {

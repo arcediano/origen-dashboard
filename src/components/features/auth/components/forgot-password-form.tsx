@@ -194,7 +194,7 @@ export function SimpleForgotPassword() {
       </div>
 
       {/* Trust badges */}
-      <div className="mt-5 md:mt-6 flex flex-wrap items-center justify-center gap-2 md:gap-3 text-[10px] md:text-xs">
+      <div className="mt-5 md:mt-6 flex flex-wrap items-center justify-center gap-2 md:gap-3 text-xs md:text-xs">
         <div className="flex items-center gap-1 group cursor-default">
           <Shield className="w-3 h-3 md:w-3.5 md:h-3.5 text-hoja-tinta group-hover:text-origen-hoja transition-colors" />
           <span className="text-muted-foreground group-hover:text-foreground transition-colors">SSL 256-bit</span>

@@ -450,7 +450,7 @@ export default function PersonalInfoPage() {
                         onChange={handleAvatarFileChange}
                         aria-label="Subir avatar"
                       />
-                      <p className="mt-2 max-w-[6.5rem] text-center text-[11px] leading-snug text-text-subtle">
+                      <p className="mt-2 max-w-[6.5rem] text-center text-xs leading-snug text-text-subtle">
                         Mismo logo que en Mi negocio
                       </p>
                     </div>

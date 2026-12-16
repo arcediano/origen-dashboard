@@ -342,7 +342,7 @@ function PhotoBlock({
                 <Sparkles className="h-4 w-4 text-hoja-tinta" aria-hidden="true" />
                 Que lo haga la IA
               </span>
-              <span className="rounded-full bg-feedback-success-subtle px-2 py-0.5 text-[11px] font-medium text-feedback-success-text">
+              <span className="rounded-full bg-feedback-success-subtle px-2 py-0.5 text-xs font-medium text-feedback-success-text">
                 Recomendado
               </span>
             </p>

@@ -169,7 +169,7 @@ export function WizardProgress({
         <span
           className={cn(
             labelClass,
-            'w-full truncate text-center text-[10px] font-medium leading-tight sm:text-xs',
+            'w-full truncate text-center text-xs font-medium leading-tight sm:text-xs',
             isActive && 'text-origen-bosque',
             isCompleted && !isActive && 'text-hoja-tinta',
             !isActive && !isCompleted && 'text-text-subtle',

@@ -122,7 +122,7 @@ function ProductRow({ product, onView, onEdit, onAdjustStock, onStatusChange }: 
 
             {/* L2: categoría (izq) + estado (der) */}
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-text-subtle truncate flex-1">{product.categoryName}</p>
+              <p className="text-xs text-text-subtle truncate flex-1">{product.categoryName}</p>
               <ProductStatusBadge product={product} size="xs" />
             </div>
 
@@ -133,7 +133,7 @@ function ProductRow({ product, onView, onEdit, onAdjustStock, onStatusChange }: 
               </span>
               <span className="text-border-subtle" aria-hidden>·</span>
               {product.status === 'out_of_stock' ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-feedback-danger">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-feedback-danger">
                   <span className="w-1.5 h-1.5 rounded-full bg-feedback-danger shrink-0" />
                   Sin stock
                 </span>
@@ -141,12 +141,12 @@ function ProductRow({ product, onView, onEdit, onAdjustStock, onStatusChange }: 
                 // text-feedback-warning-text, no mandarina: mandarina como texto
                 // da ~2.1:1 (falla WCAG AA) y además está prohibido como texto
                 // por la guía. warning-text es el token semántico de aviso (7.1:1).
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-feedback-warning-text">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-feedback-warning-text">
                   <span className="w-1.5 h-1.5 rounded-full bg-origen-mandarina shrink-0" />
                   Stock: {formatProductQuantity(product.stock, product.saleMode)}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] text-text-subtle">
+                <span className="inline-flex items-center gap-1 text-xs text-text-subtle">
                   <span className="w-1.5 h-1.5 rounded-full bg-origen-pradera/60 shrink-0" />
                   Stock: {formatProductQuantity(product.stock, product.saleMode)}
                 </span>

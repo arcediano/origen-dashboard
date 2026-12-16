@@ -459,7 +459,7 @@ export function ImageUploader({
                 onChange={(e) => handleCaptionChange(image.id, e.target.value)}
                 placeholder="Añadir título..."
                 aria-label="Título de la imagen"
-                className="absolute bottom-0 inset-x-0 p-1 text-[10px] bg-surface-alt/90 border-t border-border sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                className="absolute bottom-0 inset-x-0 p-1 text-xs bg-surface-alt/90 border-t border-border sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
               />
             </div>
           ))}

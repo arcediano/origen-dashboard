@@ -199,7 +199,7 @@ export function SalesChart({ period = '6m' }: SalesChartProps) {
     <section className="rounded-[24px] border border-border-subtle bg-surface-alt p-4 shadow-sm sm:p-5 overflow-hidden" data-testid="sales-chart">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{title}</h3>
-        {isLoading && <span className="text-[11px] text-text-subtle">Actualizando...</span>}
+        {isLoading && <span className="text-xs text-text-subtle">Actualizando...</span>}
       </div>
       <div className="h-52 w-full">
         {isLoading ? (
@@ -225,7 +225,7 @@ export function SalesChart({ period = '6m' }: SalesChartProps) {
               <XAxis dataKey="day" tick={{ fill: 'hsl(var(--text-subtle))', fontSize: 12 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: 'hsl(var(--text-subtle))', fontSize: 12 }} axisLine={false} tickLine={false} width={36} />
               <Tooltip formatter={(value, name) => [`${value}€`, name]} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Legend wrapperStyle={{ fontSize: 12 }} formatter={(value) => <span className="text-text-subtle">{value}</span>} />
               <Bar dataKey="currentPeriod" name="Periodo actual" fill="hsl(var(--hoja))" radius={[6, 6, 0, 0]} />
               <Line
                 type="monotone"

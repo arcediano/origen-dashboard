@@ -198,7 +198,7 @@ export function DisputesInbox({
                   <Badge variant={statusVariant(d)} size="xs" className="mt-2">
                     {DISPUTE_STATUS_LABEL[d.status] ?? 'En curso'}
                   </Badge>
-                  <p className="mt-1.5 text-[11px] text-text-subtle">
+                  <p className="mt-1.5 text-xs text-text-subtle">
                     Abierta el {openedOn(d)} · {lastActivity(d)}
                   </p>
                 </div>

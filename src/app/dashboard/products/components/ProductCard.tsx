@@ -90,9 +90,9 @@ export function ProductCard({
         {isDraft && (
           <div className="mb-2">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-text-subtle">Completitud</span>
+              <span className="text-xs text-text-subtle">Completitud</span>
               <span className={cn(
-                'text-[10px] font-semibold',
+                'text-xs font-semibold',
                 completionPct === 100 ? 'text-origen-hoja' : completionPct >= 50 ? 'text-feedback-warning' : 'text-feedback-danger',
               )}>
                 {completionPct}%
@@ -111,7 +111,7 @@ export function ProductCard({
         )}
 
         {/* Categoría */}
-        <p className="text-[11px] text-text-subtle mb-3 truncate">
+        <p className="text-xs text-text-subtle mb-3 truncate">
           {product.categoryName || product.sku}
         </p>
 
@@ -122,13 +122,13 @@ export function ProductCard({
               {product.basePrice.toFixed(2)} €{product.saleMode === 'WEIGHT' ? '/kg' : ''}
             </p>
             {product.comparePrice && product.comparePrice > product.basePrice && (
-              <p className="text-[10px] text-text-subtle line-through tabular-nums">
+              <p className="text-xs text-text-subtle line-through tabular-nums">
                 {product.comparePrice.toFixed(2)} €{product.saleMode === 'WEIGHT' ? '/kg' : ''}
               </p>
             )}
           </div>
           <span className={cn(
-            'text-[10px] font-semibold px-2 py-1 rounded-lg border',
+            'text-xs font-semibold px-2 py-1 rounded-lg border',
             stockColor,
           )}>
             {stock === 0 ? 'Agotado' : formatProductQuantity(stock, product.saleMode)}

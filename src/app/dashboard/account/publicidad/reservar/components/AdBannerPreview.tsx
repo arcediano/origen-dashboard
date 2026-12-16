@@ -33,7 +33,7 @@ export interface AdBannerPreviewProps {
 
 function AdLabel({ className }: { className?: string }) {
   return (
-    <span className={cn('rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white', className)}>
+    <span className={cn('rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-white', className)}>
       Publicidad
     </span>
   );
@@ -95,7 +95,7 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
   const cta = (small: boolean) => (
     <span className={cn('inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-origen-sol font-extrabold text-origen-oscuro shadow-md ring-2 ring-white/30', small ? 'px-3.5 py-2 text-xs' : 'px-6 py-3 text-base')}>{ctaText || 'Botón'}</span>
   );
-  const chipCls = 'rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white';
+  const chipCls = 'rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold text-white';
   const chips = (priceFrom || producer) && (
     <div className="flex flex-wrap items-center gap-1.5">
       {priceFrom && <span className="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-origen-bosque shadow-sm">Desde {priceFrom}</span>}

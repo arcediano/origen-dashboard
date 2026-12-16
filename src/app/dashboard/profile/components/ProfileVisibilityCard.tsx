@@ -70,7 +70,7 @@ export function ProfileVisibilityCard({ profile, className }: Props) {
               <p className={cn('text-sm font-medium', item.done ? 'text-text-subtle' : 'text-origen-oscuro')}>
                 <span className="sr-only">{item.done ? 'Hecho: ' : 'Pendiente: '}</span>
                 {item.label}
-                {item.requiredForStories && !item.done && <span className="ml-2 rounded-full bg-feedback-warning-subtle px-2 py-0.5 text-[11px] font-semibold text-feedback-warning-text">Imprescindible</span>}
+                {item.requiredForStories && !item.done && <span className="ml-2 rounded-full bg-feedback-warning-subtle px-2 py-0.5 text-xs font-semibold text-feedback-warning-text">Imprescindible</span>}
               </p>
               {!item.done && <p className="text-xs text-text-subtle">{item.hint}</p>}
               </div>

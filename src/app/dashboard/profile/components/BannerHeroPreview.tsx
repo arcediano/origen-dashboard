@@ -51,7 +51,7 @@ export function BannerHeroPreview({ src, width, height, businessName, aiGenerate
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-origen-oscuro via-origen-oscuro/70 to-origen-oscuro/15" />
           <p className="absolute inset-x-0 bottom-0 truncate px-3 pb-2 text-xs font-bold text-white sm:text-sm">{businessName?.trim() || 'Tu negocio'}</p>
           {aiGenerated && (
-            <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">Creada con IA</span>
+            <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white">Creada con IA</span>
           )}
         </div>
       </div>

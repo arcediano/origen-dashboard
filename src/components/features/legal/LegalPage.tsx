@@ -39,7 +39,7 @@ export function LegalPage({ icon, title, updated, intro, sections, related }: Le
               <img src="/origen-icon.svg" alt="" width={44} height={44} className="w-10 h-10 md:w-11 md:h-11 group-hover:scale-105 transition-transform" />
               <div className="flex flex-col">
                 <span className="text-lg md:text-xl font-semibold text-origen-bosque leading-tight">Origen.</span>
-                <span className="text-[10px] md:text-xs text-hoja-tinta -mt-1">Productores locales</span>
+                <span className="text-xs md:text-xs text-hoja-tinta -mt-1">Productores locales</span>
               </div>
             </Link>
             <Link href="/auth/register" className="inline-flex items-center gap-1.5 md:gap-2 text-sm font-medium text-origen-bosque border-2 border-origen-pradera/30 hover:border-origen-pradera bg-surface-alt hover:bg-origen-crema px-4 py-2 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-origen-pradera focus:ring-offset-2">

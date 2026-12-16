@@ -39,7 +39,7 @@ export default function ContactPage() {
               />
               <div className="flex flex-col">
                 <span className="text-lg md:text-xl font-semibold text-origen-bosque leading-tight">Origen.</span>
-                <span className="text-[10px] md:text-xs text-hoja-tinta -mt-1">Productores locales</span>
+                <span className="text-xs md:text-xs text-hoja-tinta -mt-1">Productores locales</span>
               </div>
             </Link>
 

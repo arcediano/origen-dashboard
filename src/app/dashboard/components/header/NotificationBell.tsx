@@ -256,7 +256,7 @@ export function NotificationBell({ initialNotifications = [] }: NotificationBell
 
           {unreadCount > 0 && (
             <span
-              className="absolute -top-1 -right-1 min-w-[1.2rem] h-5 px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center bg-feedback-danger border-2 border-white"
+              className="absolute -top-1 -right-1 min-w-[1.2rem] h-5 px-1 rounded-full text-xs font-bold text-white flex items-center justify-center bg-feedback-danger border-2 border-white"
               role="status"
               aria-live="polite"
               aria-label={`${unreadCount} notificaciones sin leer`}
@@ -360,7 +360,7 @@ export function NotificationBell({ initialNotifications = [] }: NotificationBell
                 <div>
                   {groupedPreviewNotifications.map((group) => (
                     <div key={group.key}>
-                      <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                      <div className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                         {group.label}
                       </div>
                       <div className="divide-y divide-border-subtle">
@@ -381,7 +381,7 @@ export function NotificationBell({ initialNotifications = [] }: NotificationBell
             </div>
 
               {!isLoading && !error && notifications.length > previewNotifications.length && (
-                <div className="px-4 py-2 text-[11px] text-text-subtle border-t border-border-subtle">
+                <div className="px-4 py-2 text-xs text-text-subtle border-t border-border-subtle">
                   Mostrando {previewNotifications.length} de {notifications.length} notificaciones no leídas.
                 </div>
               )}

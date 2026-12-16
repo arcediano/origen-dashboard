@@ -197,8 +197,8 @@ function PaymentsContent() {
                   }}
                   aria-label="Vista de cobros y pagos"
                 >
-                  <ToggleGroupItem value="proximos">Próximos cobros</ToggleGroupItem>
-                  <ToggleGroupItem value="historial">Historial</ToggleGroupItem>
+                  <ToggleGroupItem className="min-h-11 sm:min-h-0" value="proximos">Próximos cobros</ToggleGroupItem>
+                  <ToggleGroupItem className="min-h-11 sm:min-h-0" value="historial">Historial</ToggleGroupItem>
                 </ToggleGroup>
               </div>
 
