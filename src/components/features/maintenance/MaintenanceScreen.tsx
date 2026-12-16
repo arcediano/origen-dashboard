@@ -35,7 +35,7 @@ export function MaintenanceScreen({ message }: MaintenanceScreenProps) {
           <img src="/origen-icon.svg" alt="" width={36} height={36} className="h-9 w-9" />
           <div className="flex flex-col text-left leading-none">
             <span className="text-base font-bold tracking-tight text-origen-bosque">Origen.</span>
-            <span className="-mt-0.5 text-[10px] text-hoja-tinta">Productores locales</span>
+            <span className="-mt-0.5 text-xs text-hoja-tinta">Productores locales</span>
           </div>
         </div>
 

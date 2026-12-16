@@ -140,14 +140,14 @@ export function ReviewFlagDialog({ review, onClose, onConfirm }: ReviewFlagDialo
                   aria-invalid={needsDetails && details.length > 0 && detailsInvalid}
                 />
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-text-subtle">
+                  <span className="text-xs text-text-subtle">
                     {needsDetails && detailsInvalid
                       ? `Escribe al menos ${DETAILS_MIN_OTHER} caracteres.`
                       : ' '}
                   </span>
                   <span
                     className={cn(
-                      'text-[11px]',
+                      'text-xs',
                       details.length >= DETAILS_MAX * 0.9 ? 'text-amber-500' : 'text-text-subtle',
                     )}
                   >
@@ -189,12 +189,12 @@ export function ReviewFlagDialog({ review, onClose, onConfirm }: ReviewFlagDialo
               {/* Lo que vas a reportar */}
               <dl className="space-y-2 text-sm">
                 <div>
-                  <dt className="text-[11px] uppercase tracking-wide text-text-subtle">Motivo</dt>
+                  <dt className="text-xs uppercase tracking-wide text-text-subtle">Motivo</dt>
                   <dd className="font-medium text-origen-bosque">{reasonMeta?.label}</dd>
                 </div>
                 {trimmed && (
                   <div>
-                    <dt className="text-[11px] uppercase tracking-wide text-text-subtle">Lo que sucede</dt>
+                    <dt className="text-xs uppercase tracking-wide text-text-subtle">Lo que sucede</dt>
                     <dd className="text-text-subtle whitespace-pre-line break-words">{trimmed}</dd>
                   </div>
                 )}

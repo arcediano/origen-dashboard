@@ -221,12 +221,12 @@ function SavedCardPicker({
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="text-sm font-medium text-origen-oscuro">{cardLabel(card)}</span>
                           {checked && !cardExpired && (
-                            <span className="rounded-full bg-feedback-success-subtle px-2 py-0.5 text-[11px] font-medium text-feedback-success-text">
+                            <span className="rounded-full bg-feedback-success-subtle px-2 py-0.5 text-xs font-medium text-feedback-success-text">
                               Predeterminada
                             </span>
                           )}
                           {cardExpired && (
-                            <span className="rounded-full bg-feedback-danger-subtle px-2 py-0.5 text-[11px] font-medium text-feedback-danger-text">
+                            <span className="rounded-full bg-feedback-danger-subtle px-2 py-0.5 text-xs font-medium text-feedback-danger-text">
                               Caducada
                             </span>
                           )}

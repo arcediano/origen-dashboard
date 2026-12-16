@@ -62,7 +62,7 @@ export function PayoutRulesCard({ policy, defaultExpanded = false }: PayoutRules
                 <step.icon className="h-4.5 w-4.5 text-hoja-tinta" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-hoja-tinta">
+                <p className="text-xs font-bold uppercase tracking-wide text-hoja-tinta">
                   {index + 1}. {step.when}
                 </p>
                 <p className="mt-0.5 text-sm font-semibold text-origen-bosque">{step.title}</p>

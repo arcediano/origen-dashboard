@@ -272,7 +272,7 @@ export function ReviewsList({
                     <span className="text-xs font-semibold text-origen-bosque">
                       {review.response.authorName}
                     </span>
-                    <span className="text-[10px] text-text-subtle">
+                    <span className="text-xs text-text-subtle">
                       {formatDistanceToNow(review.response.createdAt, { locale: es, addSuffix: true })}
                     </span>
                   </div>

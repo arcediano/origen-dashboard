@@ -51,7 +51,7 @@ export function DashboardSidebar({ isMobileOpen = false, onMobileClose }: Dashbo
     <>
       {visibleSections.map((section) => (
         <section key={section.id} className="space-y-2">
-          <p className="px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="px-4 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {section.label}
           </p>
           <div className="space-y-1">
@@ -109,7 +109,7 @@ export function DashboardSidebar({ isMobileOpen = false, onMobileClose }: Dashbo
                 <img src="/origen-icon.svg" alt="" width={36} height={36} className="h-9 w-9" />
                 <div>
                   <span className="block text-base font-semibold text-origen-bosque">Origen.</span>
-                  <span className="block text-[11px] font-medium text-muted-foreground">Panel del productor</span>
+                  <span className="block text-xs font-medium text-muted-foreground">Panel del productor</span>
                 </div>
               </Link>
               <Button variant="ghost" size="icon-sm" onClick={onMobileClose}>

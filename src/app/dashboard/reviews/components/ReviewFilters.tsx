@@ -335,7 +335,7 @@ export function ReviewFilters({
       {/* ── Chips de filtros activos — solo cuando hay filtros activos ───────── */}
       {activeChips.length > 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-dashed border-origen-bosque/20 bg-origen-nube px-3 py-2">
-          <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wide text-text-subtle">
+          <span className="shrink-0 whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-text-subtle">
             Activos:
           </span>
           <ActiveFilterChips chips={activeChips} onClearAll={onClearFilters} />

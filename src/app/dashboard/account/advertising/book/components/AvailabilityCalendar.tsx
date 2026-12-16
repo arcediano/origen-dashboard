@@ -90,7 +90,7 @@ export function AvailabilityCalendar({ days, capacity, firstBookableDay, start, 
 
       <div className="grid grid-cols-7 gap-1 text-center" role="group" aria-label={monthLabel(cursor.year, cursor.month)}>
         {WEEKDAYS.map((w) => (
-          <div key={w} aria-hidden="true" className="py-1 text-[11px] font-semibold uppercase text-text-subtle">
+          <div key={w} aria-hidden="true" className="py-1 text-xs font-semibold uppercase text-text-subtle">
             {w}
           </div>
         ))}
@@ -128,7 +128,7 @@ export function AvailabilityCalendar({ days, capacity, firstBookableDay, start, 
         })}
       </div>
 
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-text-subtle" aria-label="Leyenda del calendario">
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-subtle" aria-label="Leyenda del calendario">
         <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-origen-pastel/80" aria-hidden="true" />Libre</li>
         {capacity > 1 && <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-origen-mandarina/30" aria-hidden="true" />Quedan huecos</li>}
         <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-feedback-danger-border bg-feedback-danger-subtle" aria-hidden="true" />Completo</li>

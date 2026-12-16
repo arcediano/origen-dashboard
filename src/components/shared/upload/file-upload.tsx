@@ -383,7 +383,7 @@ export function FileUpload({
             </p>
 
             {/* Información de límites */}
-            <p className="text-[10px] text-muted-foreground mb-4">
+            <p className="text-xs text-muted-foreground mb-4">
               {acceptHint && <><span className="font-medium">{acceptHint}</span> · </>}
               Máx. {maxSize} MB
               {resolvedDimensionsHint && <> · {resolvedDimensionsHint}</>}

@@ -212,16 +212,16 @@ export function OrderCard({ order, onPress, onMarkShipped, className }: OrderCar
 
           {/* Fila 3: items + fecha */}
           <div className="flex items-center gap-1.5 mt-1.5">
-            <span className="text-[11px] text-text-subtle">
+            <span className="text-xs text-text-subtle">
               {itemCount} {itemCount === 1 ? 'art.' : 'arts.'}
             </span>
             <span className="text-border-subtle" aria-hidden>·</span>
-            <span className="text-[11px] text-text-subtle">{shortDate}</span>
+            <span className="text-xs text-text-subtle">{shortDate}</span>
           </div>
           {/* Cuándo cobras este pedido (solo cuando hay algo útil que decir). */}
           {order.payoutOutlook &&
             ['scheduled', 'due', 'paid'].includes(order.payoutOutlook.state) && (
-              <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-hoja-tinta truncate">
+              <p className="mt-1 flex items-center gap-1 text-xs font-medium text-hoja-tinta truncate">
                 <CalendarClock className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{order.payoutOutlook.label}</span>
               </p>
@@ -240,7 +240,7 @@ export function OrderCard({ order, onPress, onMarkShipped, className }: OrderCar
             </Badge>
           )}
           {order.invoice?.hasPdf && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-hoja-tinta font-medium">
+            <span className="inline-flex items-center gap-1 text-xs text-hoja-tinta font-medium">
               <FileText className="w-2.5 h-2.5" />
               Factura
             </span>

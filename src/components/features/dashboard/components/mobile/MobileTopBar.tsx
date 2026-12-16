@@ -157,7 +157,7 @@ export function MobileTopBar() {
                 <span className="block text-[17px] font-semibold text-origen-bosque tracking-tight">
                   Origen.
                 </span>
-                <span className="block text-[11px] font-medium text-muted-foreground truncate">
+                <span className="block text-xs font-medium text-muted-foreground truncate">
                   Panel del productor
                 </span>
               </div>
@@ -214,7 +214,7 @@ export function MobileTopBar() {
           >
             <Bell className="w-[18px] h-[18px] stroke-[1.8]" />
             {liveNotificationCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-origen-cereza border border-white text-[10px] font-bold text-white flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-origen-cereza border border-white text-xs font-bold text-white flex items-center justify-center">
                 {liveNotificationCount > 9 ? '9+' : liveNotificationCount}
               </span>
             )}
@@ -316,7 +316,7 @@ export function MobileTopBar() {
                 <div>
                   {groupedNotifList.map((group) => (
                     <div key={group.key}>
-                      <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                      <div className="px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                         {group.label}
                       </div>
                       <div className="divide-y divide-border-subtle">

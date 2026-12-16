@@ -369,7 +369,7 @@ export default function NotificationsPage() {
           {/* Chips de filtros activos */}
           {activeChips.length > 0 && (
             <div className="flex items-center gap-2 bg-origen-nube border border-dashed border-origen-bosque/20 rounded-xl px-3 py-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-text-subtle whitespace-nowrap shrink-0">
+              <span className="text-xs font-semibold uppercase tracking-wide text-text-subtle whitespace-nowrap shrink-0">
                 Activos:
               </span>
               <ActiveFilterChips chips={activeChips} onClearAll={clearFilters} />
@@ -442,7 +442,7 @@ export default function NotificationsPage() {
                 <div>
                   {groupedNotifications.map((group) => (
                     <div key={group.key}>
-                      <div className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:px-6">
+                      <div className="px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:px-6">
                         {group.label}
                       </div>
                       <div className="divide-y divide-border-subtle">

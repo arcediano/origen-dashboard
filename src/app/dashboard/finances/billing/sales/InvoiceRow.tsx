@@ -58,7 +58,7 @@ export function InvoiceRow({ invoice, onOpenOrder, onDownload, onDownloadCreditN
         >
           <p className="truncate text-sm font-bold text-origen-bosque sm:text-base">{invoice.invoiceNumber}</p>
           <p className="truncate text-xs text-text-subtle sm:text-sm">Pedido {invoice.orderNumber}</p>
-          <p className="mt-1 text-[11px] text-text-subtle sm:hidden">
+          <p className="mt-1 text-xs text-text-subtle sm:hidden">
             {cfg.label}{refunded ? ' · Reembolsada' : ''} · {dateLabel(invoice.issuedAt)}
           </p>
         </button>
@@ -102,7 +102,7 @@ export function InvoiceRow({ invoice, onOpenOrder, onDownload, onDownloadCreditN
                 <Undo2 className="h-4 w-4 shrink-0 text-feedback-warning" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-origen-bosque">Rectificativa {note.creditNoteNumber}</p>
-                  <p className="text-[11px] text-text-subtle">Reembolso del {dateLabel(note.issuedAt)}</p>
+                  <p className="text-xs text-text-subtle">Reembolso del {dateLabel(note.issuedAt)}</p>
                 </div>
                 <span className="shrink-0 text-sm font-bold tabular-nums text-feedback-warning">{euros(note.amountCents / 100)}</span>
                 <Button

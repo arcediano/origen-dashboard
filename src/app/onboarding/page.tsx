@@ -468,7 +468,7 @@ export default function OnboardingPage() {
                         </div>
                         <span
                           className={cn(
-                            'absolute -bottom-2 -right-2 rounded-full px-1.5 py-0.5 text-[10px] font-medium shadow-sm',
+                            'absolute -bottom-2 -right-2 rounded-full px-1.5 py-0.5 text-xs font-medium shadow-sm',
                             isCompleted
                               ? 'border border-origen-pradera/30 bg-origen-pastel text-origen-bosque'
                               : 'border border-border bg-surface-alt text-muted-foreground',
@@ -497,13 +497,13 @@ export default function OnboardingPage() {
                             {s.title}
                           </h3>
                           {isActive && (
-                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-medium text-hoja-tinta">
+                            <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-hoja-tinta">
                               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-origen-pradera" />
                               En progreso
                             </span>
                           )}
                           {isCompleted && !isActive && (
-                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-medium text-hoja-tinta">
+                            <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-hoja-tinta">
                               <CheckCircle className="h-3 w-3" />
                               Listo
                             </span>

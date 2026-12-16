@@ -32,7 +32,7 @@ function CreditsRing({ remaining, total }: { remaining: number; total: number })
   return (
     <RadialProgress value={pct} size={72} stroke={8} label={`${remaining} de ${total} créditos disponibles`} className="" >
       <span className="text-xl font-bold tabular-nums leading-none text-origen-bosque" data-testid="ai-credits-tokens">{remaining}</span>
-      <span className="text-[10px] font-medium text-text-subtle">de {total}</span>
+      <span className="text-xs font-medium text-text-subtle">de {total}</span>
     </RadialProgress>
   );
 }
@@ -126,7 +126,7 @@ export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCre
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <CreditsRing remaining={remaining} total={Math.max(quota.total, remaining)} />
               <p
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-origen-bosque shadow-subtle sm:text-xs"
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-origen-bosque shadow-subtle sm:text-xs"
                 data-testid="ai-credits-equivalence"
               >
                 <Coins className="h-3 w-3" aria-hidden="true" />

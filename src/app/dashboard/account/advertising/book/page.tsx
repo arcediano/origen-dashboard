@@ -730,7 +730,7 @@ export default function ReservarPuntoPage() {
                   >
                     <span className="block text-base font-semibold text-origen-bosque">{d} {d === 1 ? 'día' : 'días'}</span>
                     <span className="block text-sm text-origen-oscuro">{creditsMode ? formatCredits(perDay * d) : formatEur(total)}</span>
-                    <span className="block text-[11px] text-text-subtle">{creditsMode ? `${formatCredits(perDay)}/día` : `${formatEur(Math.round(total / d))}/día`}</span>
+                    <span className="block text-xs text-text-subtle">{creditsMode ? `${formatCredits(perDay)}/día` : `${formatEur(Math.round(total / d))}/día`}</span>
                     {off > 0 && <Badge variant="success" size="sm" className="mt-1">-{off} %</Badge>}
                   </button>
                 );
@@ -862,7 +862,7 @@ export default function ReservarPuntoPage() {
                       <li key={p.slug} className="overflow-hidden rounded-lg border border-border-subtle bg-surface-alt">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={p.image as string} alt={p.name} className="aspect-square w-full object-cover" loading="lazy" />
-                        <p className="truncate px-1.5 py-1 text-[11px] text-text-subtle">{p.name}</p>
+                        <p className="truncate px-1.5 py-1 text-xs text-text-subtle">{p.name}</p>
                       </li>
                     ))}
                   </ul>
@@ -1004,7 +1004,7 @@ export default function ReservarPuntoPage() {
                 quote.payWithCredits ? 'Los créditos se descuentan al reservar. Si no se aprueba o la cancelas antes, te los devolvemos todos.' : 'Tu factura estará en Finanzas → Facturación → Comisiones y servicios. Si no se aprueba, devolvemos todo el importe.',
               ].map((t, i) => (
                 <li key={t} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-alt text-[11px] font-bold text-hoja-tinta">{i + 1}</span>
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-alt text-xs font-bold text-hoja-tinta">{i + 1}</span>
                   {t}
                 </li>
               ))}

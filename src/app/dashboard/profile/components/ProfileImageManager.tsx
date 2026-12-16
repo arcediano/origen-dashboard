@@ -258,7 +258,7 @@ export function ProfileImageManager({
                     <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-border" aria-hidden="true">
                       <ImagePlus className="h-8 w-8" />
                       {item.url && (
-                        <span className="px-1 text-center text-[10px] leading-tight text-feedback-danger">
+                        <span className="px-1 text-center text-xs leading-tight text-feedback-danger">
                           No se pudo cargar
                         </span>
                       )}

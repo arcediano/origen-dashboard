@@ -23,7 +23,7 @@ function PhoneFrame({ children, label, className }: { children: React.ReactNode;
     >
       {/* isla de la cámara y barra de estado */}
       <div className="absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-[#0b1f17]" aria-hidden="true" />
-      <div className="relative z-10 flex items-center justify-between px-6 pb-1 pt-2.5 text-[10px] font-bold text-origen-bosque" aria-hidden="true">
+      <div className="relative z-10 flex items-center justify-between px-6 pb-1 pt-2.5 text-xs font-bold text-origen-bosque" aria-hidden="true">
         <span>9:41</span>
         <span className="flex items-center gap-1"><span className="h-1.5 w-3 rounded-sm bg-origen-bosque" /><span className="h-1.5 w-1.5 rounded-full bg-origen-bosque" /></span>
       </div>
@@ -43,15 +43,15 @@ function CatalogPhone({ className }: { className?: string }) {
           <span className="ml-auto flex items-center gap-2.5 text-origen-bosque"><Search className="h-4 w-4" /><ShoppingCart className="h-4 w-4" /></span>
         </div>
         <div className="flex items-center gap-2 px-3">
-          <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-white px-3 text-[11px] text-text-subtle shadow-sm"><Search className="h-3.5 w-3.5 text-hoja-tinta" />Buscar en el catálogo</div>
+          <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-white px-3 text-xs text-text-subtle shadow-sm"><Search className="h-3.5 w-3.5 text-hoja-tinta" />Buscar en el catálogo</div>
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-origen-menta/60 text-hoja-tinta"><SlidersHorizontal className="h-4 w-4" /></span>
         </div>
         <div className="mt-2.5 flex gap-1.5 overflow-hidden px-3">
           {['Ofertas', 'De temporada', '4★ o más'].map((c) => (
-            <span key={c} className="shrink-0 rounded-full border border-origen-pradera/60 bg-white px-3 py-1 text-[10px] font-semibold text-hoja-tinta">{c}</span>
+            <span key={c} className="shrink-0 rounded-full border border-origen-pradera/60 bg-white px-3 py-1 text-xs font-semibold text-hoja-tinta">{c}</span>
           ))}
         </div>
-        <p className="mt-2.5 px-3 text-[10px] font-medium text-text-subtle">4 productos</p>
+        <p className="mt-2.5 px-3 text-xs font-medium text-text-subtle">4 productos</p>
         <div className="mt-1.5 grid grid-cols-2 gap-2.5 px-3">
           {PRODUCTS.map((p) => (
             <div key={p.name} className="overflow-hidden rounded-2xl bg-white shadow-sm">
@@ -59,8 +59,8 @@ function CatalogPhone({ className }: { className?: string }) {
                 <Image src={p.img} alt="" width={320} height={320} className="h-full w-full object-contain" />
               </div>
               <div className="space-y-0.5 px-2.5 pb-2.5 pt-1.5">
-                <p className="line-clamp-2 h-[1.7rem] overflow-hidden text-[10.5px] font-semibold leading-[0.85rem] text-origen-bosque">{p.name}</p>
-                <p className="text-[10px] text-text-subtle">{p.detail}</p>
+                <p className="line-clamp-2 h-[1.7rem] overflow-hidden text-xs font-semibold leading-[0.85rem] text-origen-bosque">{p.name}</p>
+                <p className="text-xs text-text-subtle">{p.detail}</p>
                 <p className="text-sm font-extrabold text-origen-bosque">{p.price}</p>
               </div>
             </div>
@@ -81,8 +81,8 @@ function ProductPhone({ className }: { className?: string }) {
         </div>
         <div className="-mt-4 rounded-t-3xl bg-white px-4 pb-5 pt-3.5">
           <div className="flex gap-1.5">
-            <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-[10px] font-semibold text-hoja-tinta">Frutas y Verduras</span>
-            <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-[10px] font-semibold text-hoja-tinta">Sierra del Rincón</span>
+            <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-xs font-semibold text-hoja-tinta">Frutas y Verduras</span>
+            <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-xs font-semibold text-hoja-tinta">Sierra del Rincón</span>
           </div>
           <p className="mt-2 text-lg font-extrabold leading-tight text-origen-bosque">Manzana de la Sierra del Rincón</p>
           <p className="text-xs text-text-subtle">1 kg</p>
@@ -91,21 +91,21 @@ function ProductPhone({ className }: { className?: string }) {
           <div className="mt-2.5 flex items-center gap-2.5 rounded-2xl border border-origen-pradera/50 p-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-origen-menta/60 text-hoja-tinta"><Store className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[9px] text-text-subtle">Producido en</span>
+              <span className="block text-xs text-text-subtle">Producido en</span>
               <span className="block text-xs font-bold leading-tight text-origen-bosque">Montejo de la Sierra</span>
-              <span className="block text-[9px] font-semibold text-hoja-tinta">Ver productor</span>
+              <span className="block text-xs font-semibold text-hoja-tinta">Ver productor</span>
             </span>
             <ChevronRight className="h-4 w-4 text-hoja-tinta" />
           </div>
 
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            <span className="rounded-full border border-origen-pradera/50 px-2.5 py-1 text-[10px] font-semibold text-hoja-tinta">Disponible</span>
-            <span className="flex items-center gap-1 rounded-full border border-origen-pradera/50 px-2.5 py-1 text-[10px] font-semibold text-hoja-tinta"><MapPin className="h-3 w-3" />Entregamos en tu CP</span>
+            <span className="rounded-full border border-origen-pradera/50 px-2.5 py-1 text-xs font-semibold text-hoja-tinta">Disponible</span>
+            <span className="flex items-center gap-1 rounded-full border border-origen-pradera/50 px-2.5 py-1 text-xs font-semibold text-hoja-tinta"><MapPin className="h-3 w-3" />Entregamos en tu CP</span>
           </div>
 
           <div className="mt-2.5 flex items-center gap-2">
             <span className="flex h-9 items-center gap-3 rounded-xl border border-border-subtle px-3 text-sm font-bold text-origen-bosque">−<span>1</span>+</span>
-            <span className="flex h-9 flex-1 items-center justify-center rounded-xl bg-origen-bosque px-1 text-[11px] font-bold whitespace-nowrap text-white xl:text-xs">Añadir a la cesta</span>
+            <span className="flex h-9 flex-1 items-center justify-center rounded-xl bg-origen-bosque px-1 text-xs font-bold whitespace-nowrap text-white xl:text-xs">Añadir a la cesta</span>
           </div>
         </div>
       </div>

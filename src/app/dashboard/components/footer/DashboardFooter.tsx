@@ -26,19 +26,19 @@ export function DashboardFooter({ className }: DashboardFooterProps) {
     >
       <div className="px-4 py-3 lg:px-8 lg:py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
         {/* Copyright + versión */}
-        <p className="text-[11px] lg:text-xs text-text-subtle">
+        <p className="text-xs text-text-subtle">
           © {currentYear} Origen · v2.0
         </p>
 
         {/* Enlaces legales */}
         <div className="flex items-center gap-4">
-          <Link href="/privacy" className="text-[11px] lg:text-xs text-text-subtle hover:text-origen-pradera transition-colors">
+          <Link href="/privacy" className="text-xs text-text-subtle hover:text-origen-pradera transition-colors">
             Privacidad
           </Link>
-          <Link href="/terms" className="text-[11px] lg:text-xs text-text-subtle hover:text-origen-pradera transition-colors">
+          <Link href="/terms" className="text-xs text-text-subtle hover:text-origen-pradera transition-colors">
             Términos
           </Link>
-          <Link href="/cookies" className="text-[11px] lg:text-xs text-text-subtle hover:text-origen-pradera transition-colors">
+          <Link href="/cookies" className="text-xs text-text-subtle hover:text-origen-pradera transition-colors">
             Cookies
           </Link>
         </div>

@@ -237,7 +237,7 @@ export function CreateProductNavigation({
             <XCircle className="w-4 h-4 text-feedback-danger shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-xs font-medium text-feedback-danger-text">Error al publicar</p>
-              <p className="text-[10px] text-feedback-danger mt-0.5">
+              <p className="text-xs text-feedback-danger mt-0.5">
                 {publishError ?? 'No se pudo publicar el producto. Revisa los datos e inténtalo de nuevo.'}
               </p>
             </div>
@@ -249,7 +249,7 @@ export function CreateProductNavigation({
             <CheckCircle className="w-4 h-4 text-origen-hoja shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-xs font-medium text-origen-bosque">¡Publicado con éxito!</p>
-              <p className="text-[10px] text-origen-hoja mt-0.5">Tu producto ya está visible en el catálogo.</p>
+              <p className="text-xs text-origen-hoja mt-0.5">Tu producto ya está visible en el catálogo.</p>
             </div>
           </div>
         )}
@@ -259,7 +259,7 @@ export function CreateProductNavigation({
             <Shield className="w-4 h-4 text-hoja-tinta shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-xs font-medium text-origen-bosque">Certificaciones pendientes</p>
-              <p className="text-[10px] text-origen-hoja mt-0.5">
+              <p className="text-xs text-origen-hoja mt-0.5">
                 Revisaremos tus documentos en 24-48 horas.
               </p>
             </div>
@@ -271,7 +271,7 @@ export function CreateProductNavigation({
             <Clock className="w-4 h-4 text-feedback-warning shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-xs font-medium text-feedback-warning-text">Certificaciones manuales en revisión</p>
-              <p className="text-[10px] text-feedback-warning-text/90 mt-0.5">
+              <p className="text-xs text-feedback-warning-text/90 mt-0.5">
                 Puedes publicar el producto ahora. Las certificaciones manuales no aparecerán en la ficha hasta que sean validadas por nuestro equipo (24-48 h).
               </p>
             </div>

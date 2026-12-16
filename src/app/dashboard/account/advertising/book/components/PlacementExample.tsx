@@ -52,7 +52,7 @@ function AdSlot({ format }: { format: AdFormat }) {
           format === 'SLIM' ? 'h-6' : 'h-11',
         )}
       >
-        <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-origen-bosque"><ArrowDown className="h-3 w-3" aria-hidden="true" />Tu banner</span>
+        <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-origen-bosque"><ArrowDown className="h-3 w-3" aria-hidden="true" />Tu banner</span>
         <span className="rounded-full bg-black/55 px-1.5 text-[7px] font-semibold uppercase text-white">Publicidad</span>
       </div>
     </div>
@@ -85,14 +85,14 @@ function render(block: Block, layout: Layout, format: AdFormat, i: number) {
       if (layout.app) {
         return (
           <div key={i} className="flex items-center justify-between">
-            <span className="text-[9px] font-bold text-origen-bosque">Origen.</span>
+            <span className="text-xs font-bold text-origen-bosque">Origen.</span>
             <div className={cn(bar, 'h-2 w-2 rounded-full')} />
           </div>
         );
       }
       return (
         <div key={i} className="flex items-center gap-1.5">
-          <span className="text-[9px] font-bold text-origen-bosque">Origen.</span>
+          <span className="text-xs font-bold text-origen-bosque">Origen.</span>
           <div className={cn(bar, 'flex h-3 flex-1 items-center px-1')}><span className="text-[6px] text-text-subtle">Busca productos…</span></div>
           <span className="text-[7px] text-text-subtle">Tienda · Productores</span>
         </div>
@@ -111,7 +111,7 @@ function render(block: Block, layout: Layout, format: AdFormat, i: number) {
         </div>
       );
     case 'title':
-      return <span key={i} className="block text-[10px] font-bold text-origen-bosque">{layout.heading ?? 'Listado'}</span>;
+      return <span key={i} className="block text-xs font-bold text-origen-bosque">{layout.heading ?? 'Listado'}</span>;
     case 'grid':
       return (
         <div key={i} className={cn('grid gap-1.5', layout.app ? 'grid-cols-2' : 'grid-cols-4')}>

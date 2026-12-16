@@ -70,7 +70,7 @@ export function ProductItem({
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between mb-1">
               <h3 className="font-semibold text-sm sm:text-base lg:text-lg text-origen-bosque truncate max-w-[130px] sm:max-w-[200px]">{name}</h3>
-              <span className="text-[10px] sm:text-sm text-text-subtle shrink-0 ml-2">SKU: {sku}</span>
+              <span className="text-xs sm:text-sm text-text-subtle shrink-0 ml-2">SKU: {sku}</span>
             </div>
             
             <div className="flex items-center justify-between">
@@ -98,7 +98,7 @@ export function ProductItem({
                 )}
                 {trend !== undefined && (
                   <span className={cn(
-                    "text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full",
+                    "text-xs sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full",
                     trend > 0
                       ? "bg-feedback-success-subtle text-feedback-success-text border border-feedback-success/30"
                       : "bg-feedback-danger-subtle text-feedback-danger-text border border-feedback-danger-border"

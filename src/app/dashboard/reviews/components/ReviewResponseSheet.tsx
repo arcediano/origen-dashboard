@@ -101,7 +101,7 @@ export function ReviewResponseSheet({
           {/* Contador */}
           <div className="flex justify-end mb-4">
             <span className={cn(
-              'text-[11px]',
+              'text-xs',
               text.length >= MAX_CHARS * 0.9 ? 'text-amber-500' : 'text-text-subtle',
             )}>
               {text.length}/{MAX_CHARS}

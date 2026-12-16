@@ -173,7 +173,7 @@ function formatCurrency(value?: number | null): string {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold text-text-subtle uppercase tracking-wider mb-3">
+    <p className="text-xs font-semibold text-text-subtle uppercase tracking-wider mb-3">
       {children}
     </p>
   );
@@ -602,7 +602,7 @@ export default function OrderDetailPage() {
                   {/* Total + método de pago */}
                   <div className="flex items-end justify-between pt-3 border-t border-border-subtle">
                     <div>
-                      <p className="text-[10px] font-semibold text-text-subtle uppercase tracking-wider leading-none mb-1">Total</p>
+                      <p className="text-xs font-semibold text-text-subtle uppercase tracking-wider leading-none mb-1">Total</p>
                       <p className={cn('text-2xl font-extrabold tabular-nums leading-none', status.color)}>
                         {formatCurrency(order.total)}
                       </p>
@@ -728,7 +728,7 @@ export default function OrderDetailPage() {
                               Solicitar devolución
                             </Button>
                             {returnWindowDaysLeft != null && (
-                              <p className="basis-full text-[11px] text-text-subtle">
+                              <p className="basis-full text-xs text-text-subtle">
                                 {returnWindowDaysLeft === 1
                                   ? 'Queda 1 día para solicitar una devolución'
                                   : `Quedan ${returnWindowDaysLeft} días para solicitar una devolución`}
@@ -881,12 +881,12 @@ export default function OrderDetailPage() {
                     dirección alineada a la derecha, difícil de leer y de copiar. */}
                 <div className="space-y-4 pt-2">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">Destinatario</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-text-subtle">Destinatario</p>
                     <p className="mt-0.5 text-base font-semibold text-foreground">{order.shipping.address.fullName}</p>
                   </div>
 
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">Dirección</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-text-subtle">Dirección</p>
                     <address className="mt-1.5 rounded-2xl border border-border-subtle bg-origen-nube p-4 text-sm not-italic leading-relaxed text-foreground">
                       <p className="font-medium">{order.shipping.address.addressLine1}</p>
                       {order.shipping.address.addressLine2 && <p>{order.shipping.address.addressLine2}</p>}
@@ -902,7 +902,7 @@ export default function OrderDetailPage() {
 
                   {(order.shipping.address.phone || order.shipping.address.email) && (
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">Contacto</p>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-text-subtle">Contacto</p>
                       <div className="mt-1.5 space-y-1.5">
                         {order.shipping.address.phone && (
                           <a

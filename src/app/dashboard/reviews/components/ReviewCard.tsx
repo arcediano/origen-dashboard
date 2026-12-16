@@ -151,7 +151,7 @@ export function ReviewCard({ review, onRespond, onFlag, className }: ReviewCardP
           {/* ── Fila 2: Estrellas + producto (indentado con el avatar) ── */}
           <div className="ml-[calc(2rem+10px)] flex items-center gap-2 mb-2">
             <StarRating value={review.rating} readOnly size="xs" />
-            <span className="text-[10px] text-text-subtle truncate">
+            <span className="text-xs text-text-subtle truncate">
               {review.type === 'product' ? 'Producto: ' : 'Productor: '}
               <span className="text-origen-pino font-medium">{review.targetName}</span>
             </span>
@@ -172,7 +172,7 @@ export function ReviewCard({ review, onRespond, onFlag, className }: ReviewCardP
               <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
-                className="flex items-center gap-0.5 text-[11px] text-hoja-tinta hover:underline mt-1"
+                className="flex items-center gap-0.5 text-xs text-hoja-tinta hover:underline mt-1"
                 aria-expanded={expanded}
               >
                 {expanded ? (
@@ -186,10 +186,10 @@ export function ReviewCard({ review, onRespond, onFlag, className }: ReviewCardP
             {/* ── Respuesta existente ── */}
             {review.response && (
               <div className="mt-2 pl-3 border-l-2 border-origen-pradera/30 bg-origen-nube/60 rounded-r-lg py-1.5">
-                <p className="text-[10px] font-semibold text-origen-bosque mb-0.5">
+                <p className="text-xs font-semibold text-origen-bosque mb-0.5">
                   {review.response.authorName}
                 </p>
-                <p className="text-[11px] text-text-subtle line-clamp-2">
+                <p className="text-xs text-text-subtle line-clamp-2">
                   {review.response.content}
                 </p>
               </div>
@@ -199,7 +199,7 @@ export function ReviewCard({ review, onRespond, onFlag, className }: ReviewCardP
             <div className="flex items-center justify-between mt-3">
               <time
                 dateTime={review.createdAt.toISOString()}
-                className="text-[10px] text-text-disabled"
+                className="text-xs text-text-disabled"
               >
                 {timeAgo}
               </time>

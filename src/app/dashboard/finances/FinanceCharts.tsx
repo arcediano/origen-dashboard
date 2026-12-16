@@ -63,8 +63,8 @@ export function EarningsTrend({
           }}
           aria-label="Periodo del gráfico"
         >
-          <ToggleGroupItem value="6">6 meses</ToggleGroupItem>
-          <ToggleGroupItem value="12">12 meses</ToggleGroupItem>
+          <ToggleGroupItem className="min-h-11 sm:min-h-0" value="6">6 meses</ToggleGroupItem>
+          <ToggleGroupItem className="min-h-11 sm:min-h-0" value="12">12 meses</ToggleGroupItem>
         </ToggleGroup>
       </div>
       <div className="mt-3">

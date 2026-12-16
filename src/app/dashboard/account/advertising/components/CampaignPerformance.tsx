@@ -67,7 +67,7 @@ export function CampaignPerformance({ placementLabels }: { placementLabels: Reco
           aria-label="Periodo del informe"
         >
           {REPORT_PERIODS.map((p) => (
-            <ToggleGroupItem key={p} value={String(p)} aria-label={`${p} días`}>{p}D</ToggleGroupItem>
+            <ToggleGroupItem className="min-h-11 sm:min-h-0" key={p} value={String(p)} aria-label={`${p} días`}>{p}D</ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>

@@ -189,7 +189,7 @@ export function UserMenu({
             {/* ── Visibilidad en marketplace (solo productores) ── */}
             {userType === 'producer' && readinessReport && (
               <div className="px-4 py-3 border-b border-border-subtle bg-surface">
-                <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-2">
+                <p className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
                   Visibilidad en marketplace
                 </p>
                 {readinessReport.canSubmitProducts ? (
@@ -220,7 +220,7 @@ export function UserMenu({
                             ? [statusBlocker]
                             : [];
                       return reasons.map((blocker) => (
-                        <p key={blocker} className="text-[11px] text-text-muted pl-5">
+                        <p key={blocker} className="text-xs text-text-muted pl-5">
                           · {mapBlockerToText(blocker, readinessReport.payment?.status)}
                         </p>
                       ));
@@ -241,7 +241,7 @@ export function UserMenu({
                   <Link
                     href="/dashboard/profile/certifications"
                     onClick={closeMenu}
-                    className="mt-2 flex items-center gap-1.5 text-[11px] text-hoja-tinta hover:underline"
+                    className="mt-2 flex items-center gap-1.5 text-xs text-hoja-tinta hover:underline"
                   >
                     <AlertTriangle className="w-3 h-3" />
                     Revisar documentos requeridos →
@@ -270,7 +270,7 @@ export function UserMenu({
             {/* ── Finanzas (solo productores): solo en móvil/tablet; en escritorio (lg+) ya está en el menú lateral ── */}
             {userType === 'producer' && FINANCE_SECTION && !isSalesAreaLocked(readinessReport) && (
               <div className="py-2 border-t border-border-subtle lg:hidden" role="group" aria-label={FINANCE_SECTION.label} data-testid="user-menu-finance">
-                <p className="px-5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                <p className="px-5 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-text-muted">
                   {FINANCE_SECTION.label}
                 </p>
                 {FINANCE_SECTION.items.map((item) => {

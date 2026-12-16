@@ -324,7 +324,7 @@ export function VariantsEditor({ productId, basePrice = 0, onVariantsChange }: V
           )}
         </div>
 
-        <p className="text-[10px] text-text-subtle leading-relaxed">
+        <p className="text-xs text-text-subtle leading-relaxed">
           Si el valor es una cantidad (peso, volumen…), incluye la unidad en el propio texto —
           escribe <span className="font-medium">&quot;250g&quot;</span>, <span className="font-medium">&quot;1kg&quot;</span> o{' '}
           <span className="font-medium">&quot;750ml&quot;</span>, no solo el número.

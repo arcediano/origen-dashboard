@@ -57,7 +57,7 @@ export function OriginDocumentRow({ doc, onDownload }: { doc: OriginDocument; on
           {doc.number && doc.detail ? ' · ' : null}
           {doc.detail}
         </p>
-        <p className="mt-1 text-[11px] text-text-subtle sm:hidden">
+        <p className="mt-1 text-xs text-text-subtle sm:hidden">
           {ORIGIN_DOC_TYPE_LABEL[doc.type]} · {dateLabel(doc.date)}
         </p>
       </div>
