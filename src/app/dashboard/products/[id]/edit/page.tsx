@@ -304,6 +304,14 @@ export default function EditProductPage() {
               >
                 Publicar
               </Button>
+              {/* El resultado del envío se ve aquí mismo: antes el error solo salía en la barra inferior y, desde este
+                  botón, pulsar «Publicar» parecía no hacer nada. */}
+              {publishStatus === 'error' && (
+                <p role="alert" className="rounded-xl border border-feedback-danger/30 bg-feedback-danger-subtle p-3 text-sm text-feedback-danger-text">
+                  <span className="font-medium">No se ha podido enviar a revisión.</span>{' '}
+                  {publishError ?? 'Revisa los datos e inténtalo de nuevo.'}
+                </p>
+              )}
             </AlertDescription>
           </Alert>
         )}
