@@ -14,6 +14,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  DateRangeInput,
   SelectTrigger,
   SelectValue,
   Sheet,
@@ -102,16 +103,13 @@ export function FilterSidebar({ open, onClose, fields, onApply, onClear, applyLa
           return (
             <fieldset key={f.id} className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-medium text-origen-bosque">{f.label}</legend>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1 text-xs text-text-subtle">
-                  Desde
-                  <input type="date" className={INPUT_CLASS} value={draft[`${f.id}From`] ?? ''} onChange={(e) => set(`${f.id}From`, e.target.value)} />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-text-subtle">
-                  Hasta
-                  <input type="date" className={INPUT_CLASS} value={draft[`${f.id}To`] ?? ''} onChange={(e) => set(`${f.id}To`, e.target.value)} />
-                </label>
-              </div>
+              <DateRangeInput
+                inputSize="sm"
+                valueFrom={draft[`${f.id}From`] ?? ''}
+                valueTo={draft[`${f.id}To`] ?? ''}
+                onChangeFrom={(value) => set(`${f.id}From`, value)}
+                onChangeTo={(value) => set(`${f.id}To`, value)}
+              />
             </fieldset>
           );
         }

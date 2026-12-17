@@ -20,6 +20,7 @@ import {
   PageLoader,
   appShellPaddingClass,
   toast,
+  ConfirmDialog,
 } from '@arcediano/ux-library';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { deleteCampaign, fetchMyCampaigns, type Campaign } from '@/lib/api/campaigns';
@@ -35,6 +36,8 @@ import { buildVisibilityAlert, campaignsPausedText } from '@/lib/readiness-block
 
 export default function PublicidadPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deletingCampaign, setDeletingCampaign] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,9 +68,12 @@ export default function PublicidadPage() {
     void load(isFirstLoad.current);
   }, [load]);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('¿Eliminar esta campaña en borrador?')) return;
-    const result = await deleteCampaign(id);
+  const confirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setDeletingCampaign(true);
+    const result = await deleteCampaign(pendingDeleteId);
+    setDeletingCampaign(false);
+    setPendingDeleteId(null);
     if (result.error) toast({ title: 'Error al eliminar la campaña', description: result.error, variant: 'error' });
     else void load();
   };
@@ -202,13 +208,24 @@ export default function PublicidadPage() {
             ) : (
               <ul className="space-y-2" aria-label="Campañas">
                 {visible.map((c) => (
-                  <CampaignRow key={c.id} campaign={c} onDelete={(id) => void handleDelete(id)} />
+                  <CampaignRow key={c.id} campaign={c} onDelete={(id) => setPendingDeleteId(id)} />
                 ))}
               </ul>
             )}
           </section>
         </div>
       </MobilePullRefresh>
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(open) => { if (!open && !deletingCampaign) setPendingDeleteId(null); }}
+        title="¿Eliminar esta campaña en borrador?"
+        description="Se borrará el borrador y no se podrá recuperar."
+        confirmLabel="Eliminar"
+        cancelLabel="Conservar"
+        confirmVariant="danger"
+        isLoading={deletingCampaign}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }
