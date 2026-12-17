@@ -7,6 +7,8 @@ vi.mock('framer-motion', () => ({
   useReducedMotion: () => false,
 }));
 
+vi.mock('@arcediano/ux-library', async (orig) => (await import('../../../helpers/native-select-mock')).withNativeSelect(await orig<Record<string, unknown>>()));
+
 import SierraDelRinconPage, { metadata } from '@/app/sierra-del-rincon/page';
 import { WHATSAPP_URL } from '@/components/features/landing-sierra/constants';
 import { validateLead } from '@/components/features/landing-sierra/SierraLeadForm';
@@ -16,6 +18,10 @@ vi.mock('@/lib/api/client', async (orig) => ({
   ...(await orig<typeof import('@/lib/api/client')>()),
   gatewayClient: { post: postMock },
 }));
+
+async function pickPueblo(user: ReturnType<typeof userEvent.setup>, option: string) {
+  await user.selectOptions(screen.getByLabelText(/Pueblo/), option);
+}
 
 describe('Landing /sierra-del-rincon', () => {
   it('enlaza a WhatsApp con el teléfono de contacto y un mensaje ya escrito', () => {
@@ -66,7 +72,7 @@ describe('Formulario de contacto de la landing', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Tu nombre'), 'Ana Pérez');
     await user.type(screen.getByLabelText('Teléfono'), '658 60 35 06');
-    await user.selectOptions(screen.getByLabelText(/Pueblo/), 'La Hiruela');
+    await pickPueblo(user, 'La Hiruela');
     await user.type(screen.getByLabelText('¿Qué produces?'), 'Miel y queso de cabra');
     if (over.website) await user.type(document.getElementById('lead-website') as HTMLInputElement, over.website);
     if (over.consent !== false) await user.click(screen.getByRole('checkbox'));
@@ -122,7 +128,7 @@ describe('Formulario de contacto de la landing', () => {
     await user.type(screen.getByLabelText('Teléfono'), '658 60 35 06');
     await user.type(screen.getByLabelText('¿Qué produces?'), 'Miel');
     await user.click(screen.getByRole('checkbox'));
-    await user.selectOptions(screen.getByLabelText(/Pueblo/), 'Otro pueblo');
+    await pickPueblo(user, 'Otro pueblo');
     // Sin escribir el nombre no se envía.
     await user.click(screen.getByTestId('lead-submit'));
     expect(await screen.findByText('Escribe el nombre de tu pueblo')).toBeInTheDocument();
@@ -137,9 +143,9 @@ describe('Formulario de contacto de la landing', () => {
   it('al cambiar de «Otro pueblo» a uno de la lista, el campo extra desaparece', async () => {
     render(<SierraDelRinconPage />);
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText(/Pueblo/), 'Otro pueblo');
+    await pickPueblo(user, 'Otro pueblo');
     expect(screen.getByLabelText('¿Cuál es tu pueblo?')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText(/Pueblo/), 'La Hiruela');
+    await pickPueblo(user, 'La Hiruela');
     expect(screen.queryByLabelText('¿Cuál es tu pueblo?')).toBeNull();
   });
 

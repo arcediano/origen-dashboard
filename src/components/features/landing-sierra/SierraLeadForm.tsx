@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import { gatewayClient, GatewayError } from '@/lib/api/client';
 import { LEAD_SOURCE, MUNICIPALITIES } from './constants';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@arcediano/ux-library';
 
 /** Opción del desplegable que pide escribir el nombre del pueblo. */
 const OTHER = 'Otro pueblo';
@@ -133,14 +134,19 @@ export function SierraLeadForm() {
           <input id="lead-email" name="email" type="email" autoComplete="email" className={FIELD} value={values.email} onChange={(e) => set('email', e.target.value)} aria-invalid={invalid('email')} aria-describedby={errors.email ? 'lead-email-error' : undefined} maxLength={160} />
         </Field>
         <Field id="lead-municipality" label="Pueblo" optional>
-          <select id="lead-municipality" name="municipality" className={FIELD} value={values.municipality} onChange={(e) => set('municipality', e.target.value)}>
-            <option value="">Elige tu pueblo</option>
-            {[...MUNICIPALITIES, OTHER].map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
+          <Select value={values.municipality} onValueChange={(v) => set('municipality', v)} placeholder="Elige tu pueblo">
+            <SelectTrigger id="lead-municipality">
+              <SelectValue placeholder="Elige tu pueblo" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Elige tu pueblo</SelectItem>
+              {[...MUNICIPALITIES, OTHER].map((m) => (
+                <SelectItem key={m} value={m}>
+                  {m}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
         {values.municipality === OTHER && (
           <Field id="lead-other-municipality" label="¿Cuál es tu pueblo?" error={errors.otherMunicipality}>

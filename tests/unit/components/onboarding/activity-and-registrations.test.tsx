@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 const api = vi.hoisted(() => ({ saveActivity: vi.fn(), declareRegistration: vi.fn() }));
 vi.mock('@/lib/api/onboarding', () => ({ saveActivity: api.saveActivity, declareRegistration: api.declareRegistration }));
 
+vi.mock('@arcediano/ux-library', async (orig) => (await import('../../../helpers/native-select-mock')).withNativeSelect(await orig<Record<string, unknown>>()));
+
 import { ActivitySection } from '@/app/dashboard/profile/verification/ActivitySection';
 import { RegistrationsPanel } from '@/app/dashboard/profile/verification/RegistrationsPanel';
 import { buildVerificationSteps } from '@/app/dashboard/profile/verification/verification-utils';
