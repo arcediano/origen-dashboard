@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, ShoppingBag, DollarSign, Star, Loader2, ChevronRight, Sparkles } from 'lucide-react';
+import { Eye, ShoppingBag, DollarSign, Star, ChevronRight, Sparkles } from 'lucide-react';
 import { StatCard, StatGrid, Card, EmptyState } from '@arcediano/ux-library';
 import type { StatGridItem } from '@arcediano/ux-library';
 import { itemVariants } from '../layout/dashboard-shell';
@@ -115,10 +115,13 @@ export function StatsGrid({
         </Card>
       ) : !isCollapsed && (
         isLoading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-            <div className="col-span-full flex items-center justify-center py-8">
-              <Loader2 className="w-8 h-8 text-hoja-tinta animate-spin" />
-            </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6" role="status" aria-label="Cargando estadísticas">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-28 animate-pulse rounded-2xl border border-border-subtle bg-surface-alt p-4">
+                <div className="h-3 w-1/2 rounded bg-origen-pastel" />
+                <div className="mt-4 h-6 w-2/3 rounded bg-origen-pastel" />
+              </div>
+            ))}
           </div>
         ) : (
           <StatGrid items={statsItems} columns={4} />

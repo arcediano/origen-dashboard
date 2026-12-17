@@ -17,7 +17,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { Alert, Button } from '@arcediano/ux-library';
+import { Alert, Button, PageLoader } from '@arcediano/ux-library';
 import { useAuth } from '@/contexts/AuthContext';
 import { GatewayError } from '@/lib/api/client';
 import {
@@ -380,11 +380,7 @@ export default function OnboardingPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Cargando tu configuración">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-origen-pradera border-t-transparent" />
-      </div>
-    );
+    return <PageLoader message="Cargando tu configuración..." />;
   }
 
   const isLastStep = currentStep === ONBOARDING_TOTAL_STEPS - 1;
