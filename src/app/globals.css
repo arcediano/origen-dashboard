@@ -225,7 +225,7 @@
 
     /* Muted: Verde Pastel + Verde Esmeralda (Contraste: 4.8:1 - AA) */
     --muted: var(--pastel);
-    --muted-foreground: var(--hoja);
+    --muted-foreground: var(--hoja-tinta);
 
     /* Destructivo */
     --destructive: 0 84% 60%;
