@@ -26,6 +26,7 @@ import {
   DialogContent,
   DialogTitle,
   DialogDescription,
+  ConfirmDialog,
   Table,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
@@ -193,6 +194,7 @@ export default function OfertasPorCantidadPage() {
   const [editingOffer, setEditingOffer] = useState<QuantityOfferWithProduct | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{ tierId: string; productId: string } | null>(null);
   const isFirstLoad = React.useRef(true);
   const showPageLoader = useDelayedLoading(isFirstLoad.current && loading);
 
@@ -250,9 +252,11 @@ export default function OfertasPorCantidadPage() {
     setSelectedProductHasFlashDeal(false);
   };
 
-  const handleDeleteOffer = async (tierId: string, productId: string) => {
-    if (!confirm('¿Estás seguro de que deseas desactivar esta oferta por cantidad?')) return;
+  const handleDeleteOffer = (tierId: string, productId: string) => setPendingDelete({ tierId, productId });
 
+  const confirmDeleteOffer = async () => {
+    if (!pendingDelete) return;
+    const { tierId, productId } = pendingDelete;
     setDeleting(true);
     const result = await deleteQuantityOffer(productId, tierId);
     setDeleting(false);
@@ -262,6 +266,7 @@ export default function OfertasPorCantidadPage() {
     } else {
       toast({ title: 'Error al desactivar la oferta', description: result.error, variant: 'error' });
     }
+    setPendingDelete(null);
   };
 
   const handleOfferSaved = () => {
@@ -501,6 +506,17 @@ export default function OfertasPorCantidadPage() {
           )}
         </div>
       </MobilePullRefresh>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open && !deleting) setPendingDelete(null); }}
+        title="¿Desactivar esta oferta por cantidad?"
+        description="Dejará de aplicarse el precio por volumen a este producto."
+        confirmLabel="Desactivar oferta"
+        cancelLabel="Mantener"
+        confirmVariant="danger"
+        isLoading={deleting}
+        onConfirm={() => void confirmDeleteOffer()}
+      />
     </div>
   );
 }

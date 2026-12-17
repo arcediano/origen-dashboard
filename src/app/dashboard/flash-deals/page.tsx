@@ -28,6 +28,7 @@ import {
   DialogContent,
   DialogTitle,
   DialogDescription,
+  ConfirmDialog,
   Table,
   appShellPaddingClass,
   NAV_HEIGHT_MOBILE_DASHBOARD,
@@ -237,6 +238,7 @@ export default function OfertasFlashPage() {
   const [editingDeal, setEditingDeal] = useState<FlashDealWithProduct | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pendingCancel, setPendingCancel] = useState<{ dealId: string; productId: string } | null>(null);
   const isFirstLoad = React.useRef(true);
   const showPageLoader = useDelayedLoading(isFirstLoad.current && loading);
 
@@ -294,9 +296,11 @@ export default function OfertasFlashPage() {
     setSelectedProductHasTiers(false);
   };
 
-  const handleCancelDeal = async (dealId: string, productId: string) => {
-    if (!confirm('¿Estás seguro de que deseas cancelar esta oferta flash?')) return;
+  const handleCancelDeal = (dealId: string, productId: string) => setPendingCancel({ dealId, productId });
 
+  const confirmCancelDeal = async () => {
+    if (!pendingCancel) return;
+    const { dealId, productId } = pendingCancel;
     setDeleting(true);
     const result = await cancelFlashDeal(productId, dealId);
     setDeleting(false);
@@ -306,6 +310,7 @@ export default function OfertasFlashPage() {
     } else {
       toast({ title: 'Error al cancelar la oferta', description: result.error, variant: 'error' });
     }
+    setPendingCancel(null);
   };
 
   const handleDealSaved = () => {
@@ -583,6 +588,17 @@ export default function OfertasFlashPage() {
           )}
         </div>
       </MobilePullRefresh>
+      <ConfirmDialog
+        open={pendingCancel !== null}
+        onOpenChange={(open) => { if (!open && !deleting) setPendingCancel(null); }}
+        title="¿Cancelar esta oferta flash?"
+        description="La oferta dejará de aplicarse a tus compradores desde este momento."
+        confirmLabel="Cancelar oferta"
+        cancelLabel="Mantener"
+        confirmVariant="danger"
+        isLoading={deleting}
+        onConfirm={() => void confirmCancelDeal()}
+      />
     </div>
   );
 }
