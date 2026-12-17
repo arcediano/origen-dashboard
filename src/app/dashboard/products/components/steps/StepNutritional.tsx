@@ -6,7 +6,7 @@
 'use client';
 
 import { StepShell } from './StepShell';
-import { Button, Input, Badge } from '@arcediano/ux-library';
+import { Button, Input, Badge, Alert, AlertTitle, AlertDescription, CheckboxWithLabel } from '@arcediano/ux-library';
 import {
   Card, CardHeader, CardTitle, CardContent,
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
@@ -49,11 +49,14 @@ import { cn } from '@/lib/utils';
 import { ALLERGENS, FORM_STEPS, stepPosition } from '@/types/product';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useCallback, useEffect } from 'react';
-import type { NutritionalInfo } from '@/types/product';
+import type { NutritionalInfo, NutritionalExemption } from '@/types/product';
 import { SENSITIVE_FIELD_LABELS } from '@/lib/constants/sensitiveFields';
 interface StepNutritionalProps {
   nutritionalInfo?: NutritionalInfo;
   onNestedChange: (section: string, field: string, value: any) => void;
+  /** Exención de información nutricional e ingredientes (agua). Sin `onExemptionChange` (p. ej. dentro del onboarding con IA) no se ofrece. */
+  nutritionalExemption?: NutritionalExemption | null;
+  onExemptionChange?: (value: NutritionalExemption | null) => void;
   completed?: boolean;
   /** Dentro de la pantalla de revisión del onboarding con IA: sin tarjeta ni cabecera propias. */
   embedded?: boolean;
@@ -127,6 +130,8 @@ export function StepNutritional({
     isSoyFree: false,
   },
   onNestedChange,
+  nutritionalExemption = null,
+  onExemptionChange,
   completed,
   embedded = false,
   isPublishedProduct = false,
@@ -143,7 +148,8 @@ export function StepNutritional({
     nutritionalInfo.ingredients.length > 0 &&
     (nutritionalInfo.storageInstructions ?? '').trim().length > 0;
 
-  const isStepComplete = hasRequiredFields;
+  const isExempt = !!nutritionalExemption;
+  const isStepComplete = hasRequiredFields || isExempt;
 
   const handleChange = (field: string, value: any) => {
     onNestedChange('nutritionalInfo', field, value);
@@ -220,6 +226,26 @@ export function StepNutritional({
         </div>
         )}
 
+        {onExemptionChange && (
+          <div className="mb-6 rounded-2xl border border-border-subtle bg-surface-alt p-4">
+            <CheckboxWithLabel
+              checked={isExempt}
+              onCheckedChange={(checked) => onExemptionChange(checked === true ? 'WATER' : null)}
+              label="Este producto es agua"
+              description="Las aguas destinadas al consumo humano están exentas de la declaración nutricional y de la lista de ingredientes (Reglamento UE 1169/2011). Si lo marcas, no tienes que rellenar este paso."
+            />
+          </div>
+        )}
+
+        {isExempt ? (
+          <Alert variant="info">
+            <AlertTitle>No hace falta información nutricional</AlertTitle>
+            <AlertDescription>
+              Este producto queda exento de tabla nutricional, ingredientes y conservación. Si es un agua mineral natural,
+              añade entre las imágenes una foto de la etiqueta con su composición analítica (sustancias características).
+            </AlertDescription>
+          </Alert>
+        ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           {/* Pestañas de navegación — degradado a la derecha como pista de que
               hay más pestañas fuera de pantalla en móvil (5 no caben a 375px) */}
@@ -671,6 +697,7 @@ export function StepNutritional({
               </div>
           </TabsContent>
         </Tabs>
+        )}
 
         {/* Badge de información */}
         <div className="mt-6 flex items-center justify-center gap-2 p-3 bg-linear-to-br from-origen-pradera/5 to-origen-hoja/5 rounded-lg border border-origen-pradera/20">

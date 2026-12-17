@@ -168,6 +168,7 @@ export const productToFormData = (product: Product): ProductFormData => {
   // aunque se hubiera guardado al crearlo.
   netContent: product.netContent,
   netContentUnit: product.netContentUnit || 'g',
+  nutritionalExemption: product.nutritionalExemption ?? null,
   sku: product.sku,
   barcode: product.barcode,
   stock: product.stock,
@@ -238,6 +239,7 @@ export const formDataToProduct = (formData: ProductFormData): Partial<Product> =
     // en "Formato de venta".
     netContent: formData.netContent,
     netContentUnit: formData.netContentUnit,
+    nutritionalExemption: formData.nutritionalExemption ?? null,
     sku: formData.sku,
     barcode: formData.barcode,
     stock: formData.stock,
@@ -248,7 +250,8 @@ export const formDataToProduct = (formData: ProductFormData): Partial<Product> =
     weightUnit: formData.weightUnit,
     dimensions: formData.dimensions,
     shippingClass: formData.shippingClass,
-    nutritionalInfo: formData.nutritionalInfo,
+    // Un producto exento (agua) no envía información nutricional: no se le pide y no debe guardarse una vacía.
+    nutritionalInfo: formData.nutritionalExemption ? undefined : formData.nutritionalInfo,
     certifications: formData.certifications,
     productionInfo: formData.productionInfo,
     attributes: formData.attributes,
@@ -631,7 +634,7 @@ export function useProductForm(productId?: string) {
       basic: !!(formData.name && formData.categoryId),
       images: !!(formData.gallery && formData.gallery.length > 0),
       pricing: pricingComplete,
-      nutritional: hasNutritionalData,
+      nutritional: hasNutritionalData || !!formData.nutritionalExemption,
       production: hasProductionData,
       certifications: true,
     });
@@ -721,7 +724,7 @@ export function useProductForm(productId?: string) {
         // Información nutricional pasó a obligatoria para publicar (petición
         // del humano, 2026-10-26) -- el backend exige solo que exista el
         // objeto (getModerationCriteriaErrors: !!p.nutritionalInfo).
-        if (!formData.nutritionalInfo) {
+        if (!formData.nutritionalInfo && !formData.nutritionalExemption) {
           errors.push('Información nutricional');
         }
         break;
