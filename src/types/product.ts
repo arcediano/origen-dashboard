@@ -223,6 +223,8 @@ export interface InventoryData {
   /** Contenido neto que se vende (cantidad a la que corresponde el precio). */
   netContent?: number;
   netContentUnit?: NetContentUnit;
+  /** Exento de información nutricional e ingredientes (Reglamento UE 1169/2011): WATER = agua. */
+  nutritionalExemption?: NutritionalExemption | null;
   weight?: number;
   weightUnit?: 'kg' | 'g';
   dimensions?: Dimensions;
@@ -426,6 +428,8 @@ export interface Product {
   /** Contenido neto que se vende (cantidad a la que corresponde el precio). */
   netContent?: number;
   netContentUnit?: NetContentUnit;
+  /** Exento de información nutricional e ingredientes (Reglamento UE 1169/2011): WATER = agua. */
+  nutritionalExemption?: NutritionalExemption | null;
   weight?: number;
   weightUnit?: 'kg' | 'g';
   dimensions?: Dimensions;
@@ -497,6 +501,8 @@ export interface ProductFormData {
   /** Contenido neto que se vende (cantidad a la que corresponde el precio). */
   netContent?: number;
   netContentUnit?: NetContentUnit;
+  /** Exento de información nutricional e ingredientes (Reglamento UE 1169/2011): WATER = agua. */
+  nutritionalExemption?: NutritionalExemption | null;
   weight?: number;
   weightUnit?: 'kg' | 'g';
   dimensions?: Dimensions;
@@ -617,6 +623,7 @@ export const defaultFormData: ProductFormData = {
   allowBackorders: false,
   netContent: undefined,
   netContentUnit: 'g',
+  nutritionalExemption: null,
   weight: undefined,
   weightUnit: 'kg',
   dimensions: undefined,
@@ -631,6 +638,8 @@ export const defaultFormData: ProductFormData = {
 // ============================================================================
 // CONSTANTES COMPARTIDAS
 // ============================================================================
+
+export type NutritionalExemption = 'WATER';
 
 export const ALLERGENS = [
   'Gluten',

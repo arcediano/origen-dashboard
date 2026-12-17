@@ -106,6 +106,8 @@ export function ProductFormSteps({
           <StepNutritional
             nutritionalInfo={formData.nutritionalInfo || defaultNutritionalInfo}
             onNestedChange={onNestedChange}
+            nutritionalExemption={formData.nutritionalExemption ?? null}
+            onExemptionChange={(value) => onInputChange('nutritionalExemption', value)}
             completed={completedTabs.nutritional}
             isPublishedProduct={isPublishedProduct}
           />
