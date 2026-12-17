@@ -29,7 +29,7 @@ export function ProfileHubHero({ businessName, tagline, logoUrl, completion, pen
           alt={businessName ? `Logo de ${businessName}` : 'Logo del negocio'}
           shape="rounded"
           size="xl"
-          className="h-14 w-14 shrink-0 border border-border-subtle bg-white"
+          className="h-14 w-14 shrink-0 border border-border-subtle bg-surface-alt"
           fallback={<span className="text-lg font-bold text-hoja-tinta">{(businessName || '?').charAt(0).toUpperCase()}</span>}
         />
         <div className="min-w-0">

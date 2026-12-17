@@ -264,7 +264,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
       className="w-full space-y-4 sm:space-y-6"
     >
       {step !== 'intro' && (
-        <div className="rounded-2xl border border-border-subtle bg-white p-3 shadow-sm sm:p-4 xl:hidden">
+        <div className="rounded-2xl border border-border-subtle bg-surface-alt p-3 shadow-sm sm:p-4 xl:hidden">
           <Progress
             value={questionIndex}
             max={QUESTION_STEP_IDS.length}
@@ -278,7 +278,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
       <Card variant="elevated" className="overflow-hidden p-0">
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle bg-origen-pastel/40 px-4 py-3 sm:px-8 sm:py-4">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-origen-bosque shadow-sm">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-surface-alt text-origen-bosque shadow-sm">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
             </span>
             <p className="truncate text-sm font-semibold text-origen-bosque">Origen Assist</p>
@@ -299,7 +299,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
           <AiWizardStepper
             step={step}
             onGoTo={goTo}
-            className="hidden border-b border-border-subtle bg-white px-8 py-2 xl:block"
+            className="hidden border-b border-border-subtle bg-surface-alt px-8 py-2 xl:block"
           />
         )}
 

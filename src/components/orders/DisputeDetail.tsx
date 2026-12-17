@@ -172,7 +172,7 @@ export function DisputeDetail({ dispute }: { dispute: Dispute }) {
                 <p className="mb-1 flex flex-wrap items-center gap-x-1.5 text-xs text-origen-pino">
                   <span className="font-semibold text-origen-bosque">{mine ? 'Tú (productor)' : CHAT_ROLE_LABEL[role]}</span>
                   {m.audience === 'PRODUCER' && (
-                    <span data-testid="private-message" className="rounded-full border border-violet-300 bg-white px-2 py-0.5 text-xs font-semibold text-violet-800">
+                    <span data-testid="private-message" className="rounded-full border border-violet-300 bg-surface-alt px-2 py-0.5 text-xs font-semibold text-violet-800">
                       Mensaje solo para ti
                     </span>
                   )}
@@ -196,7 +196,7 @@ export function DisputeDetail({ dispute }: { dispute: Dispute }) {
                         {
                           return (
                             <li key={url}>
-                              <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Foto adjunta ${i + 1}`} className="block overflow-hidden rounded-xl border border-border bg-white">
+                              <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Foto adjunta ${i + 1}`} className="block overflow-hidden rounded-xl border border-border bg-surface-alt">
                                 {/* eslint-disable-next-line @next/next/no-img-element -- adjunto externo (CDN de medios) */}
                                 <img src={url} alt={`Foto adjunta ${i + 1}`} loading="lazy" className="h-24 w-24 object-cover" />
                               </a>

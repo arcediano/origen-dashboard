@@ -118,7 +118,7 @@ export function VoiceInputButton({
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
           listening
             ? 'border-origen-cereza/50 bg-origen-cereza/10 text-feedback-danger-text'
-            : 'border-border-subtle bg-white text-origen-bosque hover:bg-origen-pradera/10',
+            : 'border-border-subtle bg-surface-alt text-origen-bosque hover:bg-origen-pradera/10',
         )}
       >
         {listening ? <Square className="h-4 w-4 fill-current" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}

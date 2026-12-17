@@ -71,7 +71,7 @@ export function AiAssistBanner({ quota, onStart, onRecharge, className }: AiAssi
         )}
       >
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface-alt/15">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">

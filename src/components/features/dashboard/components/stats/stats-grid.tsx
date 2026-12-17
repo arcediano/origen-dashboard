@@ -104,7 +104,7 @@ export function StatsGrid({
       )}
 
       {isEmpty ? (
-        <Card className="bg-white">
+        <Card className="bg-surface-alt">
           <EmptyState
             icon={<Sparkles className="h-8 w-8" />}
             title="Tu panel está listo"

@@ -26,7 +26,7 @@ export function ChartTooltip({
   if (!active || !payload?.length) return null;
   const text = label === undefined ? '' : formatLabel ? formatLabel(String(label)) : String(label);
   return (
-    <div className="rounded-xl border border-border-subtle bg-white px-3 py-2 text-sm shadow-lg">
+    <div className="rounded-xl border border-border-subtle bg-surface-alt px-3 py-2 text-sm shadow-lg">
       <p className="mb-1 font-semibold text-origen-bosque">{text}</p>
       <ul className="space-y-0.5">
         {payload.map((p) => {

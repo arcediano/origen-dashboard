@@ -268,7 +268,7 @@ export function OrdersTable({
         <h4 className="text-xs font-bold uppercase tracking-wide text-hoja-tinta">Productos</h4>
         <div className="space-y-2 mt-2">
           {order.items.map((item) => (
-            <div key={item.id} className="flex items-center gap-3 p-2.5 sm:px-3.5 bg-white border border-border-subtle rounded-[10px]">
+            <div key={item.id} className="flex items-center gap-3 p-2.5 sm:px-3.5 bg-surface-alt border border-border-subtle rounded-[10px]">
               <div className="w-8 h-8 rounded-lg bg-origen-nube flex items-center justify-center shrink-0">
                 <Package className="w-4 h-4 text-text-subtle" />
               </div>
@@ -321,7 +321,7 @@ export function OrdersTable({
       )}
 
       {/* Resumen de pago */}
-      <div className="p-3.5 bg-white border border-border-subtle rounded-[10px]">
+      <div className="p-3.5 bg-surface-alt border border-border-subtle rounded-[10px]">
         <div className="flex justify-between text-sm">
           <span className="text-text-subtle">Subtotal</span>
           <span className="font-medium">{order.subtotal.toFixed(2)}€</span>

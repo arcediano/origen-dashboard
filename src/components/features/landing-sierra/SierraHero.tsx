@@ -14,7 +14,7 @@ export function SierraHero() {
 
       <div className="container mx-auto px-4 pb-44 pt-20 sm:px-6 sm:pb-20 lg:px-8">
         <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white backdrop-blur">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-surface-alt/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full bg-origen-sol" aria-hidden="true" />
             Para productores de la Sierra del Rincón
           </p>
@@ -43,7 +43,7 @@ export function SierraHero() {
               target="_blank"
               rel="noopener noreferrer"
               data-testid="hero-whatsapp"
-              className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border border-white/40 px-7 text-base font-semibold text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
+              className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border border-white/40 px-7 text-base font-semibold text-white transition hover:bg-surface-alt/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               Escríbeme por WhatsApp

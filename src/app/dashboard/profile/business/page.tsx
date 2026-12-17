@@ -527,7 +527,7 @@ export default function BusinessInfoPage() {
                     type="button"
                     disabled={isUploadingBanner}
                     onClick={() => bannerInputRef.current?.click()}
-                    className="absolute bottom-3 right-3 inline-flex h-11 items-center gap-2 rounded-full bg-surface-alt px-4 text-sm font-semibold text-origen-bosque shadow-lg ring-1 ring-black/5 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50"
+                    className="absolute bottom-3 right-3 inline-flex h-11 items-center gap-2 rounded-full bg-surface-alt px-4 text-sm font-semibold text-origen-bosque shadow-lg ring-1 ring-black/5 transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50"
                     aria-label="Cambiar banner"
                   >
                     <Camera className="h-5 w-5" aria-hidden="true" />
@@ -564,7 +564,7 @@ export default function BusinessInfoPage() {
                             alt={form.businessName || 'Logo de negocio'}
                             shape="rounded"
                             size="2xl"
-                            className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-white shadow-xl bg-white"
+                            className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-white shadow-xl bg-surface-alt"
                             fallback={<span className="text-2xl sm:text-3xl font-bold text-hoja-tinta">{producerInitial}</span>}
                           />
                         );

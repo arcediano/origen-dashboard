@@ -69,19 +69,19 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
 }) {
   // Mismo diseño que la web: un solo estilo (fondo crema, doble reborde verde, foto que llena todo su espacio con marco blanco); móvil con la foto grande arriba.
   const photo = imageUrl ? (
-    <span className="relative block h-full w-full rounded-xl bg-white p-1 shadow-md ring-1 ring-black/5">
+    <span className="relative block h-full w-full rounded-xl bg-surface-alt p-1 shadow-md ring-1 ring-black/5">
       <span className="relative block h-full w-full">
         {/* eslint-disable-next-line @next/next/no-img-element -- vista previa de una imagen ya subida (URL de S3/CDN) */}
         <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full rounded-lg object-cover" />
       </span>
     </span>
   ) : (
-    <div className="h-full w-full overflow-hidden rounded-xl bg-white shadow-md"><Placeholder /></div>
+    <div className="h-full w-full overflow-hidden rounded-xl bg-surface-alt shadow-md"><Placeholder /></div>
   );
   const tops = collage ?? [];
   const collageEl =
     tops.length >= 2 ? (
-      <span className="grid h-full w-full grid-cols-3 grid-rows-2 gap-1 rounded-xl bg-white p-1 shadow-md ring-1 ring-black/5" data-testid="preview-collage">
+      <span className="grid h-full w-full grid-cols-3 grid-rows-2 gap-1 rounded-xl bg-surface-alt p-1 shadow-md ring-1 ring-black/5" data-testid="preview-collage">
         {tops.map((u, i) => (
           <span key={u} className={cn('relative block overflow-hidden rounded-lg', i === 0 ? 'col-span-2 row-span-2' : tops.length === 2 ? 'col-span-1 row-span-2' : 'col-span-1')}>
             {/* eslint-disable-next-line @next/next/no-img-element -- fotos ya subidas del catálogo */}
@@ -95,17 +95,17 @@ function SplitPreview({ format, mobile, imageUrl, title, sub, ctaText, priceFrom
   const cta = (small: boolean) => (
     <span className={cn('inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-origen-sol font-extrabold text-origen-oscuro shadow-md ring-2 ring-white/30', small ? 'px-3.5 py-2 text-xs' : 'px-6 py-3 text-base')}>{ctaText || 'Botón'}</span>
   );
-  const chipCls = 'rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold text-white';
+  const chipCls = 'rounded-full bg-surface-alt/15 px-2 py-0.5 text-xs font-semibold text-white';
   const chips = (priceFrom || producer) && (
     <div className="flex flex-wrap items-center gap-1.5">
-      {priceFrom && <span className="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-origen-bosque shadow-sm">Desde {priceFrom}</span>}
+      {priceFrom && <span className="rounded-full bg-surface-alt px-3 py-1 text-sm font-extrabold text-origen-bosque shadow-sm">Desde {priceFrom}</span>}
       {producer && <span className={chipCls}>✓ Verificado</span>}
     </div>
   );
   const lockup = producer && (
     <div className="flex min-w-0 items-center gap-2" data-testid="preview-producer-lockup">
       {producer.logoUrl && (
-        <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white p-0.5 shadow-sm ring-1 ring-black/10">
+        <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-full bg-surface-alt p-0.5 shadow-sm ring-1 ring-black/10">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo ya subido (URL de S3/CDN) */}
           <img src={producer.logoUrl} alt="" className="h-full w-full rounded-full object-contain" />
         </span>
