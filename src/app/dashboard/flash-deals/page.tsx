@@ -436,7 +436,7 @@ export default function OfertasFlashPage() {
               onClick={() => handleEditDeal(deal)}
               title="Editar oferta"
               aria-label="Editar oferta"
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 text-origen-pradera hover:text-origen-pradera hover:bg-origen-pastel/40"
+              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 text-origen-hoja-tinta hover:text-origen-hoja-tinta hover:bg-origen-pastel/40"
             >
               <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </Button>

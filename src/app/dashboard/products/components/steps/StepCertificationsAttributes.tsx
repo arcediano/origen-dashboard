@@ -1025,7 +1025,7 @@ export function StepCertificationsAttributes({
                                       setNewCert({ ...cert, issueDate: cert.issueDate, expiryDate: cert.expiryDate });
                                       setShowCertForm(true);
                                     }}
-                                    className="p-2.5 sm:p-1.5 rounded-md text-text-subtle hover:text-origen-pradera hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
+                                    className="p-2.5 sm:p-1.5 rounded-md text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
                                     aria-label={`Editar ${cert.name}`}
                                   >
                                     <Edit2 className="w-4 h-4" />
@@ -1359,7 +1359,7 @@ export function StepCertificationsAttributes({
                         <div className="flex items-center gap-0.5">
                           <button
                             onClick={() => handleToggleAttributeVisibility(attr.id)}
-                            className="p-2.5 sm:p-2 rounded-lg text-text-subtle hover:text-origen-pradera hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
+                            className="p-2.5 sm:p-2 rounded-lg text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
                             title={attr.visible ? 'Ocultar' : 'Mostrar'}
                             aria-label={attr.visible ? 'Ocultar atributo' : 'Mostrar atributo'}
                           >
@@ -1367,7 +1367,7 @@ export function StepCertificationsAttributes({
                           </button>
                           <button
                             onClick={() => { setEditingAttr(attr); setNewAttr(attr); setShowAttrForm(true); }}
-                            className="p-2.5 sm:p-2 rounded-lg text-text-subtle hover:text-origen-pradera hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
+                            className="p-2.5 sm:p-2 rounded-lg text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
                             aria-label="Editar atributo"
                           >
                             <Edit2 className="w-4 h-4" />

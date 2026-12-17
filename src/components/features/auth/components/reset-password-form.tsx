@@ -198,7 +198,7 @@ export function ResetPasswordForm() {
                 <div className="text-center pt-1">
                   <Link
                     href="/auth/login"
-                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-origen-pradera transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-origen-hoja-tinta transition-colors"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Volver al inicio de sesión

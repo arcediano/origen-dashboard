@@ -84,7 +84,7 @@ export function SidebarMenuItem({
               'w-5 h-5 shrink-0 transition-colors',
               (isActive || hasActiveChild)
                 ? 'text-hoja-tinta'
-                : 'text-text-subtle group-hover:text-origen-pradera'
+                : 'text-text-subtle group-hover:text-origen-hoja-tinta'
             )} aria-hidden="true" />
             <span className={cn(
               'truncate',
@@ -163,7 +163,7 @@ export function SidebarMenuItem({
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <Icon className={cn(
           'w-5 h-5 shrink-0 transition-colors',
-          isActive ? 'text-hoja-tinta' : 'text-text-subtle group-hover:text-origen-pradera'
+          isActive ? 'text-hoja-tinta' : 'text-text-subtle group-hover:text-origen-hoja-tinta'
         )} aria-hidden="true" />
         <span className={cn(
           'truncate',
