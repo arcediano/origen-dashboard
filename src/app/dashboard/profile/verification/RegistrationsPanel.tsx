@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AlertCircle, CheckCircle, Clock, ExternalLink, Leaf, RefreshCw } from 'lucide-react';
-import { Button } from '@arcediano/ux-library';
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@arcediano/ux-library';
 import {
   declareRegistration,
   type ActivityView,
@@ -132,13 +132,18 @@ function RequirementCard({
             <label htmlFor={`${id}-type`} className="mb-1 block text-sm font-semibold text-origen-bosque">
               Tipo de registro
             </label>
-            <select id={`${id}-type`} className={FIELD} value={type} disabled={saving} onChange={(e) => setType(e.target.value as FoodRegistryType)}>
-              {types.map((t) => (
-                <option key={t} value={t}>
-                  {REGISTRATION_LABEL[t] ?? t}
-                </option>
-              ))}
-            </select>
+            <Select value={type} disabled={saving} onValueChange={(v) => setType(v as FoodRegistryType)}>
+              <SelectTrigger id={`${id}-type`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {types.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {REGISTRATION_LABEL[t] ?? t}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         )}
         <div>
