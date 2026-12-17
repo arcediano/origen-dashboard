@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
-import { Button, Input, Spinner, PasswordStrengthIndicator } from '@arcediano/ux-library';
+import { Button, Input, Spinner, PasswordStrengthIndicator, Dialog, DialogContent, DialogDescription, DialogTitle } from '@arcediano/ux-library';
 import { Textarea } from '@arcediano/ux-library';
 import {
   Select,
@@ -301,52 +301,31 @@ export function SimpleRegistration({ onSuccess, className }: SimpleRegistrationP
         )}
       </AnimatePresence>
 
-      {/* Error modal — centrado en pantalla */}
-      <AnimatePresence>
-        {submitStatus === 'error' && (
-          <div className="fixed inset-0 z-9999 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setSubmitStatus('idle')}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-sm bg-surface-alt rounded-2xl shadow-2xl border border-border-subtle overflow-hidden"
-            >
-              <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-feedback-danger to-red-400" />
-              <div className="p-6 flex flex-col items-center text-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-feedback-danger-subtle flex items-center justify-center">
-                  <AlertCircle className="w-7 h-7 text-feedback-danger" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-origen-bosque mb-2">
-                    {errorMessage === 'duplicate_email'
-                      ? 'Ya tienes una solicitud en curso'
-                      : 'No se pudo procesar tu solicitud'}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {errorMessage === 'duplicate_email'
-                      ? 'Ya existe una solicitud pendiente de revisión con este email. Nuestro equipo la está revisando.'
-                      : 'Ha ocurrido un error al enviar tu solicitud. Por favor, inténtalo de nuevo en unos minutos.'}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setSubmitStatus('idle')}
-                  className="w-full py-2.5 rounded-xl border border-border text-sm font-semibold text-muted-foreground hover:text-origen-bosque hover:border-red-200 hover:bg-red-50/30 active:scale-[.98] transition-all"
-                >
-                  Reintentar
-                </button>
-              </div>
-            </motion.div>
+      {/* Error modal */}
+      <Dialog open={submitStatus === 'error'} onOpenChange={(open) => { if (!open) setSubmitStatus('idle'); }}>
+        <DialogContent className="max-w-sm p-6">
+          <div className="flex flex-col items-center text-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-feedback-danger-subtle flex items-center justify-center">
+              <AlertCircle className="w-7 h-7 text-feedback-danger" />
+            </div>
+            <div>
+              <DialogTitle className="text-base font-bold text-origen-bosque mb-2">
+                {errorMessage === 'duplicate_email'
+                  ? 'Ya tienes una solicitud en curso'
+                  : 'No se pudo procesar tu solicitud'}
+              </DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
+                {errorMessage === 'duplicate_email'
+                  ? 'Ya existe una solicitud pendiente de revisión con este email. Nuestro equipo la está revisando.'
+                  : 'Ha ocurrido un error al enviar tu solicitud. Por favor, inténtalo de nuevo en unos minutos.'}
+              </DialogDescription>
+            </div>
+            <Button variant="outline" className="w-full" onClick={() => setSubmitStatus('idle')}>
+              Reintentar
+            </Button>
           </div>
-        )}
-      </AnimatePresence>
+        </DialogContent>
+      </Dialog>
 
       <div className={cn('w-full', className)}>
 
