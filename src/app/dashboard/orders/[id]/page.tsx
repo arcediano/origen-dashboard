@@ -1389,7 +1389,7 @@ export default function OrderDetailPage() {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 p-2.5 bg-white border border-border-subtle rounded-[10px]"
+                      className="flex items-center justify-between gap-3 p-2.5 bg-surface-alt border border-border-subtle rounded-[10px]"
                     >
                       <CheckboxWithLabel
                         label={item.productName}

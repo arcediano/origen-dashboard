@@ -233,7 +233,7 @@ export function FlashDealForm({
       exit={{ opacity: 0, height: 0 }}
       className="overflow-hidden"
     >
-      <div className="p-4 sm:p-5 bg-white rounded-xl border border-origen-mandarina/20 shadow-subtle space-y-4">
+      <div className="p-4 sm:p-5 bg-surface-alt rounded-xl border border-origen-mandarina/20 shadow-subtle space-y-4">
         <h4 className="text-sm font-medium text-origen-bosque flex items-center gap-1.5">
           <Zap className="w-3.5 h-3.5 text-origen-mandarina shrink-0" />
           {existingDeal ? 'Editar oferta flash' : 'Nueva oferta flash'}
@@ -351,7 +351,7 @@ export function FlashDealForm({
 
         {/* Vista previa */}
         {effectivePrice && formData.startsAt && formData.endsAt && (
-          <div className="p-3 bg-white rounded-lg border border-origen-mandarina/40">
+          <div className="p-3 bg-surface-alt rounded-lg border border-origen-mandarina/40">
             <p className="text-xs text-text-subtle mb-2">Vista previa:</p>
             <p className="text-sm font-semibold text-origen-bosque">
               Precio especial: {effectivePrice.toFixed(2)}€

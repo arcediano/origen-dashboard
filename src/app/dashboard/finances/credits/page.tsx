@@ -64,7 +64,7 @@ export default function CreditosPage() {
         ) : (
           <>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-              <section aria-label="Tu saldo" className="flex flex-col justify-center gap-1 rounded-3xl border border-border bg-surface-alt p-6 shadow-subtle" data-testid="credits-balance">
+              <section aria-label="Tu saldo" className="flex flex-col justify-center gap-1 rounded-2xl border border-border bg-surface-alt p-6 shadow-subtle" data-testid="credits-balance">
                 <p className="text-sm font-semibold text-hoja-tinta">Tu saldo</p>
                 <p className="flex items-baseline gap-2 text-origen-bosque">
                   <span className="text-6xl font-extrabold leading-none tabular-nums" aria-live="polite">{loading ? '–' : balance}</span>
@@ -77,7 +77,7 @@ export default function CreditosPage() {
               </section>
 
               {rewards && (
-                <section aria-labelledby="rewards-path-title" className="rounded-3xl border border-border bg-surface-alt p-5 sm:p-6">
+                <section aria-labelledby="rewards-path-title" className="rounded-2xl border border-border bg-surface-alt p-5 sm:p-6">
                   <h2 id="rewards-path-title" className="text-base font-bold text-origen-bosque">Tu camino de premios</h2>
                   <div className="mt-4"><RewardsDonut progress={rewards} /></div>
                   <div className="mt-6"><RewardsPath progress={rewards} /></div>
@@ -85,11 +85,11 @@ export default function CreditosPage() {
               )}
             </div>
 
-            <div className="rounded-3xl border border-border bg-surface-alt p-5 sm:p-6">
+            <div className="rounded-2xl border border-border bg-surface-alt p-5 sm:p-6">
               <HowItWorks settleDays={rewards?.settleDays ?? 14} />
             </div>
 
-            <div className="rounded-3xl border border-border bg-surface-alt p-5 sm:p-6">
+            <div className="rounded-2xl border border-border bg-surface-alt p-5 sm:p-6">
               <CreditMovements entries={entries} />
             </div>
 

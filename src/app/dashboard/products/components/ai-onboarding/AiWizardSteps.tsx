@@ -101,7 +101,7 @@ function TextAnswer({
         maxLength={MAX_ANSWER_LENGTH}
         rows={rows}
         className={cn(
-          'resize-y bg-white text-sm leading-6',
+          'resize-y bg-surface-alt text-sm leading-6',
           large ? 'min-h-[200px] lg:min-h-[260px]' : 'min-h-[120px]',
         )}
       />
@@ -187,7 +187,7 @@ export function IntroStep({ remainingCredits }: { remainingCredits: number | nul
       {!seenBefore && (
         <ol className="grid gap-4 sm:grid-cols-3">
           {items.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="flex gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-sm sm:flex-col sm:p-5">
+            <li key={title} className="flex gap-3 rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-sm sm:flex-col sm:p-5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pastel text-origen-bosque">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -533,7 +533,7 @@ function SummaryRow({
   return (
     <div
       className={cn(
-        'flex items-start justify-between gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-sm sm:p-5',
+        'flex items-start justify-between gap-3 rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-sm sm:p-5',
         className,
       )}
     >

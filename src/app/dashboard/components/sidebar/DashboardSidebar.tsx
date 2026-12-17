@@ -117,7 +117,7 @@ export function DashboardSidebar({ isMobileOpen = false, onMobileClose }: Dashbo
               </Button>
             </div>
 
-            <div className="rounded-3xl border border-border-subtle bg-surface p-4 shadow-sm">
+            <div className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-sm">
               <div className="mb-4 flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-origen-bosque text-sm font-semibold text-white shadow-sm">
                   {userInitials}

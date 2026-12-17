@@ -64,7 +64,7 @@ export function AiPhotoField({ label, hint, photo, required, testId, onPick, onR
       />
 
       {photo ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-white p-2 shadow-sm">
+        <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-surface-alt p-2 shadow-sm">
           <img src={photo.previewUrl} alt={label} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-text-subtle">{photo.file.name}</p>

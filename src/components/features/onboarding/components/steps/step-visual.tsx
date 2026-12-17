@@ -44,7 +44,7 @@ function StorePreview({ name, tagline, logoSrc, bannerSrc }: { name?: string; ta
             )}
           </div>
           <div className="px-4 pb-4">
-            <div className={cn('-mt-7 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border-2 border-surface-alt shadow-sm', logoSrc ? 'bg-white' : 'bg-origen-pastel')}>
+            <div className={cn('-mt-7 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border-2 border-surface-alt shadow-sm', logoSrc ? 'bg-surface-alt' : 'bg-origen-pastel')}>
               {logoSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={logoSrc} alt="" className="h-full w-full object-contain" />
@@ -141,7 +141,7 @@ export function EnhancedStep2Visual({ data, onChange, errors = {}, businessName 
               onRemove={() => update({ logo: null })}
               leading={
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={data.logo.preview ?? data.logo.url ?? ''} alt="Vista previa del logo" className="h-full w-full bg-white object-contain" />
+                <img src={data.logo.preview ?? data.logo.url ?? ''} alt="Vista previa del logo" className="h-full w-full bg-surface-alt object-contain" />
               }
             />
           ) : (

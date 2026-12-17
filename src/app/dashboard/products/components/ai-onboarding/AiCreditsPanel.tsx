@@ -126,7 +126,7 @@ export function AiCreditsPanel({ quota, onRecharge, onManual, className }: AiCre
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <CreditsRing remaining={remaining} total={Math.max(quota.total, remaining)} />
               <p
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-origen-bosque shadow-subtle sm:text-xs"
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface-alt px-2.5 py-1 text-xs font-medium text-origen-bosque shadow-subtle sm:text-xs"
                 data-testid="ai-credits-equivalence"
               >
                 <Coins className="h-3 w-3" aria-hidden="true" />

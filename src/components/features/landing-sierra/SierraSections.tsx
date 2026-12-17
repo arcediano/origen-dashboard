@@ -101,7 +101,7 @@ export function SierraFlow() {
         </ol>
 
         <Reveal>
-          <div className="mx-auto mt-16 grid max-w-4xl items-center gap-8 overflow-hidden rounded-[2rem] border border-border-subtle bg-white shadow-lg md:grid-cols-[minmax(0,19rem)_1fr] md:gap-10">
+          <div className="mx-auto mt-16 grid max-w-4xl items-center gap-8 overflow-hidden rounded-[2rem] border border-border-subtle bg-surface-alt shadow-lg md:grid-cols-[minmax(0,19rem)_1fr] md:gap-10">
             <figure className="relative aspect-[4/5] w-full md:h-full md:min-h-[24rem]">
               <Image
                 src="/sierra-del-rincon/puerta.webp" alt="Una mujer sonríe al recibir en la puerta de su casa una caja de cartón con miel, queso, manzanas y romero"
@@ -181,7 +181,7 @@ export function SierraIncludes() {
         <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((it, i) => (
             <Reveal key={it.text} delay={i * 0.06}>
-              <li className="flex h-full items-start gap-4 rounded-2xl border border-white/15 bg-white/5 p-5 backdrop-blur-sm">
+              <li className="flex h-full items-start gap-4 rounded-2xl border border-white/15 bg-surface-alt/5 p-5 backdrop-blur-sm">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-origen-sol text-origen-bosque">
                   <it.icon className="h-6 w-6" aria-hidden="true" />
                 </span>
@@ -296,7 +296,7 @@ export function SierraContact() {
             target="_blank"
             rel="noopener noreferrer"
             data-testid="contact-whatsapp"
-            className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border border-white/40 px-8 text-base font-semibold text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
+            className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border border-white/40 px-8 text-base font-semibold text-white transition hover:bg-surface-alt/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-sol"
           >
             <MessageCircle className="h-5 w-5" aria-hidden="true" />
             O escríbeme por WhatsApp {PHONE_DISPLAY}

@@ -45,7 +45,7 @@ export function validateLead(v: Values): Errors {
 }
 
 const FIELD =
-  'mt-1.5 block min-h-12 w-full rounded-xl border border-border bg-white px-4 py-3 text-base text-origen-bosque placeholder:text-text-subtle/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-pradera/60';
+  'mt-1.5 block min-h-12 w-full rounded-xl border border-border bg-surface-alt px-4 py-3 text-base text-origen-bosque placeholder:text-text-subtle/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-origen-pradera/60';
 
 function Field({ id, label, optional, error, children }: { id: string; label: string; optional?: boolean; error?: string; children: React.ReactNode }) {
   return (

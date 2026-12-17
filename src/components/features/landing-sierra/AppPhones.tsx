@@ -19,7 +19,7 @@ function PhoneFrame({ children, label, className }: { children: React.ReactNode;
     <div
       role="img"
       aria-label={label}
-      className={`relative overflow-hidden rounded-[2.6rem] border-[9px] border-[#0b1f17] bg-white shadow-[0_30px_70px_-20px_rgba(11,31,23,0.55)] ${className ?? ''}`}
+      className={`relative overflow-hidden rounded-[2.6rem] border-[9px] border-[#0b1f17] bg-surface-alt shadow-[0_30px_70px_-20px_rgba(11,31,23,0.55)] ${className ?? ''}`}
     >
       {/* isla de la cámara y barra de estado */}
       <div className="absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-[#0b1f17]" aria-hidden="true" />
@@ -43,19 +43,19 @@ function CatalogPhone({ className }: { className?: string }) {
           <span className="ml-auto flex items-center gap-2.5 text-origen-bosque"><Search className="h-4 w-4" /><ShoppingCart className="h-4 w-4" /></span>
         </div>
         <div className="flex items-center gap-2 px-3">
-          <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-white px-3 text-xs text-text-subtle shadow-sm"><Search className="h-3.5 w-3.5 text-hoja-tinta" />Buscar en el catálogo</div>
+          <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-surface-alt px-3 text-xs text-text-subtle shadow-sm"><Search className="h-3.5 w-3.5 text-hoja-tinta" />Buscar en el catálogo</div>
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-origen-menta/60 text-hoja-tinta"><SlidersHorizontal className="h-4 w-4" /></span>
         </div>
         <div className="mt-2.5 flex gap-1.5 overflow-hidden px-3">
           {['Ofertas', 'De temporada', '4★ o más'].map((c) => (
-            <span key={c} className="shrink-0 rounded-full border border-origen-pradera/60 bg-white px-3 py-1 text-xs font-semibold text-hoja-tinta">{c}</span>
+            <span key={c} className="shrink-0 rounded-full border border-origen-pradera/60 bg-surface-alt px-3 py-1 text-xs font-semibold text-hoja-tinta">{c}</span>
           ))}
         </div>
         <p className="mt-2.5 px-3 text-xs font-medium text-text-subtle">4 productos</p>
         <div className="mt-1.5 grid grid-cols-2 gap-2.5 px-3">
           {PRODUCTS.map((p) => (
-            <div key={p.name} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-              <div className="aspect-square bg-white">
+            <div key={p.name} className="overflow-hidden rounded-2xl bg-surface-alt shadow-sm">
+              <div className="aspect-square bg-surface-alt">
                 <Image src={p.img} alt="" width={320} height={320} className="h-full w-full object-contain" />
               </div>
               <div className="space-y-0.5 px-2.5 pb-2.5 pt-1.5">
@@ -75,11 +75,11 @@ function ProductPhone({ className }: { className?: string }) {
   return (
     <PhoneFrame label="Ficha de producto en Origen: Manzana de la Sierra del Rincón, de Montejo de la Sierra, 1 kg, 3,50 euros" className={className}>
       <div aria-hidden="true">
-        <div className="relative bg-white">
-          <span className="absolute left-3 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow"><ArrowLeft className="h-4 w-4 text-origen-bosque" /></span>
+        <div className="relative bg-surface-alt">
+          <span className="absolute left-3 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface-alt shadow"><ArrowLeft className="h-4 w-4 text-origen-bosque" /></span>
           <Image src="/sierra-del-rincon/manzana.webp" alt="" width={640} height={640} priority className="aspect-[5/4] w-full object-contain px-6 pt-2" />
         </div>
-        <div className="-mt-4 rounded-t-3xl bg-white px-4 pb-5 pt-3.5">
+        <div className="-mt-4 rounded-t-3xl bg-surface-alt px-4 pb-5 pt-3.5">
           <div className="flex gap-1.5">
             <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-xs font-semibold text-hoja-tinta">Frutas y Verduras</span>
             <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-xs font-semibold text-hoja-tinta">Sierra del Rincón</span>

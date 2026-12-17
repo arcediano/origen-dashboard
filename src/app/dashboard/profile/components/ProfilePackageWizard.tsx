@@ -333,7 +333,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                           onChange={(e) => setNotes(e.target.value)}
                           maxLength={MAX_NOTES}
                           rows={4}
-                          className="min-h-[110px] resize-y bg-white text-base leading-6"
+                          className="min-h-[110px] resize-y bg-surface-alt text-base leading-6"
                         />
                       </div>
                     </div>
@@ -483,7 +483,7 @@ export function ProfilePackageWizard({ open, onOpenChange, onSave }: Props) {
                       disabled={!d.include || step === 'saving'}
                       onChange={(e) => setDrafts((prev) => prev.map((x) => (x.field === d.field ? { ...x, text: e.target.value } : x)))}
                       rows={d.field === 'tagline' ? 2 : 5}
-                      className="resize-y bg-white text-base leading-6"
+                      className="resize-y bg-surface-alt text-base leading-6"
                     />
                     {d.reason && <p className="text-xs text-text-subtle">Basado en: {d.reason}</p>}
                     {d.include && (
@@ -595,7 +595,7 @@ function QuestionField({
         placeholder={q.placeholder}
         maxLength={MAX_ANSWER}
         rows={3}
-        className="min-h-[88px] resize-y bg-white text-base leading-6"
+        className="min-h-[88px] resize-y bg-surface-alt text-base leading-6"
       />
       <VoiceInputButton label={`Dictar: ${q.label}`} onText={(chunk) => onChange(appendDictation(value, chunk).slice(0, MAX_ANSWER))} />
     </div>

@@ -52,7 +52,7 @@ export function AiWizardStepper({ step, onGoTo, className }: AiWizardStepperProp
                     'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
                     done && 'border-transparent bg-origen-bosque text-white',
                     current && 'border-origen-bosque bg-origen-pastel/60 text-origen-bosque',
-                    !done && !current && 'border-border-subtle bg-white text-text-subtle',
+                    !done && !current && 'border-border-subtle bg-surface-alt text-text-subtle',
                   )}
                 >
                   {done ? <CheckCircle2 className="h-4 w-4" /> : i + 1}

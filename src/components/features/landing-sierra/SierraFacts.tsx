@@ -39,7 +39,7 @@ function IconTile({ fact, index }: { fact: Fact; index: number }) {
       };
   return (
     <div className="relative flex h-24 w-24 items-center justify-center sm:h-28 sm:w-28" aria-hidden="true">
-      <span className="absolute inset-0 rounded-[2rem] bg-white/70 ring-1 ring-black/5" />
+      <span className="absolute inset-0 rounded-[2rem] bg-surface-alt/70 ring-1 ring-black/5" />
       <motion.span
         className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-3xl bg-linear-to-br shadow-lg ring-4 ring-white sm:h-20 sm:w-20 ${fact.tile}`}
         {...motionProps}
@@ -57,7 +57,7 @@ export function SierraFacts() {
         <Reveal>
           <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {FACTS.map((f, i) => (
-              <li key={f.title} className={`flex flex-col items-center rounded-3xl border border-border-subtle bg-white bg-linear-to-b ${f.tint} to-white p-4 text-center shadow-xl sm:p-6`}>
+              <li key={f.title} className={`flex flex-col items-center rounded-3xl border border-border-subtle bg-surface-alt bg-linear-to-b ${f.tint} to-white p-4 text-center shadow-xl sm:p-6`}>
                 <IconTile fact={f} index={i} />
                 <p className="mt-4 text-base font-extrabold leading-tight text-origen-bosque sm:text-xl">{f.title}</p>
                 <p className="mt-1.5 text-xs leading-snug text-text-subtle sm:text-sm">{f.text}</p>
