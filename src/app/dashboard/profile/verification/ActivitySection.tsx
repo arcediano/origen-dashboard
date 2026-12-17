@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Compass, Pencil, Info } from 'lucide-react';
-import { Button } from '@arcediano/ux-library';
+import { Badge, Button } from '@arcediano/ux-library';
 import { saveActivity, type ActivityKind, type ActivityPremises, type ActivityView, type SellerVerificationStatus, type SellerVerificationView } from '@/lib/api/onboarding';
 import { GatewayError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
@@ -101,9 +101,9 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
           Tu actividad
         </h2>
         {!profile && (
-          <span className="rounded-full bg-feedback-danger-subtle px-2.5 py-0.5 text-xs font-semibold text-feedback-danger-text">
+          <Badge variant="danger" size="sm">
             Hace falta para saber qué necesitas
-          </span>
+          </Badge>
         )}
       </div>
       <p className="mt-2 text-sm text-text-subtle">

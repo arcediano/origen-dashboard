@@ -936,7 +936,7 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                 <h2 id="required-title" className="flex items-center gap-2 text-lg font-semibold text-origen-bosque">
                   <Shield className="w-5 h-5 text-hoja-tinta" />
                   Para poder vender
-                  <span className="rounded-full bg-feedback-danger-subtle px-2.5 py-0.5 text-xs font-semibold text-feedback-danger-text">Obligatorio</span>
+                  <Badge variant="danger" size="sm">Obligatorio</Badge>
                 </h2>
                 <p className="text-sm text-text-subtle">
                   Solo necesitas esto. No hace falta que subas tu DNI ni tu NIF: validamos tu número y Stripe comprueba tu identidad. Cuando lo
