@@ -270,6 +270,8 @@ function formDataToApiBody(formData: ProductFormData): Record<string, unknown> {
 
     netContent:     formData.netContent,
     netContentUnit: formData.netContentUnit,
+    // null = desmarcar la exención; sin esto el backend nunca llegaba a saber que el producto es agua.
+    nutritionalExemption: formData.nutritionalExemption ?? null,
     weight:     formData.weight,
     weightUnit: formData.weightUnit,
     dimensions: formData.dimensions,
@@ -381,7 +383,7 @@ function partialProductToApiBody(product: Partial<Product>): Record<string, unkn
     'name', 'fullDescription', 'originRegion', 'originLocality', 'isSeasonal', 'seasonMonths', 'categoryId', 'subcategoryId',
     'basePrice', 'comparePrice', 'saleMode', 'measureKind', 'pricePerKgCents', 'minWeightGrams', 'weightIncrementGrams', 'hasVariants', 'sku', 'barcode', 'stock',
     'lowStockThreshold', 'trackInventory', 'allowBackorders',
-    'netContent', 'netContentUnit', 'weight', 'weightUnit', 'dimensions', 'shippingClass',
+    'netContent', 'netContentUnit', 'nutritionalExemption', 'weight', 'weightUnit', 'dimensions', 'shippingClass',
   ];
 
   for (const key of scalar) {
@@ -797,6 +799,7 @@ export async function duplicateProduct(id: string): Promise<ApiResponse<Product>
       allowBackorders:   original.allowBackorders,
       netContent:        original.netContent,
       netContentUnit:    original.netContentUnit,
+      nutritionalExemption: original.nutritionalExemption,
       weight:            original.weight,
       weightUnit:        original.weightUnit,
       dimensions:        original.dimensions,
