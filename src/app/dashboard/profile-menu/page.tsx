@@ -238,13 +238,13 @@ export default function PerfilPage() {
                         )}
                       >
                         <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center group-hover:bg-origen-pradera/10 transition-colors shrink-0">
-                          <Icon className="w-5 h-5 text-text-subtle group-hover:text-origen-pradera transition-colors" />
+                          <Icon className="w-5 h-5 text-text-subtle group-hover:text-origen-hoja-tinta transition-colors" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-origen-bosque">{item.label}</p>
                           {item.description && <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>}
                         </div>
-                        <ChevronRight className="w-4 h-4 text-border group-hover:text-origen-pradera transition-colors shrink-0" />
+                        <ChevronRight className="w-4 h-4 text-border group-hover:text-origen-hoja-tinta transition-colors shrink-0" />
                       </Link>
                     );
                   })}

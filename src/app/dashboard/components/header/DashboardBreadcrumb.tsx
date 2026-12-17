@@ -25,7 +25,7 @@ export function DashboardBreadcrumb({ fallback }: DashboardBreadcrumbProps) {
         <li>
           <Link
             href="/dashboard"
-            className="text-muted-foreground hover:text-origen-pradera transition-colors"
+            className="text-muted-foreground hover:text-origen-hoja-tinta transition-colors"
             aria-label="Ir al inicio del dashboard"
           >
             <Home className="w-4 h-4" aria-hidden="true" />
@@ -41,7 +41,7 @@ export function DashboardBreadcrumb({ fallback }: DashboardBreadcrumbProps) {
             ) : (
               <Link 
                 href={crumb.href}
-                className="text-muted-foreground hover:text-origen-pradera transition-colors"
+                className="text-muted-foreground hover:text-origen-hoja-tinta transition-colors"
               >
                 {crumb.label}
               </Link>

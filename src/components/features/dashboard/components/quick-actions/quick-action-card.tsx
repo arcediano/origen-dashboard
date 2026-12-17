@@ -64,7 +64,7 @@ export function QuickActionCard({
             )}
           </div>
           
-          <ChevronRight className="h-4 w-4 text-text-subtle transition-all group-hover:translate-x-1 group-hover:text-origen-pradera sm:h-5 sm:w-5" />
+          <ChevronRight className="h-4 w-4 text-text-subtle transition-all group-hover:translate-x-1 group-hover:text-origen-hoja-tinta sm:h-5 sm:w-5" />
         </div>
       </div>
     </Link>

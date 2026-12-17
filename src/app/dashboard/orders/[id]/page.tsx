@@ -789,13 +789,13 @@ export default function OrderDetailPage() {
                 </div>
                 <div className="space-y-1.5">
                   {order.customerEmail && (
-                    <a href={`mailto:${order.customerEmail}`} className="flex items-center gap-2 text-xs text-text-subtle hover:text-origen-pradera transition-colors">
+                    <a href={`mailto:${order.customerEmail}`} className="flex items-center gap-2 text-xs text-text-subtle hover:text-origen-hoja-tinta transition-colors">
                       <Mail className="w-3.5 h-3.5 shrink-0 text-hoja-tinta" />
                       {order.customerEmail}
                     </a>
                   )}
                   {order.customerPhone && (
-                    <a href={`tel:${order.customerPhone}`} className="flex items-center gap-2 text-xs text-text-subtle hover:text-origen-pradera transition-colors">
+                    <a href={`tel:${order.customerPhone}`} className="flex items-center gap-2 text-xs text-text-subtle hover:text-origen-hoja-tinta transition-colors">
                       <Phone className="w-3.5 h-3.5 shrink-0 text-hoja-tinta" />
                       {order.customerPhone}
                     </a>
