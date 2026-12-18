@@ -430,6 +430,9 @@ export interface Product {
   netContentUnit?: NetContentUnit;
   /** Exento de información nutricional e ingredientes (Reglamento UE 1169/2011): WATER = agua. */
   nutritionalExemption?: NutritionalExemption | null;
+  /** Motivo del último rechazo por un administrador (hasta que se reenvía a revisión). */
+  rejectionReason?: string | null;
+  rejectedAt?: string | null;
   weight?: number;
   weightUnit?: 'kg' | 'g';
   dimensions?: Dimensions;
@@ -503,6 +506,9 @@ export interface ProductFormData {
   netContentUnit?: NetContentUnit;
   /** Exento de información nutricional e ingredientes (Reglamento UE 1169/2011): WATER = agua. */
   nutritionalExemption?: NutritionalExemption | null;
+  /** Motivo del último rechazo por un administrador (hasta que se reenvía a revisión). */
+  rejectionReason?: string | null;
+  rejectedAt?: string | null;
   weight?: number;
   weightUnit?: 'kg' | 'g';
   dimensions?: Dimensions;

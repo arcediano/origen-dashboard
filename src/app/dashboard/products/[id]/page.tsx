@@ -5,6 +5,7 @@
 'use client';
 
 import { parseNetContentFix, formatNetContent } from '@/lib/net-content-fix';
+import { ProductRejectionNotice } from '@/app/dashboard/products/components/ProductRejectionNotice';
 import { AssistantResultCard } from '@/app/dashboard/products/components/AssistantResultCard';
 import { ProductStatusBadge, isHiddenFromStore } from '@/app/dashboard/products/components/ProductStatusBadge';
 import { ListingQualityCard } from '@/app/dashboard/products/components/ListingQualityCard';
@@ -982,6 +983,10 @@ export default function ProductoDetallePage() {
                   onProductUpdated={(updated) => updated && setProduct(updated)}
                 />
               </section>
+            )}
+
+            {product.status !== 'pending_approval' && (
+              <ProductRejectionNotice reason={product.rejectionReason} rejectedAt={product.rejectedAt} className="mb-4" />
             )}
 
             {product.status === 'draft' && fromAssistant && (

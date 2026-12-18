@@ -267,6 +267,8 @@ export interface ApiProduct {
   variants?: ApiProductVariant[];
   nutritionalInfo?: ApiNutritionalInfo;
   nutritionalExemption?: 'WATER' | null;
+  rejectionReason?: string | null;
+  rejectedAt?: string | null;
   certifications: ApiCertification[];
   productionInfo?: ApiProductionInfo;
   attributes: ApiProductAttribute[];
@@ -580,6 +582,8 @@ export function mapApiProductToProduct(api: ApiProduct): Product {
 
     nutritionalInfo: mapNutritionalInfo(api.nutritionalInfo),
     nutritionalExemption: api.nutritionalExemption ?? null,
+    rejectionReason: api.rejectionReason ?? null,
+    rejectedAt: api.rejectedAt ?? null,
     certifications:  (api.certifications ?? []).map(mapCertification),
     productionInfo:  mapProductionInfo(api.productionInfo),
     attributes:      (api.attributes ?? []).map(mapAttribute),
