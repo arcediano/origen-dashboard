@@ -33,14 +33,14 @@ export interface CreateAssistedProductInput {
 export interface AssistedProductStatus {
   status: 'completed' | 'in_progress' | 'failed' | 'unknown';
   productId?: string;
-  nutritionSource?: 'label' | 'usda' | null;
+  nutritionSource?: 'label' | 'usda' | 'exempt' | null;
 }
 
 export interface AssistedProductResponse {
   productId: string;
   charged: true;
   /** `usda`: valores nutricionales orientativos de un alimento genérico (no de la etiqueta); hay que revisarlos. */
-  nutritionSource: 'label' | 'usda' | null;
+  nutritionSource: 'label' | 'usda' | 'exempt' | null;
 }
 
 export const WIZARD_STEP_IDS = [
