@@ -23,6 +23,10 @@ export interface PublicationRequirementsChecklistProps {
   clientMissing: string[];
   onJumpToStep?: (step: FormStepId) => void;
   className?: string;
+  /** Cada requisito lleva un enlace explícito «Ir a <paso>» (aviso de error al publicar). */
+  explicitLinks?: boolean;
+  /** Sustituye el título («Requisitos para publicar (N pendientes)»). */
+  title?: string;
 }
 
 export function PublicationRequirementsChecklist({
@@ -30,6 +34,8 @@ export function PublicationRequirementsChecklist({
   clientMissing,
   onJumpToStep,
   className,
+  explicitLinks = false,
+  title,
 }: PublicationRequirementsChecklistProps) {
   const items = publicationStatus
     ? publicationStatus.missing.map((req) => ({
@@ -43,7 +49,7 @@ export function PublicationRequirementsChecklist({
   return (
     <div className={cn('rounded-2xl border border-origen-pradera/20 bg-origen-crema/30 p-4', className)}>
       <p className="text-xs font-semibold text-origen-bosque mb-2">
-        Requisitos para publicar ({items.length} pendiente{items.length === 1 ? '' : 's'})
+        {title ?? `Requisitos para publicar (${items.length} pendiente${items.length === 1 ? '' : 's'})`}
       </p>
       <ul className="space-y-1.5">
         {items.map((item, i) => {
@@ -63,7 +69,12 @@ export function PublicationRequirementsChecklist({
                 <Circle className="w-3 h-3 mt-0.5 shrink-0 text-feedback-warning" aria-hidden="true" />
                 <span className="text-origen-oscuro">
                   {item.message}
-                  {stepLabel && <span className="text-text-subtle"> · {stepLabel}</span>}
+                  {stepLabel && !(explicitLinks && clickable) && <span className="text-text-subtle"> · {stepLabel}</span>}
+                  {explicitLinks && clickable && stepLabel && (
+                    <span className="block mt-0.5 font-semibold text-origen-bosque underline underline-offset-2">
+                      Ir a {stepLabel} →
+                    </span>
+                  )}
                 </span>
               </button>
             </li>
