@@ -12,6 +12,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { motion, type Variants } from 'framer-motion';
 import { Package, ChevronLeft, ChevronRight, Save, Send, RefreshCw, X } from 'lucide-react';
 
+import { ProductRejectionNotice } from '../../components/ProductRejectionNotice';
 import { Badge, Button, ActionBar, PageLoader, PageError, Alert, AlertTitle, AlertDescription, appShellPaddingClass, appShellBottomOffsetClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 import { PageHeader } from '../../../components/PageHeader';
 import { HideBottomTabBar } from '@/components/shared/mobile/HideBottomTabBar';
@@ -250,6 +251,9 @@ export default function EditProductPage() {
             isPendingApproval -- si no, un producto ya enviado y esperando
             aprobación del admin mostraba "¡Todo completado!, publícalo ya"
             (hallazgo real, petición del humano, 2026-10-09). */}
+        {!isPendingApproval && (
+          <ProductRejectionNotice reason={formData.rejectionReason} rejectedAt={formData.rejectedAt} className="mt-4" />
+        )}
         {aiFeedback && (
           <div className="mt-4">
             <AiFeedbackNotice

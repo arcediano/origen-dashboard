@@ -169,6 +169,8 @@ export const productToFormData = (product: Product): ProductFormData => {
   netContent: product.netContent,
   netContentUnit: product.netContentUnit || 'g',
   nutritionalExemption: product.nutritionalExemption ?? null,
+  rejectionReason: product.rejectionReason ?? null,
+  rejectedAt: product.rejectedAt ?? null,
   sku: product.sku,
   barcode: product.barcode,
   stock: product.stock,
