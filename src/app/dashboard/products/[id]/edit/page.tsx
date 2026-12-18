@@ -125,12 +125,25 @@ export default function EditProductPage() {
     });
   };
 
+  // Al fallar el envío a revisión, lleva la vista hasta el aviso (arriba de la página): desde la barra inferior
+  // el error salía fuera de pantalla y pulsar «Publicar» parecía no hacer nada.
+  useEffect(() => {
+    if (publishStatus !== 'error') return;
+    const el = document.getElementById('publish-error');
+    if (!el) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    el.focus({ preventScroll: true });
+  }, [publishStatus, publishError]);
+
   // ─── Navegación por pasos (usado por ActionBar móvil) ─────────────────────
   const currentIndex = FORM_STEPS.findIndex(s => s.id === activeTab);
   const isFirstStep  = currentIndex === 0;
   const isLastStep   = currentIndex === FORM_STEPS.length - 1;
   const prevStep     = !isFirstStep ? FORM_STEPS[currentIndex - 1].id as FormStepId : null;
   const nextStep     = !isLastStep  ? FORM_STEPS[currentIndex + 1].id as FormStepId : null;
+  // Lo que aún exige el servidor (p. ej. ingredientes o conservación): manda sobre la comprobación del formulario.
+  const serverMissing = publicationStatus?.missing ?? [];
   const canPublish   = allStepsCompleted && (!hasCertifications || certificationsApproved);
 
   // Estado para el panel de errores del ActionBar móvil
@@ -285,7 +298,7 @@ export default function EditProductPage() {
             </Alert>
           );
         })()}
-        {formData.status === 'draft' && !isPendingApproval && allStepsCompleted && (
+        {formData.status === 'draft' && !isPendingApproval && allStepsCompleted && serverMissing.length === 0 && (
           <Alert variant="success" className="mt-4">
             <AlertTitle>¡Todo completado!</AlertTitle>
             <AlertDescription className="space-y-3">
@@ -304,14 +317,42 @@ export default function EditProductPage() {
               >
                 Publicar
               </Button>
-              {/* El resultado del envío se ve aquí mismo: antes el error solo salía en la barra inferior y, desde este
-                  botón, pulsar «Publicar» parecía no hacer nada. */}
-              {publishStatus === 'error' && (
-                <p role="alert" className="rounded-xl border border-feedback-danger/30 bg-feedback-danger-subtle p-3 text-sm text-feedback-danger-text">
-                  <span className="font-medium">No se ha podido enviar a revisión.</span>{' '}
-                  {publishError ?? 'Revisa los datos e inténtalo de nuevo.'}
-                </p>
-              )}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Lo que el servidor aún exige (p. ej. ingredientes o conservación) aunque el formulario parezca completo,
+            y el resultado de un envío fallido: con enlaces directos al paso que corrige cada cosa. El error lleva
+            la vista hasta aquí (ver el efecto sobre `publishStatus`). */}
+        {formData.status === 'draft' && !isPendingApproval && publishStatus === 'error' && (
+          <div id="publish-error" role="alert" tabIndex={-1} className="mt-4 space-y-2 rounded-2xl border border-feedback-danger/30 bg-feedback-danger-subtle p-4 text-sm text-feedback-danger-text focus:outline-none">
+            <p>
+              <span className="font-medium">No se ha podido enviar a revisión.</span>{' '}
+              {serverMissing.length === 0 ? (publishError ?? 'Revisa los datos e inténtalo de nuevo.') : 'Te falta:'}
+            </p>
+            {serverMissing.length > 0 && (
+              <PublicationRequirementsChecklist
+                publicationStatus={publicationStatus}
+                clientMissing={[]}
+                onJumpToStep={jumpToStep}
+                explicitLinks
+                title="Pendiente para publicar"
+                className="bg-surface border-feedback-danger/20"
+              />
+            )}
+          </div>
+        )}
+        {formData.status === 'draft' && !isPendingApproval && publishStatus !== 'error' && allStepsCompleted && serverMissing.length > 0 && (
+          <Alert variant="warning" className="mt-4">
+            <AlertTitle>Falta información para publicar</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <PublicationRequirementsChecklist
+                publicationStatus={publicationStatus}
+                clientMissing={[]}
+                onJumpToStep={jumpToStep}
+                explicitLinks
+                title="Pendiente para publicar"
+              />
             </AlertDescription>
           </Alert>
         )}
