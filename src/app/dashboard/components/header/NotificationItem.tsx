@@ -60,7 +60,14 @@ export function NotificationItem({
     <div
       role="button"
       tabIndex={0}
-      className="cursor-pointer transition-colors"
+      // La librería recorta la descripción (2 líneas en la bandeja, 1 en la campana): un motivo de rechazo
+      // largo quedaba cortado y el productor no veía qué corregir. En la bandeja se muestra entero; en la
+      // campana, hasta 3 líneas (el clic abre el detalle).
+      className={
+        compact
+          ? 'cursor-pointer transition-colors [&_p.line-clamp-1]:line-clamp-3'
+          : 'cursor-pointer transition-colors [&_p.line-clamp-2]:line-clamp-none'
+      }
       onClick={handleClick}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
