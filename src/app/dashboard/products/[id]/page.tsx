@@ -660,12 +660,12 @@ export default function ProductoDetallePage() {
    */
   const [fromAssistant, setFromAssistant] = useState(false);
   // `?nutrition=`: de dónde salió la nutrición — `label` (etiqueta), `usda` (orientativa) o `none` (sin datos).
-  const [nutritionSource, setNutritionSource] = useState<'label' | 'usda' | 'none' | null>(null);
+  const [nutritionSource, setNutritionSource] = useState<'label' | 'usda' | 'exempt' | 'none' | null>(null);
 
   useEffect(() => {
     if (searchParams.get('fromAssistant') === '1') setFromAssistant(true);
     const source = searchParams.get('nutrition');
-    if (source === 'label' || source === 'usda' || source === 'none') setNutritionSource(source);
+    if (source === 'label' || source === 'usda' || source === 'exempt' || source === 'none') setNutritionSource(source);
   }, [searchParams]);
 
   const dismissAssistantBanner = useCallback(() => {

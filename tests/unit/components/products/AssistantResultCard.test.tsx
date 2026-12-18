@@ -33,6 +33,12 @@ describe('temporada sugerida', () => {
     expect(season?.detail).toMatch(/junio, julio y agosto/);
     expect(season?.action?.step).toBe('production');
   });
+  it('un agua (exenta) marca la nutrición como hecha y sin acción, sin pedir añadirla', () => {
+    const nutrition = buildResultItems(base, 'exempt').find((i) => i.id === 'nutrition');
+    expect(nutrition?.done).toBe(true);
+    expect(nutrition?.action).toBeUndefined();
+    expect(nutrition?.detail).toMatch(/exentas/);
+  });
   it('si no lo es, no añade la fila', () => {
     expect(buildResultItems(base, 'usda').some((i) => i.id === 'season')).toBe(false);
   });

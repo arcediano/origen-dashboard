@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import type { Product } from '@/types/product';
 
-export type AssistantNutritionSource = 'label' | 'usda' | 'none' | null;
+export type AssistantNutritionSource = 'label' | 'usda' | 'exempt' | 'none' | null;
 
 type ResultProduct = Pick<Product, 'id' | 'basePrice' | 'hasVariants' | 'variants' | 'netContent' | 'netContentUnit'> &
   Partial<Pick<Product, 'isSeasonal' | 'seasonMonths'>>;
@@ -78,7 +78,9 @@ export function buildResultItems(product: ResultProduct, nutrition: AssistantNut
           },
         ]
       : []),
-    nutrition === 'none'
+    nutrition === 'exempt'
+      ? { id: 'nutrition', done: true, title: 'Información nutricional', detail: 'No hace falta: las aguas están exentas de tabla nutricional e ingredientes.' }
+      : nutrition === 'none'
       ? { id: 'nutrition', done: false, title: 'Información nutricional', detail: 'No hemos podido rellenarla. Añádela antes de publicar.', action: { label: 'Añadir', step: 'nutritional' } }
       : nutrition === 'usda'
         ? { id: 'nutrition', done: true, title: 'Información nutricional orientativa', detail: 'Valores por 100 g de la base pública de USDA, no de tu etiqueta: revísalos.', action: { label: 'Revisar', step: 'nutritional' } }
