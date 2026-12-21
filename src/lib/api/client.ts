@@ -279,6 +279,15 @@ async function request<T>(
             redirectToMaintenance();
             throw new GatewayError(503, getMaintenanceMessage(retryData), retryData);
           }
+          // La sesión se renovó bien: si el reintento falla por otro motivo (400 de validación, 403, 500…) ese es
+          // el error real. Antes se cerraba la sesión y se devolvía el 401 original, tapando el fallo verdadero.
+          if (retryResponse.status !== 401) {
+            const retryRaw = (retryData as { message?: string | string[] })?.message;
+            const retryMessage = Array.isArray(retryRaw)
+              ? retryRaw.join(', ')
+              : (retryRaw ?? `Error ${retryResponse.status} en ${method} ${path}`);
+            throw new GatewayError(retryResponse.status, retryMessage, retryData);
+          }
         }
         // Si el refresh (o el reintento) chocó con el mantenimiento, no es sesión caducada
         if (!getMaintenanceState().active) dispatchSessionExpired();

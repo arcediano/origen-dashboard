@@ -109,6 +109,9 @@ const omitImageFocus = (key: string, value: unknown) =>
 // 2026-10-26: ver claude-agile/proyectos/diseno-requisitos-publicacion-producto-2026-10-26.md
 // -- el backend es la fuente única de verdad, ver MODERATION_CRITERIA).
 // Los pasos opcionales (production, certifications) no bloquean la publicación.
+/** ¿Hay al menos un texto no vacío en la lista? */
+const hasText = (list?: string[] | null): boolean => !!list?.some((i) => i.trim().length > 0);
+
 const REQUIRED_STEPS_FOR_PUBLISH: FormStepId[] = [
   'basic',
   'images',
@@ -630,13 +633,17 @@ export function useProductForm(productId?: string) {
       ? savedVariantsCount > 0 && (formData.saleMode !== 'WEIGHT' || weightQuantitiesOk)
       : formData.saleMode === 'WEIGHT'
         ? (formData.pricePerKgCents ?? 0) >= MIN_PRODUCT_PRICE_EUROS * 100 && weightQuantitiesOk
-        : !!(formData.basePrice && formData.basePrice >= MIN_PRODUCT_PRICE_EUROS);
+        : !!(formData.basePrice && formData.basePrice >= MIN_PRODUCT_PRICE_EUROS) && (formData.stock ?? 0) > 0;
 
     setCompletedTabs({
       basic: !!(formData.name && formData.categoryId),
       images: !!(formData.gallery && formData.gallery.length > 0),
       pricing: pricingComplete,
-      nutritional: hasNutritionalData || !!formData.nutritionalExemption,
+      nutritional: formData.nutritionalExemption
+        ? true
+        : hasNutritionalData
+          && hasText(formData.nutritionalInfo?.ingredients)
+          && !!formData.nutritionalInfo?.storageInstructions?.trim(),
       production: hasProductionData,
       certifications: true,
     });
@@ -728,6 +735,13 @@ export function useProductForm(productId?: string) {
         // objeto (getModerationCriteriaErrors: !!p.nutritionalInfo).
         if (!formData.nutritionalInfo && !formData.nutritionalExemption) {
           errors.push('Información nutricional');
+        } else if (!formData.nutritionalExemption) {
+          // Mismos requisitos que el servidor (MODERATION_CRITERIA): ingredientes y conservación. Sin esto el
+          // formulario decía «¡Todo completado!» y el envío a revisión se rechazaba después.
+          if (!hasText(formData.nutritionalInfo?.ingredients))
+            errors.push('Ingredientes (si es un producto simple, escribe el propio producto)');
+          if (!formData.nutritionalInfo?.storageInstructions?.trim())
+            errors.push('Condiciones de conservación');
         }
         break;
       // production y certifications son pasos opcionales — no bloquean
