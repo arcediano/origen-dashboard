@@ -13,6 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import { fetchSellerOrders } from '@/lib/api/orders';
+import type { Order } from '@/types/order';
 
 type ChartPeriod = '7d' | '6m' | '1y';
 
@@ -152,6 +153,40 @@ function buildSeriesFromOrders(period: ChartPeriod, orders: Array<{ createdAt: D
   return series;
 }
 
+/** El backend limita cada página de pedidos a 50 (pedir 500 devolvía solo los 50 más recientes y recortaba el gráfico). */
+const ORDERS_PAGE_SIZE = 50;
+const MAX_ORDER_PAGES = 40;
+
+/** Fecha desde la que hacen falta pedidos: inicio del periodo anterior (el gráfico compara ambos). */
+export function chartCutoff(period: ChartPeriod, now: Date = new Date()): Date {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  if (period === '7d') {
+    const cutoff = new Date(today);
+    cutoff.setDate(today.getDate() - (PERIOD_SIZE['7d'] * 2 - 1));
+    return cutoff;
+  }
+  return addMonths(startOfMonth(today), -(PERIOD_SIZE[period] * 2 - 1));
+}
+
+/**
+ * Pide los pedidos página a página (más recientes primero) hasta cubrir el periodo anterior o agotar el listado.
+ * Devuelve null si falla la primera página.
+ */
+export async function fetchOrdersForPeriod(period: ChartPeriod) {
+  const cutoff = chartCutoff(period);
+  const all: Order[] = [];
+  for (let page = 1; page <= MAX_ORDER_PAGES; page++) {
+    const response = await fetchSellerOrders({ page, limit: ORDERS_PAGE_SIZE });
+    if (response.error || !response.data) return page === 1 ? null : all;
+    all.push(...response.data.orders);
+    const { orders, total } = response.data;
+    const oldest = orders.length ? new Date(orders[orders.length - 1].createdAt) : null;
+    if (orders.length < ORDERS_PAGE_SIZE || all.length >= total || (oldest && oldest < cutoff)) break;
+  }
+  return all;
+}
+
 export function SalesChart({ period = '6m' }: SalesChartProps) {
   const [series, setSeries] = useState<SalesPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -162,15 +197,15 @@ export function SalesChart({ period = '6m' }: SalesChartProps) {
     const loadChartData = async () => {
       setIsLoading(true);
       try {
-        const response = await fetchSellerOrders({ page: 1, limit: 500 });
-        if (!active || response.error || !response.data) {
+        const loaded = await fetchOrdersForPeriod(period);
+        if (!active || !loaded) {
           if (active) setSeries([]);
           return;
         }
 
         const computed = buildSeriesFromOrders(
           period,
-          response.data.orders.map((order) => ({
+          loaded.map((order) => ({
             createdAt: new Date(order.createdAt),
             total: order.total,
             status: order.status,

@@ -41,6 +41,24 @@ interface FlashDealFormProps {
  * campos más estrechos evita el desbordamiento sin depender de un
  * componente nuevo de la librería UX.
  */
+/**
+ * Fecha ISO (UTC) → valor «aaaa-mm-ddThh:mm» en HORA LOCAL del productor, que es lo que muestran y editan los campos.
+ * Antes se usaba `toISOString().slice(0, 16)`, que es la hora UTC: el productor veía (y enviaba) una hora 1-2 h
+ * atrasada respecto a su reloj.
+ */
+export function toLocalInput(value: Date | string): string {
+  const d = new Date(value);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Valor local «aaaa-mm-ddThh:mm» → instante ISO (UTC) para el backend, que lo interpreta como UTC si no lleva zona. */
+export function localInputToIso(value: string): string {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? value : d.toISOString();
+}
+
 function splitDateTime(value: string | undefined): { date: string; time: string } {
   if (!value) return { date: '', time: '' };
   const [date = '', time = ''] = value.split('T');
@@ -77,15 +95,15 @@ export function FlashDealForm({
       return {
         discountType: existingDeal.discountType,
         discountValue: existingDeal.discountValue,
-        startsAt: new Date(existingDeal.startsAt).toISOString().slice(0, 16),
-        endsAt: new Date(existingDeal.endsAt).toISOString().slice(0, 16),
+        startsAt: toLocalInput(existingDeal.startsAt),
+        endsAt: toLocalInput(existingDeal.endsAt),
       };
     }
     return {
       discountType: 'PERCENTAGE',
       discountValue: 10,
-      startsAt: new Date().toISOString().slice(0, 16),
-      endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+      startsAt: toLocalInput(new Date()),
+      endsAt: toLocalInput(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
     };
   });
 
@@ -153,8 +171,8 @@ export function FlashDealForm({
         const result = await updateFlashDeal(productId, existingDeal.id, {
           discountType: formData.discountType || 'PERCENTAGE',
           discountValue: formData.discountValue || 0,
-          startsAt: formData.startsAt || '',
-          endsAt: formData.endsAt || '',
+          startsAt: localInputToIso(formData.startsAt || ''),
+          endsAt: localInputToIso(formData.endsAt || ''),
         });
 
         if (result.error) {
@@ -167,8 +185,8 @@ export function FlashDealForm({
         const result = await createFlashDeal(productId, {
           discountType: formData.discountType || 'PERCENTAGE',
           discountValue: formData.discountValue || 0,
-          startsAt: formData.startsAt || '',
-          endsAt: formData.endsAt || '',
+          startsAt: localInputToIso(formData.startsAt || ''),
+          endsAt: localInputToIso(formData.endsAt || ''),
         });
 
         if (result.error) {
@@ -204,8 +222,8 @@ export function FlashDealForm({
     const result = await createFlashDeal(productId, {
       discountType: formData.discountType || 'PERCENTAGE',
       discountValue: formData.discountValue || 0,
-      startsAt: formData.startsAt || '',
-      endsAt: formData.endsAt || '',
+      startsAt: localInputToIso(formData.startsAt || ''),
+      endsAt: localInputToIso(formData.endsAt || ''),
       replaceActiveOffer: true,
     });
 
