@@ -46,3 +46,33 @@ describe('useProductForm — requisitos de publicación alineados con el servido
     expect(result.current.completedTabs.pricing).toBe(true);
   });
 });
+
+describe('useProductForm — la lista de ingredientes no se exige en productos de un solo ingrediente', () => {
+  const info = { servingSizeValue: 100, servingSizeUnit: 'g', calories: 140, ingredients: [], storageInstructions: 'Lugar fresco', allergens: [] };
+
+  it('con la subcategoría «huevos» el paso nutricional queda completo sin ingredientes', () => {
+    const { result } = renderHook(() => useProductForm());
+    act(() => {
+      result.current.handleInputChange('subcategorySlug', 'huevos');
+      result.current.handleInputChange('nutritionalInfo', info);
+    });
+    expect(result.current.getStepErrors('nutritional')).toEqual([]);
+    expect(result.current.completedTabs.nutritional).toBe(true);
+  });
+
+  it('con un queso se siguen pidiendo, y la conservación se pide siempre', () => {
+    const { result } = renderHook(() => useProductForm());
+    act(() => {
+      result.current.handleInputChange('subcategorySlug', 'quesos');
+      result.current.handleInputChange('nutritionalInfo', info);
+    });
+    expect(result.current.getStepErrors('nutritional').some((e: string) => /Ingredientes/.test(e))).toBe(true);
+
+    const huevos = renderHook(() => useProductForm());
+    act(() => {
+      huevos.result.current.handleInputChange('subcategorySlug', 'huevos');
+      huevos.result.current.handleInputChange('nutritionalInfo', { ...info, storageInstructions: '' });
+    });
+    expect(huevos.result.current.getStepErrors('nutritional')).toEqual(['Condiciones de conservación']);
+  });
+});

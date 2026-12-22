@@ -483,6 +483,8 @@ export interface ProductFormData {
   categoryName: string;
   subcategoryId?: string;
   subcategoryName?: string;
+  /** Slug de la subcategoría elegida (solo en memoria: decide si la lista de ingredientes es obligatoria). */
+  subcategorySlug?: string;
   mainImage?: ProductImage;
   gallery: ProductImage[];
   basePrice?: number;

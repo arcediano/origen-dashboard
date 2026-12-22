@@ -223,6 +223,7 @@ export function StepBasic({
                   handleChange('categoryName', cat?.name ?? '');
                   handleChange('subcategoryId', '');
                   handleChange('subcategoryName', '');
+                  handleChange('subcategorySlug', '');
                 }}
                 error={allTouched?.categoryId ? errors?.categoryId : undefined}
               >
@@ -265,6 +266,7 @@ export function StepBasic({
                       const sub = subcategories.find(s => s.id === value);
                       handleChange('subcategoryId', value);
                       handleChange('subcategoryName', sub?.name ?? '');
+                      handleChange('subcategorySlug', sub?.slug ?? '');
                     }}
                   >
                     <SelectTrigger>
