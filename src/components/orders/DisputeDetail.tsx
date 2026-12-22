@@ -11,13 +11,13 @@
 
 'use client';
 
+import { safeHttpsUrl } from '@/lib/safe-url';
 import { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { CheckCircle2, Download, Handshake, MinusCircle, XCircle } from 'lucide-react';
+import { CheckCircle2, Handshake, MinusCircle, XCircle } from 'lucide-react';
 import { Badge, Button, Textarea, toast } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import {
   fetchDisputeMessages,
   sendDisputeMessage,
@@ -37,17 +37,6 @@ const MAX_LENGTH = 2000;
 
 const formatEuro = (value: number | string) =>
   Number(value).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
-
-/** Nombre legible del adjunto a partir de su URL (último tramo de la ruta); «Adjunto N» si no hay. */
-function attachmentName(url: string, index: number): string {
-  try {
-    const last = new URL(url).pathname.split('/').filter(Boolean).pop();
-    const name = last ? decodeURIComponent(last) : '';
-    return name || `Adjunto ${index + 1}`;
-  } catch {
-    return `Adjunto ${index + 1}`;
-  }
-}
 
 /** Aspecto del panel de resolución según el veredicto (desde el punto de vista del productor). */
 const VERDICT_STYLE: Record<DisputeVerdict, { panel: string; icon: string; Icon: typeof CheckCircle2 }> = {
@@ -189,32 +178,16 @@ export function DisputeDetail({ dispute }: { dispute: Dispute }) {
                   <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-origen-bosque">{m.content}</p>
                   {m.attachments?.length > 0 && (
                     <ul className="mt-2.5 flex flex-wrap gap-2" aria-label="Archivos adjuntos">
-                      {m.attachments.map((url, i) => {
-                        const name = attachmentName(url, i);
-                        // Las disputas solo admiten fotos (la URL del medio no lleva extensión): se ven como miniatura, no como un
-                        // nombre de fichero ilegible.
-                        {
-                          return (
-                            <li key={url}>
-                              <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Foto adjunta ${i + 1}`} className="block overflow-hidden rounded-xl border border-border bg-surface-alt">
-                                {/* eslint-disable-next-line @next/next/no-img-element -- adjunto externo (CDN de medios) */}
-                                <img src={url} alt={`Foto adjunta ${i + 1}`} loading="lazy" className="h-24 w-24 object-cover" />
-                              </a>
-                            </li>
-                          );
-                        }
+                      {m.attachments.map((rawUrl, i) => {
+                        // Solo https: un adjunto con `javascript:` no se enlaza (lo escribe un tercero).
+                        const url = safeHttpsUrl(rawUrl);
+                        if (!url) return null;
+                        // Las disputas solo admiten fotos (la URL del medio no lleva extensión): se ven como miniatura.
                         return (
-                          <li key={url} className="min-w-0 max-w-full">
-                            <a
-                              href={url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              download
-                              title={`Descargar ${name}`}
-                              className={cn(TINTED_BUTTON, 'inline-flex min-h-10 max-w-full items-center gap-2 px-3 py-2 text-sm font-semibold transition-colors')}
-                            >
-                              <Download className="h-4 w-4 shrink-0 text-origen-hoja" aria-hidden />
-                              <span className="truncate">{name}</span>
+                          <li key={url}>
+                            <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Foto adjunta ${i + 1}`} className="block overflow-hidden rounded-xl border border-border bg-surface-alt">
+                              {/* eslint-disable-next-line @next/next/no-img-element -- adjunto externo (CDN de medios) */}
+                              <img src={url} alt={`Foto adjunta ${i + 1}`} loading="lazy" className="h-24 w-24 object-cover" />
                             </a>
                           </li>
                         );
