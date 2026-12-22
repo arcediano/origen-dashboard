@@ -1116,6 +1116,8 @@ export interface PublicationRequirement {
 export interface PublicationStatus {
   canPublish: boolean;
   missing: PublicationRequirement[];
+  /** Si la lista de ingredientes es obligatoria para este producto (no en aguas ni productos de un solo ingrediente). */
+  ingredientsRequired?: boolean;
 }
 
 /**

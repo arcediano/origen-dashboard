@@ -44,6 +44,7 @@ import type {
 } from '@/types/product';
 import { defaultFormData } from '@/types/product';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
+import { isSingleIngredientSubcategory } from '@/lib/products/single-ingredient';
 import {
   saveProductDraft,
   suggestSku,
@@ -502,6 +503,9 @@ export function useProductForm(productId?: string) {
   // chequeo real que bloquea el envío, ya que el id persistido no siempre
   // existe todavía (creación sin guardar aún).
   const [publicationStatus, setPublicationStatus] = useState<PublicationStatus | null>(null);
+  // ¿Hay que pedir la lista de ingredientes? Manda el servidor (producto guardado); antes de guardar, la subcategoría elegida.
+  const ingredientsNeeded =
+    publicationStatus?.ingredientsRequired ?? !isSingleIngredientSubcategory(formData.subcategorySlug);
   const [isLoadingPublicationStatus, setIsLoadingPublicationStatus] = useState(false);
 
   const persistedProductId = productId || aiDraftProductId;
@@ -642,12 +646,12 @@ export function useProductForm(productId?: string) {
       nutritional: formData.nutritionalExemption
         ? true
         : hasNutritionalData
-          && hasText(formData.nutritionalInfo?.ingredients)
+          && (!ingredientsNeeded || hasText(formData.nutritionalInfo?.ingredients))
           && !!formData.nutritionalInfo?.storageInstructions?.trim(),
       production: hasProductionData,
       certifications: true,
     });
-  }, [formData, savedVariantsCount]);
+  }, [formData, savedVariantsCount, ingredientsNeeded]);
 
   // ==========================================================================
   // SUGERENCIA DE SKU
@@ -738,7 +742,7 @@ export function useProductForm(productId?: string) {
         } else if (!formData.nutritionalExemption) {
           // Mismos requisitos que el servidor (MODERATION_CRITERIA): ingredientes y conservación. Sin esto el
           // formulario decía «¡Todo completado!» y el envío a revisión se rechazaba después.
-          if (!hasText(formData.nutritionalInfo?.ingredients))
+          if (ingredientsNeeded && !hasText(formData.nutritionalInfo?.ingredients))
             errors.push('Ingredientes (si es un producto simple, escribe el propio producto)');
           if (!formData.nutritionalInfo?.storageInstructions?.trim())
             errors.push('Condiciones de conservación');
@@ -749,7 +753,7 @@ export function useProductForm(productId?: string) {
         break;
     }
     return errors;
-  }, [formData, savedVariantsCount]);
+  }, [formData, savedVariantsCount, ingredientsNeeded]);
 
   // Errores del paso activo — para pasarlos directamente a la navegación
   const currentStepErrors = getStepErrors(activeTab);
