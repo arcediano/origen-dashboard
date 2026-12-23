@@ -28,7 +28,7 @@ import { DeclarationSection } from './DeclarationSection';
 import { RegistrationsPanel } from './RegistrationsPanel';
 import { DocumentsManager } from './DocumentsManager';
 import { GatewayError } from '@/lib/api/client';
-import { buildVerificationSteps, getVerificationSummary, type StepState } from './verification-utils';
+import { buildVerificationSteps, getVerificationSummary, splitVerificationSteps, type StepState, type VerificationStep } from './verification-utils';
 
 const STEP_ICONS: Record<string, typeof IdCard> = {
   fiscal: IdCard,
@@ -51,6 +51,41 @@ function StateIcon({ state }: { state: StepState }) {
   if (state === 'error') return <AlertCircle className="h-5 w-5" aria-hidden="true" />;
   if (state === 'waiting') return <Clock className="h-5 w-5" aria-hidden="true" />;
   return <Circle className="h-5 w-5" aria-hidden="true" />;
+}
+
+function StepRow({ step }: { step: VerificationStep }) {
+  const Icon = STEP_ICONS[step.key] ?? Circle;
+  const style = STATE_STYLE[step.state];
+  const body = (
+    <>
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${style.circle}`}>
+        <StateIcon state={step.state} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-origen-bosque">
+          <Icon className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+          <span className="truncate">{step.title}</span>
+        </span>
+        <span className="block truncate text-xs text-text-subtle">{step.state === 'error' || step.state === 'todo' ? step.description : style.label}</span>
+      </span>
+    </>
+  );
+  return (
+    <div data-testid={`verification-step-${step.key}`}>
+      {step.action ? (
+        <Link
+          href={step.action.href}
+          aria-label={`${step.title}: ${step.action.label}`}
+          className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
+        >
+          {body}
+          <span className="shrink-0 text-xs font-semibold text-hoja-tinta underline underline-offset-2">{step.action.label}</span>
+        </Link>
+      ) : (
+        <div className="flex min-h-12 items-center gap-3 px-2 py-1.5">{body}</div>
+      )}
+    </div>
+  );
 }
 
 const dateFmt = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -107,6 +142,7 @@ export default function VerificationPage() {
   const doneCount = steps.filter(isSent).length;
   const allSent = steps.filter((st) => st.key !== 'payments').every(isSent);
   const summary = data ? getVerificationSummary(data.status, allSent) : null;
+  const { next, rest, done } = splitVerificationSteps(steps);
   const progressPct = steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : 0;
 
   return (
@@ -195,42 +231,54 @@ export default function VerificationPage() {
                 </div>
               </div>
 
-              <ol aria-label="Pasos para vender" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-                {steps.map((step) => {
-                  const Icon = STEP_ICONS[step.key] ?? Circle;
-                  const style = STATE_STYLE[step.state];
-                  const body = (
-                    <>
-                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${style.circle}`}>
-                        <StateIcon state={step.state} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-sm font-semibold text-origen-bosque">
-                          <Icon className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-                          <span className="truncate">{step.title}</span>
-                        </span>
-                        <span className="block truncate text-xs text-text-subtle">{step.state === 'error' || step.state === 'todo' ? step.description : style.label}</span>
-                      </span>
-                    </>
-                  );
-                  return (
-                    <li key={step.key} data-testid={`verification-step-${step.key}`}>
-                      {step.action ? (
-                        <Link
-                          href={step.action.href}
-                          aria-label={`${step.title}: ${step.action.label}`}
-                          className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
-                        >
-                          {body}
-                          <span className="shrink-0 text-xs font-semibold text-hoja-tinta underline underline-offset-2">{step.action.label}</span>
-                        </Link>
-                      ) : (
-                        <div className="flex min-h-12 items-center gap-3 px-2 py-1.5">{body}</div>
-                      )}
+              {next && (
+                <div
+                  data-testid="verification-next-step"
+                  className="mt-4 rounded-2xl bg-origen-bosque p-4 text-white sm:p-5"
+                >
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+                    Siguiente paso
+                  </p>
+                  <h3 className="mt-1 text-base font-semibold sm:text-lg">{next.title}</h3>
+                  <p className="mt-1 text-sm text-white/80">{next.description}</p>
+                  {next.action && (
+                    <Link
+                      href={next.action.href}
+                      className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-5 text-sm font-semibold text-origen-bosque transition-colors hover:bg-origen-pastel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-origen-bosque"
+                    >
+                      {next.action.label}
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              {rest.length > 0 && (
+                <ul aria-label="Otros pasos pendientes" className="mt-3 space-y-1">
+                  {rest.map((step) => (
+                    <li key={step.key}>
+                      <StepRow step={step} />
                     </li>
-                  );
-                })}
-              </ol>
+                  ))}
+                </ul>
+              )}
+
+              {done.length > 0 && (
+                <details className="mt-3 rounded-xl bg-surface" data-testid="verification-done-steps">
+                  <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-semibold text-origen-bosque">
+                    <span>
+                      {done.length} {done.length === 1 ? 'paso completado' : 'pasos completados'}
+                    </span>
+                    <span className="text-xs font-semibold text-hoja-tinta underline underline-offset-2">Ver todos</span>
+                  </summary>
+                  <ul aria-label="Pasos completados" className="space-y-1 px-1 pb-2">
+                    {done.map((step) => (
+                      <li key={step.key}>
+                        <StepRow step={step} />
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </section>
 
             <nav aria-label="Ir a una sección" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
