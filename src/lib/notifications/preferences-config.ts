@@ -127,6 +127,12 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
         icon:        Package,
       },
       {
+        eventType:   'PRODUCT_OUT_OF_STOCK',
+        title:       'Producto agotado',
+        description: 'Aviso cuando un producto se queda sin stock y deja de poder comprarse.',
+        icon:        Package,
+      },
+      {
         eventType:   'PRODUCT_APPROVED',
         title:       'Producto aprobado',
         description: 'Tu producto ha pasado la revisión y está publicado en el catálogo.',
@@ -267,6 +273,12 @@ export const NOTIFICATION_GROUPS: NotificationEventGroup[] = [
         eventType:   'PRODUCER_PAYOUT_SENT',
         title:       'Cobro enviado a tu cuenta',
         description: 'Te avisamos cuando enviamos a tu cuenta de Stripe el cobro de un pedido, con el nº de pedido como concepto.',
+        icon:        UserCheck,
+      },
+      {
+        eventType:   'PRODUCER_PAYOUT_FAILED',
+        title:       'Pago a tu banco fallido',
+        description: 'Stripe no ha podido ingresar un pago en tu cuenta bancaria: revisa tus datos bancarios. Siempre te avisamos.',
         icon:        UserCheck,
       },
       {

@@ -50,9 +50,9 @@ describe('NOTIFICATION_GROUPS — P4/P5 nuevos eventos', () => {
     expect(promotionEvent?.title).toBe('Tu campaña está activa');
   });
 
-  it('debe contener exactamente 46 eventos en total (8 grupos)', () => {
+  it('debe contener exactamente 48 eventos en total (8 grupos)', () => {
     const totalEvents = NOTIFICATION_GROUPS.reduce((sum, g) => sum + g.events.length, 0);
-    expect(totalEvents).toBe(46);
+    expect(totalEvents).toBe(48);
     expect(NOTIFICATION_GROUPS.length).toBe(8);
   });
 
