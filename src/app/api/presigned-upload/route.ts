@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
   const entityType  = searchParams.get('entityType');
   const entityId    = searchParams.get('entityId');
   const category    = searchParams.get('category');
+  const size        = searchParams.get('size');
 
   if (!mimeType || mimeType === 'undefined' || !entityType) {
     return NextResponse.json(
@@ -51,6 +52,7 @@ export async function GET(req: NextRequest) {
   const params = new URLSearchParams({ mimeType, entityType });
   if (entityId) params.set('entityId', entityId);
   if (category)  params.set('category', category);
+  if (size)      params.set('size', size);
 
   let gatewayRes: Response;
   try {

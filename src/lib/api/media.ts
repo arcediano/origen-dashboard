@@ -71,7 +71,13 @@ export async function uploadFile(
   const rawName = (file as any)?.name;
   const resolvedMimeType =
     rawType && rawType !== 'undefined' ? rawType : guessMimeType(rawName);
-  const params = new URLSearchParams({ mimeType: resolvedMimeType, entityType, category });
+  const params = new URLSearchParams({
+    mimeType: resolvedMimeType,
+    entityType,
+    category,
+    // El backend firma el tamaño exacto en la URL de S3: no se puede subir otro.
+    size: String(file.size),
+  });
   if (options.entityId) params.set('entityId', options.entityId);
 
   let presignedRes: Response;
