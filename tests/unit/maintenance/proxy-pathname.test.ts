@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { NextRequest } from 'next/server';
-import { middleware, config } from '@/middleware';
+import { proxy as middleware, config } from '@/proxy';
 
-describe('src/middleware — x-pathname, CSP y protección de rutas (middleware único)', () => {
+describe('src/proxy — x-pathname, CSP y protección de rutas (middleware único)', () => {
   it('propaga la ruta al layout raíz sin redirigir ni exigir sesión en /maintenance', async () => {
     const res = await middleware(new NextRequest('http://localhost/mantenimiento'));
     expect(res.status).toBe(200);

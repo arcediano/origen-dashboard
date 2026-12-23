@@ -155,7 +155,7 @@ async function isValidToken(token: string): Promise<boolean> {
 
 // ─── MIDDLEWARE ───────────────────────────────────────────────────────────────
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // ─── CSP CON NONCE ────────────────────────────────────────────────────────────
