@@ -120,7 +120,7 @@ export function StepBasic({
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
-        setValidationErrors(prev => ({ ...prev, [field]: error.errors[0]?.message || '' }));
+        setValidationErrors(prev => ({ ...prev, [field]: error.issues[0]?.message || '' }));
       }
     }
   }, []);
