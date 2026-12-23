@@ -155,5 +155,11 @@ describe('Formulario de contacto de la landing', () => {
     expect(validateLead({ ...ok, email: 'no-es-email' }).email).toBeTruthy();
     expect(validateLead({ ...ok, phone: '123' }).phone).toBeTruthy();
   });
+
+  it('avisa de que la tienda se activa tras la verificación (paso 4 y pregunta en dudas habituales)', () => {
+    render(<SierraDelRinconPage />);
+    expect(screen.getByText(/Cuando tu verificación está completa, tu tienda se activa/)).toBeInTheDocument();
+    expect(screen.getByText('¿Qué necesito para empezar a vender?')).toBeInTheDocument();
+  });
 });
 
