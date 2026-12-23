@@ -9,6 +9,10 @@ import { ChevronDown } from 'lucide-react';
 
 export const LANDING_FAQS = [
   { q: '¿Cuánto tarda en aprobarse mi cuenta?', a: 'Una persona de nuestro equipo revisa cada solicitud y te responde en 24-48 horas.' },
+  {
+    q: '¿Qué necesito para empezar a vender?',
+    a: 'Registrarte es el primer paso. La venta se activa cuando completas tu verificación como vendedor: el certificado de situación censal de la AEAT, tu cuenta de cobro verificada en Stripe, una declaración responsable y, según lo que produzcas, el registro sanitario que te corresponda (por ejemplo, agricultores y apicultores no siempre lo necesitan). Mientras tanto puedes preparar tu perfil y tus productos; no se publican ni reciben pedidos hasta que la verificación esté completa.',
+  },
   { q: '¿Tengo que pagar para registrarme?', a: 'No. El alta es gratuita y no tiene permanencia.' },
   { q: '¿Y si no sé hacer fichas ni fotos?', a: 'El asistente con IA te prepara la ficha a partir de una foto y mejora tus imágenes. Tú revisas y publicas.' },
   { q: '¿Cómo cobro mis ventas?', a: 'El cliente paga con tarjeta a través de Stripe, un sistema de pago seguro, y el importe llega a tu cuenta.' },

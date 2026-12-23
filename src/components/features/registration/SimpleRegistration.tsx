@@ -604,6 +604,11 @@ export function SimpleRegistration({ onSuccess, className }: SimpleRegistrationP
                   <ArrowRight className="w-4 h-4 md:w-5 md:h-5" />
                 </span>
               </Button>
+              <p className="mt-3 max-w-md text-center text-xs leading-relaxed text-muted-foreground md:text-sm">
+                Tu solicitud se revisa en 24-48 h. Podrás vender cuando completes la verificación como vendedor
+                (certificado de situación censal, cuenta de cobro en Stripe, declaración responsable y, según tu
+                actividad, el registro sanitario que corresponda); te guiaremos paso a paso.
+              </p>
               {isSubmitted && !isFormValid && (
                 <p role="alert" className="mt-3 flex items-center gap-2 text-sm text-feedback-danger">
                   <AlertCircle className="w-4 h-4" />
