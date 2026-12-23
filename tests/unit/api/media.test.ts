@@ -48,6 +48,8 @@ describe('uploadFile', () => {
     const [presignedUrl, presignedInit] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(presignedUrl).toContain('/api/presigned-upload');
     expect(presignedUrl).toContain('mimeType=image%2Fpng');
+    // El tamaño exacto va firmado en la URL de S3: el cliente debe pedirla con `size`.
+    expect(presignedUrl).toMatch(/[?&]size=\d+/);
     expect((presignedInit as RequestInit).method).toBe('GET');
     expect((presignedInit as RequestInit).credentials).toBe('include');
 
