@@ -204,7 +204,7 @@ export function SierraSteps() {
     { title: 'Me dejas tus datos', text: 'Tu nombre, tu teléfono y qué produces, sin compromiso. También puedes escribirme por WhatsApp.' },
     { title: 'Te contacto yo', text: 'Te llamo en 1-2 días laborables, resolvemos tus dudas y, si quieres seguir, me encargo de darte de alta contigo.' },
     { title: 'Preparamos tu tienda', text: 'Subimos tus productos con ayuda del asistente de IA y cuidamos tu historia y tus fotos.' },
-    { title: 'Llega tu primera venta', text: 'Recibes el pedido, lo preparas y lo envías tú, a tu manera. Origen se encarga del cobro.' },
+    { title: 'Llega tu primera venta', text: 'Cuando tu verificación está completa, tu tienda se activa: recibes el pedido, lo preparas y lo envías tú, a tu manera. Origen se encarga del cobro.' },
   ];
   return (
     <section id="como" className="scroll-mt-4 py-16 sm:py-24" aria-labelledby="sierra-steps">
@@ -246,6 +246,7 @@ export function SierraFaq() {
   const faqs = [
     { q: '¿Cuesta algo darse de alta?', a: 'No. El alta es gratuita, sin cuota ni permanencia. Si tienes cualquier duda sobre las condiciones, te las explico yo por WhatsApp antes de que decidas nada.' },
     { q: '¿Necesito tener una web o saber de informática?', a: 'No. Con el móvil y una foto de tu producto es suficiente. El asistente de IA te prepara la ficha y yo te echo una mano con lo que haga falta.' },
+    { q: '¿Qué necesito para empezar a vender?', a: 'Para que tu tienda se active hay que completar una verificación: el certificado de situación censal de la AEAT, tu cuenta de cobro en Stripe, una declaración responsable y, según lo que produzcas, el registro sanitario que te corresponda (agricultores y apicultores no siempre lo necesitan). Mientras tanto puedes preparar tus productos, aunque no se publican hasta que esté todo. Yo te acompaño con los papeles.' },
     { q: '¿Cómo cobro mis ventas?', a: 'Con Stripe, un sistema de pago seguro. El dinero llega a tu cuenta; te explico cómo configurarla paso a paso.' },
     { q: '¿Y los envíos?', a: 'Cada productor gestiona sus pedidos y su logística: tú decides cómo y con quién enviar. Si tienes dudas, te echo una mano por WhatsApp.' },
     { q: '¿Cuántas ventas voy a conseguir?', a: 'No te voy a prometer cifras. Origen es un canal nuevo y estamos arrancando con los primeros productores de la sierra: es una forma más de darte a conocer y de conseguir alguna venta extra, sin riesgo ni permanencia.' },
