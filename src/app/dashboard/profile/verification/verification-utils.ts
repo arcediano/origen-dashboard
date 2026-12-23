@@ -191,3 +191,21 @@ export function buildVerificationSteps(
 
   return steps;
 }
+
+/**
+ * Reparte los pasos para la vista «Siguiente paso destacado»: el primero que exige acción del productor (error antes que
+ * pendiente) se destaca; el resto de pasos sin cerrar (en revisión, error, pendiente) quedan como filas compactas y los
+ * completados se agrupan aparte.
+ */
+export function splitVerificationSteps(steps: VerificationStep[]): {
+  next: VerificationStep | null;
+  rest: VerificationStep[];
+  done: VerificationStep[];
+} {
+  const next = steps.find((s) => s.state === 'error') ?? steps.find((s) => s.state === 'todo') ?? null;
+  return {
+    next,
+    rest: steps.filter((s) => s !== next && s.state !== 'done'),
+    done: steps.filter((s) => s.state === 'done'),
+  };
+}

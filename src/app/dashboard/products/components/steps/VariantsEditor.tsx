@@ -72,6 +72,16 @@ function parseValues(valuesText: string): string[] {
   return result;
 }
 
+/** Formatos habituales que rellenan el valor de una opción con un toque (el texto libre sigue disponible). */
+export const QUICK_FORMATS = ['Docena (12 ud)', 'Media docena (6 ud)', '250 g', '500 g', '1 kg'] as const;
+
+/** Añade un valor a la lista escrita por el productor sin duplicarlo (sin distinguir mayúsculas). */
+export function appendValue(valuesText: string, value: string): string {
+  const current = parseValues(valuesText);
+  if (current.some((v) => v.toLowerCase() === value.toLowerCase())) return current.join(', ');
+  return [...current, value].join(', ');
+}
+
 function comboLabel(variant: { option1Value?: string; option2Value?: string; option3Value?: string }): string {
   return [variant.option1Value, variant.option2Value, variant.option3Value].filter(Boolean).join(' / ');
 }
@@ -325,9 +335,9 @@ export function VariantsEditor({ productId, basePrice = 0, onVariantsChange }: V
         </div>
 
         <p className="text-xs text-text-subtle leading-relaxed">
-          Si el valor es una cantidad (peso, volumen…), incluye la unidad en el propio texto —
-          escribe <span className="font-medium">&quot;250g&quot;</span>, <span className="font-medium">&quot;1kg&quot;</span> o{' '}
-          <span className="font-medium">&quot;750ml&quot;</span>, no solo el número.
+          Usa los botones de formato habitual o escribe tus valores. Si es una cantidad (peso, volumen…), incluye la unidad
+          en el propio texto —<span className="font-medium"> &quot;250g&quot;</span>, <span className="font-medium">&quot;1kg&quot;</span> o{' '}
+          <span className="font-medium">&quot;750ml&quot;</span>—, no solo el número.
         </p>
 
         {optionDrafts.length === 0 ? (
@@ -368,6 +378,25 @@ export function VariantsEditor({ productId, basePrice = 0, onVariantsChange }: V
                 >
                   <Trash2 className="w-4 h-4" />
                 </Button>
+                <div className="sm:col-span-3 flex flex-wrap items-center gap-2" role="group" aria-label="Añadir formato habitual">
+                  <span className="text-xs font-medium text-text-subtle">Añadir formato habitual:</span>
+                  {QUICK_FORMATS.map((format) => (
+                    <Button
+                      key={format}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className={`${TINTED_BUTTON} min-h-11 sm:min-h-9`}
+                      onClick={() =>
+                        setOptionDrafts((prev) =>
+                          prev.map((o, i) => (i === index ? { ...o, valuesText: appendValue(o.valuesText, format) } : o)),
+                        )
+                      }
+                    >
+                      {format}
+                    </Button>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
