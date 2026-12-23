@@ -11,25 +11,25 @@ export function ProcessSection() {
     {
       number: 1,
       title: 'Registro simple',
-      description: 'Un formulario de 5 minutos, sin papeleo',
+      description: 'Un formulario de 5 minutos; la documentación te la pedimos después, paso a paso',
       icon: FileText,
     },
     {
       number: 2,
       title: 'Revisión personal',
-      description: 'Una persona del equipo valida tu perfil en 24-48h',
+      description: 'Una persona del equipo revisa tu solicitud en 24-48h',
       icon: Users,
     },
     {
       number: 3,
-      title: 'Configuración',
-      description: 'Subes tus productos con ayuda del asistente',
+      title: 'Configuración y verificación',
+      description: 'Preparas tus productos con el asistente y completas tu verificación como vendedor',
       icon: Settings,
     },
     {
       number: 4,
       title: '¡Primera venta!',
-      description: 'Recibes tus pedidos y empiezas a vender',
+      description: 'Cuando tu verificación está completa, tus productos se publican y recibes pedidos',
       icon: Package,
     },
   ];

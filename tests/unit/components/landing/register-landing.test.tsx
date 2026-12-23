@@ -53,6 +53,17 @@ describe('landing de productores', () => {
     expect(container.querySelectorAll('details')).toHaveLength(LANDING_FAQS.length);
   });
 
+  it('avisa antes de registrarse de que la venta se activa tras la verificación y qué se pedirá', () => {
+    const { container } = render(<Landing />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('completas tu verificación como vendedor');
+    const faq = LANDING_FAQS.find((f) => f.q.includes('empezar a vender'));
+    expect(faq?.a).toMatch(/situación censal/);
+    expect(faq?.a).toMatch(/Stripe/);
+    expect(faq?.a).toMatch(/declaración responsable/);
+    expect(faq?.a).toMatch(/no se publican ni reciben pedidos/);
+  });
+
   it('vende el portal: IA, cobros, envíos, panel y reseñas', () => {
     const { container } = render(<Landing />);
     const text = container.textContent ?? '';
