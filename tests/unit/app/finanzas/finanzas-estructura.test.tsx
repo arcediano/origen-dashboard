@@ -11,7 +11,8 @@ import { DASHBOARD_NAV_SECTIONS, getDashboardPageTitle } from '@/constants/sideb
 describe('Reestructura Cuenta / Finanzas', () => {
   it('Cuenta solo contiene lo personal: seguridad y perfil del productor (la cuenta de cobro está en Configuraciones; sin cobros ni facturación)', () => {
     render(<AccountPage />);
-    const hrefs = Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    // El aviso «dónde están ahora los cobros» (account-finance-pointer) sí enlaza a Finanzas: es el único enlace permitido.
+    const hrefs = Array.from(document.querySelectorAll('a:not([data-testid="account-finance-pointer"])')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(expect.arrayContaining(['/dashboard/account/security', '/dashboard/profile']));
     expect(hrefs).not.toContain('/dashboard/settings/payout-account');
     expect(hrefs).not.toContain('/dashboard/finances');

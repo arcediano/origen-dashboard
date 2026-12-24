@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { Alert } from '@arcediano/ux-library';
 import { useReturnAddressMissing } from '../hooks/use-return-address-missing';
 
-export const RETURN_ADDRESS_HREF = '/dashboard/profile/business?tab=addresses#returns';
+export const RETURN_ADDRESS_HREF = '/dashboard/profile/business?tab=direcciones#returns';
 
 export function ReturnAddressNotice({ className }: { className?: string }) {
   const missing = useReturnAddressMissing();
