@@ -4,13 +4,13 @@ import { proxy as middleware, config } from '@/proxy';
 
 describe('src/proxy — x-pathname, CSP y protección de rutas (middleware único)', () => {
   it('propaga la ruta al layout raíz sin redirigir ni exigir sesión en /maintenance', async () => {
-    const res = await middleware(new NextRequest('http://localhost/mantenimiento'));
+    const res = await middleware(new NextRequest('http://localhost/maintenance'));
     expect(res.status).toBe(200);
     expect(res.headers.get('x-middleware-request-x-pathname')).toBe('/maintenance');
   });
 
   it('añade la CSP con nonce y la propaga en la petición', async () => {
-    const res = await middleware(new NextRequest('http://localhost/mantenimiento'));
+    const res = await middleware(new NextRequest('http://localhost/maintenance'));
     const csp = res.headers.get('Content-Security-Policy') ?? '';
     expect(csp).toMatch(/script-src 'self' 'nonce-[^']+'/);
     expect(csp).toContain('blob:');
@@ -18,7 +18,7 @@ describe('src/proxy — x-pathname, CSP y protección de rutas (middleware únic
   });
 
   it('connect-src incluye los dominios de telemetría de Stripe.js (sin ellos, el Payment Element se queda cargando para siempre)', async () => {
-    const res = await middleware(new NextRequest('http://localhost/mantenimiento'));
+    const res = await middleware(new NextRequest('http://localhost/maintenance'));
     const csp = res.headers.get('Content-Security-Policy') ?? '';
     const connectSrc = csp.split(';').find((d) => d.trim().startsWith('connect-src')) ?? '';
     for (const domain of [
