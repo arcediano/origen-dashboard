@@ -141,6 +141,71 @@ export async function regenerateProductPhoto(
   }
 }
 
+/** «Mejorar con IA» en una ficha ya creada: cada llamada devuelve una PROPUESTA (no guarda nada). 1 crédito si se entrega. */
+export interface ImproveCopyProposal {
+  fullDescription: string;
+  categoryId: string;
+  categoryName: string;
+  subcategoryId: string | null;
+  subcategoryName: string | null;
+}
+
+export interface ImproveLabelProposal {
+  /** Datos leídos de la etiqueta con la forma de la ficha (alérgenos, ingredientes, valores nutricionales, conservación). */
+  nutritionalInfo: Record<string, unknown>;
+}
+
+export interface ImproveLabelImages {
+  nutrition?: { mediaType: 'image/jpeg'; data: string };
+  ingredients?: { mediaType: 'image/jpeg'; data: string };
+  conservation?: { mediaType: 'image/jpeg'; data: string };
+}
+
+/** Foto principal con fondo blanco y cuadrada a partir de la actual, ya subida (1 crédito si se entrega). */
+export async function improveProductPhoto(productId: string): Promise<RegeneratedProductPhoto> {
+  try {
+    const result = await gatewayClient.post<RegeneratedProductPhoto>(
+      `/ai-assist/products/${encodeURIComponent(productId)}/improve/photo`,
+      {},
+      { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
+    );
+    notifyAiCreditsChanged();
+    return result;
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
+/** Descripción y categoría propuestas desde lo que ya tiene la ficha (1 crédito si se entrega). */
+export async function improveProductCopy(productId: string): Promise<ImproveCopyProposal> {
+  try {
+    const result = await gatewayClient.post<ImproveCopyProposal>(
+      `/ai-assist/products/${encodeURIComponent(productId)}/improve/copy`,
+      {},
+      { timeoutMs: PROFILE_REVIEW_TIMEOUT_MS },
+    );
+    notifyAiCreditsChanged();
+    return result;
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
+/** Alérgenos, ingredientes y valores leídos de las fotos de la etiqueta (1 crédito si se lee algo). */
+export async function improveProductLabel(productId: string, images: ImproveLabelImages): Promise<ImproveLabelProposal> {
+  try {
+    const result = await gatewayClient.post<ImproveLabelProposal>(
+      `/ai-assist/products/${encodeURIComponent(productId)}/improve/label`,
+      { images },
+      { timeoutMs: ASSISTED_PRODUCT_TIMEOUT_MS },
+    );
+    notifyAiCreditsChanged();
+    return result;
+  } catch (error) {
+    throw toAiAssistError(error);
+  }
+}
+
 /** Propuesta de «cambio rápido» de un texto de la ficha señalado por la IA. */
 export interface ProductFixSuggestion {
   field: string;

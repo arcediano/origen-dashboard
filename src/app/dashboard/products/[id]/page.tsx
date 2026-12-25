@@ -9,6 +9,7 @@ import { ProductRejectionNotice } from '@/app/dashboard/products/components/Prod
 import { AssistantResultCard } from '@/app/dashboard/products/components/AssistantResultCard';
 import { ProductStatusBadge, isHiddenFromStore } from '@/app/dashboard/products/components/ProductStatusBadge';
 import { ListingQualityCard } from '@/app/dashboard/products/components/ListingQualityCard';
+import { ProductImprovementCard } from '@/app/dashboard/products/components/ProductImprovementCard';
 import { getListingQuality } from '@/lib/products/listing-quality';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
@@ -46,7 +47,7 @@ import {
   PauseCircle, Send,
 } from 'lucide-react';
 
-import { type Product } from '@/types/product';
+import { type Product, type NutritionalInfo, defaultNutritionalInfo } from '@/types/product';
 import { fetchProductById, deleteProduct, updateProduct, getPublicationStatus, type PublicationStatus } from '@/lib/api/products';
 import { AiFeedbackNotice, AiFeedbackNoticeSkeleton } from '../components/AiFeedbackNotice';
 import { PublicationBlockersList } from '../components/PublicationBlockersList';
@@ -1031,6 +1032,37 @@ export default function ProductoDetallePage() {
                   No es visible en el marketplace. Completa toda la información en el formulario de edición antes de publicarlo.
                 </AlertDescription>
               </Alert>
+            )}
+
+            {!(product.status === 'draft' && fromAssistant) && (
+              <ProductImprovementCard
+                product={product}
+                className="mb-4"
+                onApplyPhoto={async (photo) => {
+                  const res = await updateProduct(product.id, swapMainImage(product, photo));
+                  if (res.error) throw new Error(res.error);
+                  if (res.data) setProduct(res.data);
+                }}
+                onApplyCopy={async (proposal) => {
+                  const res = await updateProduct(product.id, {
+                    fullDescription: proposal.fullDescription,
+                    categoryId: proposal.categoryId,
+                    subcategoryId: proposal.subcategoryId ?? undefined,
+                  });
+                  if (res.error) throw new Error(res.error);
+                  if (res.data) setProduct(res.data);
+                }}
+                onApplyLabel={async (proposal) => {
+                  const res = await updateProduct(product.id, {
+                    nutritionalInfo: {
+                      ...(product.nutritionalInfo ?? defaultNutritionalInfo),
+                      ...(proposal.nutritionalInfo as Partial<NutritionalInfo>),
+                    },
+                  });
+                  if (res.error) throw new Error(res.error);
+                  if (res.data) setProduct(res.data);
+                }}
+              />
             )}
 
             {!(product.status === 'draft' && fromAssistant) && (
