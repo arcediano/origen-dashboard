@@ -89,7 +89,7 @@ export function NetContentField({ netContent, netContentUnit, onChange }: NetCon
         })}
       </div>
       <p className="text-xs text-muted-foreground">
-        Cantidad que lleva cada unidad (p. ej. 500 g, 1 kg, 750 ml, 6 unidades). No lo pongas en el nombre del producto. Se muestra junto al precio: «12,50 € · 500 g».
+        Lo que recibe el cliente por este precio, no tu stock. Una botella de agua: 1,5 l; un tarro de miel: 500 g; «6 ud» solo si vendes un pack de 6 unidades. No lo pongas en el nombre del producto. Se muestra junto al precio: «12,50 € · 500 g».
       </p>
     </div>
   );
