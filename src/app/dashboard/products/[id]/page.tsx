@@ -662,9 +662,12 @@ export default function ProductoDetallePage() {
   const [fromAssistant, setFromAssistant] = useState(false);
   // `?nutrition=`: de dónde salió la nutrición — `label` (etiqueta), `usda` (orientativa) o `none` (sin datos).
   const [nutritionSource, setNutritionSource] = useState<'label' | 'usda' | 'exempt' | 'none' | null>(null);
+  // `?ai=skipped`: la IA no llegó a ejecutarse (sin créditos suficientes…), no se cobró y la ficha tiene solo los datos del productor.
+  const [aiSkipped, setAiSkipped] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('fromAssistant') === '1') setFromAssistant(true);
+    if (searchParams.get('ai') === 'skipped') setAiSkipped(true);
     const source = searchParams.get('nutrition');
     if (source === 'label' || source === 'usda' || source === 'exempt' || source === 'none') setNutritionSource(source);
   }, [searchParams]);
@@ -672,6 +675,7 @@ export default function ProductoDetallePage() {
   const dismissAssistantBanner = useCallback(() => {
     setFromAssistant(false);
     setNutritionSource(null);
+    setAiSkipped(false);
     router.replace(`/dashboard/products/${productId}`);
   }, [router, productId]);
 
@@ -987,6 +991,17 @@ export default function ProductoDetallePage() {
 
             {product.status !== 'pending_approval' && (
               <ProductRejectionNotice reason={product.rejectionReason} rejectedAt={product.rejectedAt} className="mb-4" />
+            )}
+
+            {product.status === 'draft' && fromAssistant && aiSkipped && (
+              <Alert variant="warning" className="mb-4" data-testid="assistant-skipped-notice">
+                <AlertTitle>La IA no se ha podido aplicar</AlertTitle>
+                <AlertDescription>
+                  Hemos creado la ficha solo con lo que nos has contado: no se ha leído la etiqueta, ni redactado el texto,
+                  ni mejorado la foto, y no se han cobrado créditos. Completa los datos a mano, o recarga créditos y vuelve a
+                  intentarlo con otro producto.
+                </AlertDescription>
+              </Alert>
             )}
 
             {product.status === 'draft' && fromAssistant && (

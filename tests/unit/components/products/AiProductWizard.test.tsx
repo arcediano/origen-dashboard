@@ -199,6 +199,23 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     );
   });
 
+  it('si la IA no se ejecutó (charged: false) lo propaga a la ficha para avisar de que no se cobró', async () => {
+    const user = userEvent.setup();
+    createMock.mockResolvedValue({ productId: 'prod-8', charged: false, nutritionSource: null });
+    render(<AiProductWizard quota={{ used: 0, total: 3 }} onManual={onManual} />);
+
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await uploadTo('photo-product');
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.type(screen.getByLabelText('Describe tu producto'), 'Edulcorante de sobre, sin calorías');
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(await screen.findByRole('button', { name: 'Crear mi producto con IA' }));
+
+    await waitFor(() =>
+      expect(pushMock).toHaveBeenCalledWith('/dashboard/products/prod-8?fromAssistant=1&nutrition=none&ai=skipped'),
+    );
+  });
+
   it('desde el resumen se puede volver a editar un paso', async () => {
     const user = userEvent.setup();
     render(<AiProductWizard quota={null} onManual={onManual} />);
