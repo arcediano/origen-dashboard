@@ -38,7 +38,8 @@ export interface AssistedProductStatus {
 
 export interface AssistedProductResponse {
   productId: string;
-  charged: true;
+  /** `false`: la ficha se creó pero la IA no llegó a ejecutarse y no se cobraron créditos. */
+  charged: boolean;
   /** `usda`: valores nutricionales orientativos de un alimento genérico (no de la etiqueta); hay que revisarlos. */
   nutritionSource: 'label' | 'usda' | 'exempt' | null;
 }

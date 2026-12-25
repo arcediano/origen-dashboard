@@ -220,7 +220,9 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
       setIsRedirecting(true);
       // Siempre se informa de dónde salió la nutrición (label / usda / none) para que la ficha lo explique.
       const nutritionParam = `&nutrition=${result.nutritionSource ?? 'none'}`;
-      router.push(`/dashboard/products/${result.productId}?fromAssistant=1${nutritionParam}`);
+      // `charged: false`: la IA no llegó a ejecutarse (p. ej. sin créditos suficientes) y no se cobró nada; la ficha lo explica.
+      const aiParam = result.charged === false ? '&ai=skipped' : '';
+      router.push(`/dashboard/products/${result.productId}?fromAssistant=1${nutritionParam}${aiParam}`);
     } catch (error) {
       setSubmitError(friendlyError(error));
       setQuotaExceeded(error instanceof AiAssistError && error.code === 'AI_PRODUCER_QUOTA_EXCEEDED');
