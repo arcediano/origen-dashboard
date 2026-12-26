@@ -9,15 +9,15 @@ const status = {
 } as never;
 
 describe('PublicationRequirementsChecklist — enlaces explícitos', () => {
-  it('con explicitLinks muestra «Ir a Nutricional» y salta al paso', () => {
+  it('con explicitLinks muestra «Ir a Alimentaria» y salta al paso', () => {
     const onJump = vi.fn();
     render(<PublicationRequirementsChecklist publicationStatus={status} clientMissing={[]} onJumpToStep={onJump} explicitLinks title="Pendiente para publicar" />);
     expect(screen.getByText('Pendiente para publicar')).toBeTruthy();
-    fireEvent.click(screen.getByText(/Ir a Nutricional/));
+    fireEvent.click(screen.getByText(/Ir a Alimentaria/));
     expect(onJump).toHaveBeenCalledWith('nutritional');
   });
   it('sin explicitLinks no añade el enlace', () => {
     render(<PublicationRequirementsChecklist publicationStatus={status} clientMissing={[]} onJumpToStep={vi.fn()} />);
-    expect(screen.queryByText(/Ir a Nutricional/)).toBeNull();
+    expect(screen.queryByText(/Ir a Alimentaria/)).toBeNull();
   });
 });

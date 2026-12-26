@@ -34,6 +34,8 @@ const itemVariants: Variants = {
 interface ProductFormStepsProps {
   /** La información alimentaria aplica al producto (no en cosmética). */
   foodInfoApplies?: boolean;
+  /** Qué falta en el paso activo (mensajes concretos), para mostrarlo dentro del propio paso. */
+  stepErrors?: string[];
   activeTab: FormStepId;
   formData: any;
   completedTabs: Record<string, boolean>;
@@ -53,6 +55,7 @@ interface ProductFormStepsProps {
 
 export function ProductFormSteps({
   foodInfoApplies = true,
+  stepErrors = [],
   activeTab,
   formData,
   completedTabs,
@@ -111,6 +114,7 @@ export function ProductFormSteps({
             nutritionalInfo={formData.nutritionalInfo || defaultNutritionalInfo}
             onNestedChange={onNestedChange}
             nutritionalExemption={formData.nutritionalExemption ?? inferNutritionalExemption(formData.name)}
+            missingItems={stepErrors}
             notApplicable={!foodInfoApplies || isNonFoodCategory(formData.categorySlug)}
             tableOptional={isNutritionTableExempt({ name: formData.name, subcategorySlug: formData.subcategorySlug })}
             exemptionDetected={!formData.nutritionalExemption && !!inferNutritionalExemption(formData.name)}
