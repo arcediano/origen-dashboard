@@ -16,6 +16,7 @@ import {
   Tabs, TabsList, TabsTrigger, TabsContent,
 } from '@arcediano/ux-library';
 import { Tooltip } from '@arcediano/ux-library';
+import { NO_SPECIAL_STORAGE } from '@/lib/products/storage';
 import {
   FlaskConical,
   CheckCircle,
@@ -692,6 +693,12 @@ export function StepNutritional({
                     onChange={(e) => handleChange('storageInstructions', e.target.value)}
                     className="min-h-[100px] rounded-xl p-3 text-sm"
                     placeholder="Ej: Conservar en lugar fresco y seco, una vez abierto refrigerar..."
+                  />
+                  <CheckboxWithLabel
+                    checked={nutritionalInfo.storageInstructions === NO_SPECIAL_STORAGE}
+                    onCheckedChange={(v) => handleChange('storageInstructions', v === true ? NO_SPECIAL_STORAGE : '')}
+                    label="Sin condiciones especiales de conservación"
+                    description="Para productos estables que no necesitan frío. Si hay que refrigerarlos o tienen indicaciones tras abrirlos, escríbelas arriba."
                   />
                 </div>
               </div>

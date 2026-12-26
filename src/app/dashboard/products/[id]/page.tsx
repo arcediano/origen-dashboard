@@ -974,7 +974,7 @@ export default function ProductoDetallePage() {
                 <AlertDescription>
                   <p className="mb-3">Corrígelas aquí mismo o entra al paso indicado.</p>
                   <PublicationBlockersList
-                    product={{ id: product.id, hasVariants: product.hasVariants }}
+                    product={{ id: product.id, hasVariants: product.hasVariants, nutritionalInfo: product.nutritionalInfo ?? undefined }}
                     missing={pendingBlockers}
                     onProductUpdated={(updated) => updated && setProduct(updated)}
                   />
