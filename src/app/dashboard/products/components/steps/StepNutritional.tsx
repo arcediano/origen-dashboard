@@ -67,6 +67,8 @@ interface StepNutritionalProps {
   notApplicable?: boolean;
   /** Lo que falta para completar este paso (mensajes concretos). */
   missingItems?: string[];
+  /** Nombre del producto: se usa como único ingrediente cuando el productor marca «un solo ingrediente». */
+  productName?: string;
   completed?: boolean;
   /** Dentro de la pantalla de revisión del onboarding con IA: sin tarjeta ni cabecera propias. */
   embedded?: boolean;
@@ -146,6 +148,7 @@ export function StepNutritional({
   tableOptional = false,
   notApplicable = false,
   missingItems = [],
+  productName = '',
   completed,
   embedded = false,
   isPublishedProduct = false,
@@ -159,6 +162,12 @@ export function StepNutritional({
   const [activeTab, setActiveTab] = useState(tableOptional ? 'alergenos' : 'basicos');
 
   // Validar si el paso está completo
+  // «Un solo ingrediente»: la lista es solo el propio producto, así que el sistema la rellena y el productor no escribe nada.
+  const singleIngredient =
+    nutritionalInfo.ingredients.length === 1 &&
+    nutritionalInfo.ingredients[0].trim().toLowerCase() === productName.trim().toLowerCase() &&
+    productName.trim().length > 0;
+
   const hasRequiredFields = 
     (tableOptional || nutritionalInfo.servingSizeValue > 0) && 
     nutritionalInfo.ingredients.length > 0 &&
@@ -657,6 +666,19 @@ export function StepNutritional({
                     size="sm"
                   />
                 </div>
+                <CheckboxWithLabel
+                  checked={singleIngredient}
+                  disabled={!productName.trim() && !singleIngredient}
+                  onCheckedChange={(checked) =>
+                    handleChange('ingredients', checked === true ? [productName.trim()] : [])
+                  }
+                  label="Es un producto de un solo ingrediente"
+                  description={
+                    productName.trim()
+                      ? 'No tienes que escribir la lista: se mostrará el nombre del producto como único ingrediente.'
+                      : 'Pon primero el nombre del producto en el paso Básico.'
+                  }
+                />
                 <div className="space-y-3">
                   <div className="flex gap-2">
                     <Input
