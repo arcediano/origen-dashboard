@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { StepNutritional } from '@/app/dashboard/products/components/steps/StepNutritional';
 
-const base = { onNestedChange: () => {}, onExemptionChange: () => {}, completed: false };
+const base = { onNestedChange: () => {}, completed: false };
 
 describe('StepNutritional · qué falta', () => {
   it('muestra los elementos concretos que faltan', () => {
