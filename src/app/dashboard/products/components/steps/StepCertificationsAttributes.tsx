@@ -66,7 +66,7 @@ import type {
   CertificationStatus,
   CertificationCategory
 } from '@/types/product';
-import { FORM_STEPS, stepPosition } from '@/types/product';
+import { useFormSteps } from '../form-steps-context';
 import {
   getCertificationsCatalog,
   addProductCertification,
@@ -200,6 +200,7 @@ export function StepCertificationsAttributes({
   productId,
   isPublishedProduct = false,
 }: StepCertificationsAttributesProps) {
+  const formSteps = useFormSteps();
 
   const [activeTab, setActiveTab] = useState('certifications');
   const [showCertForm, setShowCertForm] = useState(false);
@@ -668,7 +669,7 @@ export function StepCertificationsAttributes({
               </Badge>
             )}
             <Badge variant="leaf" size="sm" className="flex items-center gap-1">
-              <Sparkles className="w-3 h-3" /> Paso {stepPosition('certifications')} de {FORM_STEPS.length}
+              <Sparkles className="w-3 h-3" /> Paso {formSteps.position('certifications')} de {formSteps.total}
             </Badge>
           </div>
         </div>

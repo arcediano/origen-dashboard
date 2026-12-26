@@ -47,7 +47,8 @@ import {
   Info
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ALLERGENS, FORM_STEPS, stepPosition } from '@/types/product';
+import { ALLERGENS } from '@/types/product';
+import { useFormSteps } from '../form-steps-context';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useCallback, useEffect } from 'react';
 import type { NutritionalInfo, NutritionalExemption } from '@/types/product';
@@ -146,11 +147,13 @@ export function StepNutritional({
   embedded = false,
   isPublishedProduct = false,
 }: StepNutritionalProps) {
+  const formSteps = useFormSteps();
   
   const [ingredientInput, setIngredientInput] = useState('');
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [activeTab, setActiveTab] = useState('basicos');
+  // Con la tabla nutricional opcional (anexo V) se ocultan las pestañas de ración y nutrientes: no tienen sentido.
+  const [activeTab, setActiveTab] = useState(tableOptional ? 'alergenos' : 'basicos');
 
   // Validar si el paso está completo
   const hasRequiredFields = 
@@ -211,7 +214,7 @@ export function StepNutritional({
               {isStepComplete ? <CheckCircle className="w-5 h-5" /> : <FlaskConical className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-origen-bosque truncate">Información nutricional</h2>
+              <h2 className="text-lg font-semibold text-origen-bosque truncate">{tableOptional ? 'Información alimentaria' : 'Información nutricional'}</h2>
               <p className="text-sm text-muted-foreground truncate">Obligatorio para productos alimenticios</p>
             </div>
           </div>
@@ -230,7 +233,7 @@ export function StepNutritional({
             )}
             <Badge variant="leaf" size="sm" className="flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
-              Paso {stepPosition('nutritional')} de {FORM_STEPS.length}
+              Paso {formSteps.position('nutritional')} de {formSteps.total}
             </Badge>
           </div>
         </div>
@@ -246,7 +249,7 @@ export function StepNutritional({
           </Alert>
         ) : (
         <>
-        {onExemptionChange && !exemptionDetected && (
+        {onExemptionChange && !exemptionDetected && !tableOptional && (
           <div className="mb-6 rounded-2xl border border-border-subtle bg-surface-alt p-4">
             <CheckboxWithLabel
               checked={isExempt}
@@ -271,10 +274,10 @@ export function StepNutritional({
         <>
         {tableOptional && (
           <Alert variant="info" className="mb-6">
-            <AlertTitle>La tabla nutricional es opcional en este producto</AlertTitle>
+            <AlertTitle>No necesitas tabla nutricional</AlertTitle>
             <AlertDescription>
-              Por su tipo de producto no tienes que rellenar los nutrientes (Reglamento UE 1169/2011, anexo V). Indica
-              las condiciones de conservación, los alérgenos y, si procede, los ingredientes.
+              Por su tipo de producto está exento (Reglamento UE 1169/2011, anexo V). Solo indica los alérgenos, los
+              ingredientes (si procede) y las condiciones de conservación.
             </AlertDescription>
           </Alert>
         )}
@@ -290,7 +293,7 @@ export function StepNutritional({
                   { id: 'alergenos', label: 'Alérgenos', icon: <AlertCircle className="w-4 h-4" /> },
                   { id: 'ausencias', label: 'Ausencias', icon: <Ban className="w-4 h-4" /> },
                   { id: 'ingredientes', label: 'Ingredientes', icon: <FileText className="w-4 h-4" /> },
-                ].map((tab) => (
+                ].filter((tab) => !tableOptional || !['basicos', 'nutrientes'].includes(tab.id)).map((tab) => (
                   <TabsTrigger key={tab.id} value={tab.id} className="flex items-center gap-2">
                     {tab.icon}
                     {tab.label}

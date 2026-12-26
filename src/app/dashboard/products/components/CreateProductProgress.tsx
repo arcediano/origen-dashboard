@@ -10,7 +10,8 @@
 import React from 'react';
 import { Package, Camera, DollarSign, FlaskConical, Leaf, ShoppingBag, Award, Boxes } from 'lucide-react';
 import { WizardProgress } from '@/components/shared/wizard-progress';
-import { FORM_STEPS, type FormStepId } from '@/types/product';
+import { type FormStepId } from '@/types/product';
+import { useFormSteps } from './form-steps-context';
 
 const iconMap: Record<string, React.ReactNode> = {
   Package: <Package className="w-4 h-4" />,
@@ -23,7 +24,6 @@ const iconMap: Record<string, React.ReactNode> = {
   Boxes: <Boxes className="w-4 h-4" />,
 };
 
-const PRODUCT_STEPS = FORM_STEPS.map((s) => ({ id: s.id, label: s.label, icon: iconMap[s.icon] }));
 
 export interface CreateProductProgressProps {
   /** Paso actual */
@@ -46,9 +46,11 @@ export function CreateProductProgress({
   embedded,
   className,
 }: CreateProductProgressProps) {
+  const { steps } = useFormSteps();
+  const productSteps = steps.map((s) => ({ id: s.id, label: s.label, icon: iconMap[s.icon] }));
   return (
     <WizardProgress
-      steps={PRODUCT_STEPS}
+      steps={productSteps}
       currentId={currentTab}
       completed={completedTabs}
       onStepChange={(id) => onTabChange(id as FormStepId)}

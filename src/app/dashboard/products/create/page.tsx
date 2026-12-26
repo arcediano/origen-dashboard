@@ -25,7 +25,8 @@ import { ProductFormSidebar } from '@/app/dashboard/products/components/ProductF
 import { useProductForm } from '@/hooks/useProductForm';
 import { useStepTips, KEY_FACTS_BY_STEP } from '@/hooks/useStepTips';
 import { useHideBottomTabBar } from '@/hooks/useHideBottomTabBar';
-import { FORM_STEPS, type FormStepId } from '@/types/product';
+import { type FormStepId } from '@/types/product';
+import { FormStepsProvider } from '@/app/dashboard/products/components/form-steps-context';
 import {
   toast,
   appShellPaddingClass,
@@ -70,6 +71,7 @@ export default function CreateProductPage() {
     setActiveTab,
     completedTabs,
     foodInfoApplies,
+    formSteps,
     error,
     isSaving,
     isAutoSaving,
@@ -142,11 +144,11 @@ export default function CreateProductPage() {
   // Navegación por pasos para el ActionBar móvil — mismo patrón que
   // products/[id]/edit/page.tsx (CreateProductNavigation ya no reimplementa
   // su propia barra móvil, solo el bloque de escritorio).
-  const currentIndex = FORM_STEPS.findIndex(s => s.id === activeTab);
+  const currentIndex = formSteps.findIndex(s => s.id === activeTab);
   const isFirstStep = currentIndex === 0;
-  const isLastStep = currentIndex === FORM_STEPS.length - 1;
-  const prevStep = !isFirstStep ? FORM_STEPS[currentIndex - 1].id as FormStepId : null;
-  const nextStep = !isLastStep ? FORM_STEPS[currentIndex + 1].id as FormStepId : null;
+  const isLastStep = currentIndex === formSteps.length - 1;
+  const prevStep = !isFirstStep ? formSteps[currentIndex - 1].id as FormStepId : null;
+  const nextStep = !isLastStep ? formSteps[currentIndex + 1].id as FormStepId : null;
   const canPublish = allStepsCompleted && (!hasCertifications || certificationsApproved);
 
   const BLOCKING_STEPS: FormStepId[] = ['basic', 'images', 'pricing'];
@@ -170,6 +172,7 @@ export default function CreateProductPage() {
   useHideBottomTabBar();
 
   return (
+    <FormStepsProvider steps={formSteps}>
     <div className="w-full">
       {/* Elementos decorativos — solo desktop */}
       {/* Adorno: recortado en su propio contenedor para que no genere scroll horizontal. */}
@@ -484,5 +487,6 @@ export default function CreateProductPage() {
       />
 
     </div>
+    </FormStepsProvider>
   );
 }

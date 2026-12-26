@@ -35,7 +35,7 @@ import {
   Package, Truck, TrendingDown, TrendingUp, Boxes, Layers, Scale, Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { FORM_STEPS, stepPosition } from '@/types/product';
+import { useFormSteps } from '../form-steps-context';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
 import { measureUnits } from '@/lib/products/quantity-format';
 import { formatNetContent, stockUnitInfo } from '@/lib/net-content-fix';
@@ -62,6 +62,7 @@ export function StepPricingInventory({
   productId,
   onVariantsChange,
 }: StepPricingInventoryProps) {
+  const formSteps = useFormSteps();
   const [priceTouched, setPriceTouched] = useState(false);
 
   const hasVariants = !!formData?.hasVariants;
@@ -113,7 +114,7 @@ export function StepPricingInventory({
           )}
           <Badge variant="leaf" size="sm" className="flex items-center gap-1">
             <Sparkles className="w-3 h-3" />
-            Paso {stepPosition('pricing')} de {FORM_STEPS.length}
+            Paso {formSteps.position('pricing')} de {formSteps.total}
           </Badge>
         </div>
       </div>
