@@ -14,8 +14,11 @@ import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { updateProduct, updateProductStock, type PublicationRequirement } from '@/lib/api/products';
-import { FORM_STEPS } from '@/types/product';
+import { FORM_STEPS, defaultNutritionalInfo } from '@/types/product';
 import type { Product } from '@/types/product';
+import { cn } from '@/lib/utils';
+import { NO_SPECIAL_STORAGE } from '@/lib/products/storage';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 function InlineNumberFix({
   id,
@@ -107,12 +110,48 @@ function InlineNumberFix({
   );
 }
 
+/** «Sin condiciones especiales»: lo confirma el productor con un toque (la IA no lo inventa). */
+function NoSpecialStorageButton({
+  productId,
+  nutritionalInfo,
+  onProductUpdated,
+}: {
+  productId: string;
+  nutritionalInfo?: Product['nutritionalInfo'];
+  onProductUpdated?: (updated?: Product) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    const res = await updateProduct(productId, {
+      nutritionalInfo: { ...(nutritionalInfo ?? defaultNutritionalInfo), storageInstructions: NO_SPECIAL_STORAGE },
+    });
+    setBusy(false);
+    if (res.error) setError(res.error);
+    else onProductUpdated?.(res.data);
+  };
+  return (
+    <div className="space-y-1.5">
+      <Button type="button" variant="secondary" onClick={save} loading={busy} className={cn('w-full', TINTED_BUTTON)}>
+        Sin condiciones especiales de conservación
+      </Button>
+      {error && (
+        <p role="alert" className="text-xs text-feedback-danger-text">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function PublicationBlockersList({
   product,
   missing,
   onProductUpdated,
 }: {
-  product: Pick<Product, 'id' | 'hasVariants'>;
+  product: Pick<Product, 'id' | 'hasVariants'> & Partial<Pick<Product, 'nutritionalInfo'>>;
   missing: PublicationRequirement[];
   /** Tras guardar stock/precio: el padre recarga el producto y el estado de publicación. */
   onProductUpdated?: (updated?: Product) => void;
@@ -120,56 +159,81 @@ export function PublicationBlockersList({
   const hasVariants = product.hasVariants === true;
   const editBase = `/dashboard/products/${product.id}/edit`;
 
+  const isInline = (req: PublicationRequirement) => !hasVariants && (req.id === 'stock' || req.id === 'price');
+  const inline = missing.filter(isInline);
+  // Lo que se arregla en el mismo paso del formulario va junto, con un solo botón (no uno por línea).
+  const groups = new Map<string, PublicationRequirement[]>();
+  for (const req of missing.filter((r) => !isInline(r))) {
+    groups.set(req.stepId, [...(groups.get(req.stepId) ?? []), req]);
+  }
+
   return (
     <ul className="space-y-2.5" data-testid="publication-blockers">
-      {missing.map((req) => {
-        const stepLabel = FORM_STEPS.find((s) => s.id === req.stepId)?.label;
-        const inlineStock = req.id === 'stock' && !hasVariants;
-        const inlinePrice = req.id === 'price' && !hasVariants;
+      {inline.map((req) => (
+        <li key={req.id} className="rounded-2xl border border-border-subtle bg-surface-alt p-3 text-foreground sm:p-4">
+          {req.id === 'stock' ? (
+            <InlineNumberFix
+              id={`fix-${req.id}`}
+              label="Stock disponible"
+              hint="Indica cuántas unidades tienes para vender (mayor que 0)."
+              unit="uds"
+              step="1"
+              min="1"
+              onSave={async (n) => {
+                const res = await updateProductStock(product.id, 'set', Math.floor(n));
+                if (res.error) return res.error;
+                onProductUpdated?.(res.data);
+                return null;
+              }}
+            />
+          ) : (
+            <InlineNumberFix
+              id={`fix-${req.id}`}
+              label="Precio"
+              hint="Precio de venta al público, IVA incluido (mayor que 0)."
+              unit="€"
+              step="0.01"
+              min="0.01"
+              onSave={async (n) => {
+                const res = await updateProduct(product.id, { basePrice: n });
+                if (res.error) return res.error;
+                onProductUpdated?.(res.data);
+                return null;
+              }}
+            />
+          )}
+        </li>
+      ))}
+      {[...groups.entries()].map(([stepId, reqs]) => {
+        const stepLabel = FORM_STEPS.find((s) => s.id === stepId)?.label;
         return (
-          <li key={req.id} className="rounded-2xl border border-border bg-surface p-3 text-foreground">
-            {inlineStock ? (
-              <InlineNumberFix
-                id={`fix-${req.id}`}
-                label="Stock disponible"
-                hint="Indica cuántas unidades tienes para vender (mayor que 0)."
-                unit="uds"
-                step="1"
-                min="1"
-                onSave={async (n) => {
-                  const res = await updateProductStock(product.id, 'set', Math.floor(n));
-                  if (res.error) return res.error;
-                  onProductUpdated?.(res.data);
-                  return null;
-                }}
-              />
-            ) : inlinePrice ? (
-              <InlineNumberFix
-                id={`fix-${req.id}`}
-                label="Precio"
-                hint="Precio de venta al público, IVA incluido (mayor que 0)."
-                unit="€"
-                step="0.01"
-                min="0.01"
-                onSave={async (n) => {
-                  const res = await updateProduct(product.id, { basePrice: n });
-                  if (res.error) return res.error;
-                  onProductUpdated?.(res.data);
-                  return null;
-                }}
-              />
-            ) : (
-              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                <p className="text-sm text-foreground">{req.message}</p>
-                <Link
-                  href={`${editBase}?step=${req.stepId}`}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-origen-hoja hover:underline sm:min-h-0"
-                >
-                  {stepLabel ? `Ir a «${stepLabel}»` : 'Corregir'}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
+          <li
+            key={stepId}
+            className="space-y-3 rounded-2xl border border-border-subtle bg-surface-alt p-3 text-foreground sm:flex sm:items-center sm:justify-between sm:gap-4 sm:space-y-0 sm:p-4"
+          >
+            <ul className="space-y-2">
+              {reqs.map((req) => (
+                <li key={req.id} className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-feedback-warning-text" aria-hidden="true" />
+                  <span className="text-sm leading-snug text-foreground">{req.message}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:max-w-xs">
+            {reqs.some((r) => r.id === 'storage') && product.nutritionalInfo !== undefined && (
+              <NoSpecialStorageButton productId={product.id} nutritionalInfo={product.nutritionalInfo} onProductUpdated={onProductUpdated} />
             )}
+            <Link
+              href={`${editBase}?step=${stepId}`}
+              className={cn(
+                'inline-flex min-h-11 w-full items-center justify-center gap-1.5 px-4 text-sm font-semibold',
+                TINTED_BUTTON,
+              )}
+            >
+              {stepLabel ? `Completar «${stepLabel}»` : 'Corregir'}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            </div>
           </li>
         );
       })}
