@@ -27,7 +27,7 @@ import {
 import { ProductFormSteps } from '../../components/ProductFormSteps';
 import { ProductFormSidebar } from '../../components/ProductFormSidebar';
 
-import { useProductForm } from '@/hooks/useProductForm';
+import { useProductForm, REQUIRED_STEPS_FOR_PUBLISH } from '@/hooks/useProductForm';
 import { useAiFeedback } from '@/hooks/useAiFeedback';
 import { AiFeedbackNotice } from '../../components/AiFeedbackNotice';
 import { useStepTips, KEY_FACTS_BY_STEP } from '@/hooks/useStepTips';
@@ -288,8 +288,9 @@ export default function EditProductPage() {
           </div>
         )}
         {formData.status === 'draft' && !isPendingApproval && !allStepsCompleted && (() => {
+          // Solo los pasos obligatorios: Producción y Certificaciones son opcionales y no impiden publicar.
           const pendingSteps = Object.entries(completedTabs)
-            .filter(([, done]) => !done)
+            .filter(([id, done]) => !done && (REQUIRED_STEPS_FOR_PUBLISH as string[]).includes(id))
             .map(([id]) => FORM_STEPS.find(s => s.id === id)?.label)
             .filter(Boolean);
           return (
