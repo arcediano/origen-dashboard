@@ -752,7 +752,7 @@ export function useProductForm(productId?: string) {
           // Mismos requisitos que el servidor (MODERATION_CRITERIA): ingredientes y conservación. Sin esto el
           // formulario decía «¡Todo completado!» y el envío a revisión se rechazaba después.
           if (ingredientsNeeded && !hasText(formData.nutritionalInfo?.ingredients))
-            errors.push('Ingredientes (si es un producto simple, escribe el propio producto)');
+            errors.push('Ingredientes (o marca «Es un producto de un solo ingrediente»)');
           if (!formData.nutritionalInfo?.storageInstructions?.trim())
             errors.push('Condiciones de conservación');
         }

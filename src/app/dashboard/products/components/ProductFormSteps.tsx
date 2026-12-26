@@ -115,6 +115,7 @@ export function ProductFormSteps({
             onNestedChange={onNestedChange}
             nutritionalExemption={formData.nutritionalExemption ?? inferNutritionalExemption(formData.name)}
             missingItems={stepErrors}
+            productName={formData.name}
             notApplicable={!foodInfoApplies || isNonFoodCategory(formData.categorySlug)}
             tableOptional={isNutritionTableExempt({ name: formData.name, subcategorySlug: formData.subcategorySlug })}
             exemptionDetected={!formData.nutritionalExemption && !!inferNutritionalExemption(formData.name)}
