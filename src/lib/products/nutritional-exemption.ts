@@ -29,6 +29,11 @@ const NUTRITION_TABLE_EXEMPT_SUBCATEGORY_SLUGS: ReadonlySet<string> = new Set([
   'vinagres',
   // Edulcorantes de mesa (anexo V, punto 6).
   'edulcorantes',
+  // Café, té e infusiones sin ingredientes añadidos (anexo V, punto 7).
+  'cafe-te-infusiones',
+  // Bebidas de más de 1,2 % vol. (art. 16.4): sin tabla ni ingredientes. El vino NO (Reglamento UE 2021/2117).
+  'cervezas-artesanas',
+  'licores-destilados',
 ]);
 
 /** ¿La tabla nutricional es opcional? Aguas, subcategorías del anexo V y edulcorantes de mesa, decididos por la categoría. */
