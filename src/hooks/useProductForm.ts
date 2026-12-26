@@ -45,6 +45,7 @@ import type {
 import { defaultFormData } from '@/types/product';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
 import { isSingleIngredientSubcategory } from '@/lib/products/single-ingredient';
+import { inferNutritionalExemption } from '@/lib/products/nutritional-exemption';
 import {
   saveProductDraft,
   suggestSku,
@@ -245,7 +246,7 @@ export const formDataToProduct = (formData: ProductFormData): Partial<Product> =
     // en "Formato de venta".
     netContent: formData.netContent,
     netContentUnit: formData.netContentUnit,
-    nutritionalExemption: formData.nutritionalExemption ?? null,
+    nutritionalExemption: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name)) ?? null,
     sku: formData.sku,
     barcode: formData.barcode,
     stock: formData.stock,
@@ -257,7 +258,7 @@ export const formDataToProduct = (formData: ProductFormData): Partial<Product> =
     dimensions: formData.dimensions,
     shippingClass: formData.shippingClass,
     // Un producto exento (agua) no envía información nutricional: no se le pide y no debe guardarse una vacía.
-    nutritionalInfo: formData.nutritionalExemption ? undefined : formData.nutritionalInfo,
+    nutritionalInfo: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name)) ? undefined : formData.nutritionalInfo,
     certifications: formData.certifications,
     productionInfo: formData.productionInfo,
     attributes: formData.attributes,
@@ -643,7 +644,7 @@ export function useProductForm(productId?: string) {
       basic: !!(formData.name && formData.categoryId),
       images: !!(formData.gallery && formData.gallery.length > 0),
       pricing: pricingComplete,
-      nutritional: formData.nutritionalExemption
+      nutritional: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name))
         ? true
         : hasNutritionalData
           && (!ingredientsNeeded || hasText(formData.nutritionalInfo?.ingredients))
@@ -737,9 +738,10 @@ export function useProductForm(productId?: string) {
         // Información nutricional pasó a obligatoria para publicar (petición
         // del humano, 2026-10-26) -- el backend exige solo que exista el
         // objeto (getModerationCriteriaErrors: !!p.nutritionalInfo).
-        if (!formData.nutritionalInfo && !formData.nutritionalExemption) {
+        const exempt = !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.name));
+        if (!formData.nutritionalInfo && !exempt) {
           errors.push('Información nutricional');
-        } else if (!formData.nutritionalExemption) {
+        } else if (!exempt) {
           // Mismos requisitos que el servidor (MODERATION_CRITERIA): ingredientes y conservación. Sin esto el
           // formulario decía «¡Todo completado!» y el envío a revisión se rechazaba después.
           if (ingredientsNeeded && !hasText(formData.nutritionalInfo?.ingredients))

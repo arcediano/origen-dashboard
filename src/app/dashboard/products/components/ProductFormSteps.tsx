@@ -12,6 +12,7 @@ import { StepBasic } from './steps/StepBasic';
 import { StepImages } from './steps/StepImages';
 import { StepPricingInventory } from './steps/StepPricingInventory';
 import { StepNutritional } from './steps/StepNutritional';
+import { inferNutritionalExemption } from '@/lib/products/nutritional-exemption';
 import { StepProduction } from './steps/StepProduction';
 import { StepCertificationsAttributes } from './steps/StepCertificationsAttributes';
 
@@ -106,7 +107,8 @@ export function ProductFormSteps({
           <StepNutritional
             nutritionalInfo={formData.nutritionalInfo || defaultNutritionalInfo}
             onNestedChange={onNestedChange}
-            nutritionalExemption={formData.nutritionalExemption ?? null}
+            nutritionalExemption={formData.nutritionalExemption ?? inferNutritionalExemption(formData.name)}
+            exemptionDetected={!formData.nutritionalExemption && !!inferNutritionalExemption(formData.name)}
             onExemptionChange={(value) => onInputChange('nutritionalExemption', value)}
             completed={completedTabs.nutritional}
             isPublishedProduct={isPublishedProduct}

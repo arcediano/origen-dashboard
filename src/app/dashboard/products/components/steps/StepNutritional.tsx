@@ -58,6 +58,8 @@ interface StepNutritionalProps {
   /** Exención de información nutricional e ingredientes (agua). Sin `onExemptionChange` (p. ej. dentro del onboarding con IA) no se ofrece. */
   nutritionalExemption?: NutritionalExemption | null;
   onExemptionChange?: (value: NutritionalExemption | null) => void;
+  /** La exención la ha deducido el sistema por el nombre del producto: no se pide marcarla ni se puede quitar. */
+  exemptionDetected?: boolean;
   completed?: boolean;
   /** Dentro de la pantalla de revisión del onboarding con IA: sin tarjeta ni cabecera propias. */
   embedded?: boolean;
@@ -133,6 +135,7 @@ export function StepNutritional({
   onNestedChange,
   nutritionalExemption = null,
   onExemptionChange,
+  exemptionDetected = false,
   completed,
   embedded = false,
   isPublishedProduct = false,
@@ -227,7 +230,7 @@ export function StepNutritional({
         </div>
         )}
 
-        {onExemptionChange && (
+        {onExemptionChange && !exemptionDetected && (
           <div className="mb-6 rounded-2xl border border-border-subtle bg-surface-alt p-4">
             <CheckboxWithLabel
               checked={isExempt}
@@ -240,7 +243,9 @@ export function StepNutritional({
 
         {isExempt ? (
           <Alert variant="info">
-            <AlertTitle>No hace falta información nutricional</AlertTitle>
+            <AlertTitle>
+              {exemptionDetected ? 'Hemos detectado que es un agua: no hace falta información nutricional' : 'No hace falta información nutricional'}
+            </AlertTitle>
             <AlertDescription>
               Este producto queda exento de tabla nutricional, ingredientes y conservación. Si es un agua mineral natural,
               añade entre las imágenes una foto de la etiqueta con su composición analítica (sustancias características).
