@@ -1118,6 +1118,8 @@ export interface PublicationStatus {
   missing: PublicationRequirement[];
   /** Si la lista de ingredientes es obligatoria para este producto (no en aguas ni productos de un solo ingrediente). */
   ingredientsRequired?: boolean;
+  /** Si la tabla nutricional es opcional (aguas, anexo V del Reglamento 1169/2011, edulcorantes de mesa). */
+  nutritionTableExempt?: boolean;
 }
 
 /**

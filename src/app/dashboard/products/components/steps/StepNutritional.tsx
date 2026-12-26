@@ -60,6 +60,8 @@ interface StepNutritionalProps {
   onExemptionChange?: (value: NutritionalExemption | null) => void;
   /** La exención la ha deducido el sistema por el nombre del producto: no se pide marcarla ni se puede quitar. */
   exemptionDetected?: boolean;
+  /** La tabla nutricional es opcional para este producto (anexo V del Reglamento 1169/2011): conservación, alérgenos e ingredientes se siguen pidiendo. */
+  tableOptional?: boolean;
   completed?: boolean;
   /** Dentro de la pantalla de revisión del onboarding con IA: sin tarjeta ni cabecera propias. */
   embedded?: boolean;
@@ -136,6 +138,7 @@ export function StepNutritional({
   nutritionalExemption = null,
   onExemptionChange,
   exemptionDetected = false,
+  tableOptional = false,
   completed,
   embedded = false,
   isPublishedProduct = false,
@@ -148,7 +151,7 @@ export function StepNutritional({
 
   // Validar si el paso está completo
   const hasRequiredFields = 
-    nutritionalInfo.servingSizeValue > 0 && 
+    (tableOptional || nutritionalInfo.servingSizeValue > 0) && 
     nutritionalInfo.ingredients.length > 0 &&
     (nutritionalInfo.storageInstructions ?? '').trim().length > 0;
 
@@ -252,6 +255,16 @@ export function StepNutritional({
             </AlertDescription>
           </Alert>
         ) : (
+        <>
+        {tableOptional && (
+          <Alert variant="info" className="mb-6">
+            <AlertTitle>La tabla nutricional es opcional en este producto</AlertTitle>
+            <AlertDescription>
+              Por su tipo de producto no tienes que rellenar los nutrientes (Reglamento UE 1169/2011, anexo V). Indica
+              las condiciones de conservación, los alérgenos y, si procede, los ingredientes.
+            </AlertDescription>
+          </Alert>
+        )}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           {/* Pestañas de navegación — degradado a la derecha como pista de que
               hay más pestañas fuera de pantalla en móvil (5 no caben a 375px) */}
@@ -709,6 +722,7 @@ export function StepNutritional({
               </div>
           </TabsContent>
         </Tabs>
+        </>
         )}
 
         {/* Badge de información */}

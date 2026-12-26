@@ -45,7 +45,7 @@ import type {
 import { defaultFormData } from '@/types/product';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
 import { isSingleIngredientSubcategory } from '@/lib/products/single-ingredient';
-import { inferNutritionalExemption } from '@/lib/products/nutritional-exemption';
+import { inferNutritionalExemption, isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
 import {
   saveProductDraft,
   suggestSku,
@@ -507,6 +507,10 @@ export function useProductForm(productId?: string) {
   // ¿Hay que pedir la lista de ingredientes? Manda el servidor (producto guardado); antes de guardar, la subcategoría elegida.
   const ingredientsNeeded =
     publicationStatus?.ingredientsRequired ?? !isSingleIngredientSubcategory(formData.subcategorySlug);
+  // ¿La tabla nutricional es opcional? (anexo V). Manda el servidor; antes de guardar, el nombre y la subcategoría.
+  const tableExempt =
+    publicationStatus?.nutritionTableExempt ??
+    isNutritionTableExempt({ name: formData.name, subcategorySlug: formData.subcategorySlug });
   const [isLoadingPublicationStatus, setIsLoadingPublicationStatus] = useState(false);
 
   const persistedProductId = productId || aiDraftProductId;
@@ -646,13 +650,13 @@ export function useProductForm(productId?: string) {
       pricing: pricingComplete,
       nutritional: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name))
         ? true
-        : hasNutritionalData
+        : (hasNutritionalData || tableExempt)
           && (!ingredientsNeeded || hasText(formData.nutritionalInfo?.ingredients))
           && !!formData.nutritionalInfo?.storageInstructions?.trim(),
       production: hasProductionData,
       certifications: true,
     });
-  }, [formData, savedVariantsCount, ingredientsNeeded]);
+  }, [formData, savedVariantsCount, ingredientsNeeded, tableExempt]);
 
   // ==========================================================================
   // SUGERENCIA DE SKU
@@ -739,7 +743,7 @@ export function useProductForm(productId?: string) {
         // del humano, 2026-10-26) -- el backend exige solo que exista el
         // objeto (getModerationCriteriaErrors: !!p.nutritionalInfo).
         const exempt = !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.name));
-        if (!formData.nutritionalInfo && !exempt) {
+        if (!formData.nutritionalInfo && !exempt && !tableExempt) {
           errors.push('Información nutricional');
         } else if (!exempt) {
           // Mismos requisitos que el servidor (MODERATION_CRITERIA): ingredientes y conservación. Sin esto el
@@ -755,7 +759,7 @@ export function useProductForm(productId?: string) {
         break;
     }
     return errors;
-  }, [formData, savedVariantsCount, ingredientsNeeded]);
+  }, [formData, savedVariantsCount, ingredientsNeeded, tableExempt]);
 
   // Errores del paso activo — para pasarlos directamente a la navegación
   const currentStepErrors = getStepErrors(activeTab);
