@@ -65,6 +65,8 @@ interface StepNutritionalProps {
   tableOptional?: boolean;
   /** El producto no es alimento (cosmética): no lleva información nutricional, ingredientes ni conservación alimentaria. */
   notApplicable?: boolean;
+  /** Lo que falta para completar este paso (mensajes concretos). */
+  missingItems?: string[];
   completed?: boolean;
   /** Dentro de la pantalla de revisión del onboarding con IA: sin tarjeta ni cabecera propias. */
   embedded?: boolean;
@@ -143,6 +145,7 @@ export function StepNutritional({
   exemptionDetected = false,
   tableOptional = false,
   notApplicable = false,
+  missingItems = [],
   completed,
   embedded = false,
   isPublishedProduct = false,
@@ -272,6 +275,18 @@ export function StepNutritional({
           </Alert>
         ) : (
         <>
+        {missingItems.length > 0 && (
+          <Alert variant="warning" className="mb-6" data-testid="nutritional-missing">
+            <AlertTitle>Para completar este paso falta</AlertTitle>
+            <AlertDescription>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {missingItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
         {tableOptional && (
           <Alert variant="info" className="mb-6">
             <AlertTitle>No necesitas tabla nutricional</AlertTitle>

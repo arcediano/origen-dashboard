@@ -301,8 +301,21 @@ export default function EditProductPage() {
             <Alert variant="warning" className="mt-4">
               <AlertTitle>Borrador — este producto no se puede publicar todavía</AlertTitle>
               <AlertDescription>
-                Pasos pendientes: <span className="font-medium">{pendingSteps.join(', ')}</span>.
-                Complétalos para poder publicar el producto.
+                {requiredStepErrors.length > 0 ? (
+                  <>
+                    Para poder publicarlo te falta:
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5" data-testid="draft-missing-list">
+                      {requiredStepErrors.map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <>
+                    Pasos pendientes: <span className="font-medium">{pendingSteps.join(', ')}</span>.
+                    Complétalos para poder publicar el producto.
+                  </>
+                )}
               </AlertDescription>
             </Alert>
           );
@@ -426,6 +439,7 @@ export default function EditProductPage() {
             className={`scroll-mt-24 outline-none lg:col-span-2 space-y-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 64)} lg:pb-0`}
           >
             <ProductFormSteps
+              stepErrors={currentStepErrors}
               foodInfoApplies={foodInfoApplies}
               activeTab={activeTab}
               formData={formData}

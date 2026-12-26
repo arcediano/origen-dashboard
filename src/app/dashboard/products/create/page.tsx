@@ -277,6 +277,7 @@ export default function CreateProductPage() {
                   los propios consejos útiles del alta manual (ver
                   useStepTips). */}
               <ProductFormSteps
+                stepErrors={currentStepErrors}
                 foodInfoApplies={foodInfoApplies}
                 activeTab={activeTab}
                 formData={formData}

@@ -541,7 +541,7 @@ export const FORM_STEPS = [
   // pedir nada dos veces. Conserva el id 'pricing' (no uno nuevo) para no
   // tener que migrar completedTabs/REQUIRED_STEPS_FOR_PUBLISH guardados.
   { id: 'pricing', label: 'Precio e inventario', icon: 'DollarSign' },
-  { id: 'nutritional', label: 'Nutricional', icon: 'FlaskConical' },
+  { id: 'nutritional', label: 'Alimentaria', icon: 'FlaskConical' },
   { id: 'production', label: 'Producción', icon: 'Leaf' },
   // Certificaciones se mantiene como ÚLTIMO paso a propósito: create/page.tsx,
   // [id]/edit/page.tsx y CreateProductNavigation.tsx derivan "¿es el último
