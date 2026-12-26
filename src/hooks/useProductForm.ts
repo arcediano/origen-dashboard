@@ -247,7 +247,7 @@ export const formDataToProduct = (formData: ProductFormData): Partial<Product> =
     // en "Formato de venta".
     netContent: formData.netContent,
     netContentUnit: formData.netContentUnit,
-    nutritionalExemption: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name)) ?? null,
+    nutritionalExemption: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug)) ?? null,
     sku: formData.sku,
     barcode: formData.barcode,
     stock: formData.stock,
@@ -259,7 +259,7 @@ export const formDataToProduct = (formData: ProductFormData): Partial<Product> =
     dimensions: formData.dimensions,
     shippingClass: formData.shippingClass,
     // Un producto exento (agua) no envía información nutricional: no se le pide y no debe guardarse una vacía.
-    nutritionalInfo: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name)) ? undefined : formData.nutritionalInfo,
+    nutritionalInfo: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug)) ? undefined : formData.nutritionalInfo,
     certifications: formData.certifications,
     productionInfo: formData.productionInfo,
     attributes: formData.attributes,
@@ -509,13 +509,13 @@ export function useProductForm(productId?: string) {
   const ingredientsNeeded =
     publicationStatus?.ingredientsRequired ??
     (!isSingleIngredientSubcategory(formData.subcategorySlug) &&
-      !isNutritionTableExempt({ name: formData.name, subcategorySlug: formData.subcategorySlug }));
+      !isNutritionTableExempt({ subcategorySlug: formData.subcategorySlug }));
   // ¿Aplica la información alimentaria? No en cosmética. Manda el servidor; antes de guardar, la categoría elegida.
   const foodInfoApplies = publicationStatus?.foodInfoApplies ?? !isNonFoodCategory(formData.categorySlug);
   // ¿La tabla nutricional es opcional? (anexo V). Manda el servidor; antes de guardar, el nombre y la subcategoría.
   const tableExempt =
     publicationStatus?.nutritionTableExempt ??
-    isNutritionTableExempt({ name: formData.name, subcategorySlug: formData.subcategorySlug });
+    isNutritionTableExempt({ subcategorySlug: formData.subcategorySlug });
   const [isLoadingPublicationStatus, setIsLoadingPublicationStatus] = useState(false);
 
   const persistedProductId = productId || aiDraftProductId;
@@ -653,7 +653,7 @@ export function useProductForm(productId?: string) {
       basic: !!(formData.name && formData.categoryId),
       images: !!(formData.gallery && formData.gallery.length > 0),
       pricing: pricingComplete,
-      nutritional: !foodInfoApplies || (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name))
+      nutritional: !foodInfoApplies || (formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug))
         ? true
         : (hasNutritionalData || tableExempt)
           && (!ingredientsNeeded || hasText(formData.nutritionalInfo?.ingredients))
@@ -747,7 +747,7 @@ export function useProductForm(productId?: string) {
         // Información nutricional pasó a obligatoria para publicar (petición
         // del humano, 2026-10-26) -- el backend exige solo que exista el
         // objeto (getModerationCriteriaErrors: !!p.nutritionalInfo).
-        const exempt = !foodInfoApplies || !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.name));
+        const exempt = !foodInfoApplies || !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug));
         if (!formData.nutritionalInfo && !exempt && !tableExempt) {
           errors.push('Información nutricional');
         } else if (!exempt) {
@@ -967,7 +967,7 @@ export function useProductForm(productId?: string) {
 
   // El paso «Información nutricional» se quita cuando no tiene sentido: cosmética (no es alimento) y aguas (exentas de todo).
   const nutritionalStepHidden =
-    !foodInfoApplies || !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.name));
+    !foodInfoApplies || !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug));
   const formSteps = useMemo(() => getVisibleFormSteps(nutritionalStepHidden), [nutritionalStepHidden]);
   useEffect(() => {
     if (nutritionalStepHidden && activeTab === 'nutritional') setActiveTab('production');

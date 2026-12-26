@@ -262,7 +262,7 @@ export function StepNutritional({
         {isExempt ? (
           <Alert variant="info">
             <AlertTitle>
-              {exemptionDetected ? 'Hemos detectado que es un agua: no hace falta información nutricional' : 'No hace falta información nutricional'}
+              {exemptionDetected ? 'Por su categoría (Aguas) no hace falta información nutricional' : 'No hace falta información nutricional'}
             </AlertTitle>
             <AlertDescription>
               Este producto queda exento de tabla nutricional, ingredientes y conservación. Si es un agua mineral natural,
