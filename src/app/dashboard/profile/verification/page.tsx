@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
-import { Button, PageLoader, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
+import { Alert, AlertDescription, AlertTitle, PageLoader, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { getMyVerification, type SellerVerificationView } from '@/lib/api/onboarding';
@@ -62,11 +62,11 @@ function StepRow({ step }: { step: VerificationStep }) {
         <StateIcon state={step.state} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-origen-bosque">
-          <Icon className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-          <span className="truncate">{step.title}</span>
+        <span className="flex items-start gap-1.5 text-sm font-semibold leading-snug text-origen-bosque">
+          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
+          <span>{step.title}</span>
         </span>
-        <span className="block truncate text-xs text-text-subtle">{step.state === 'error' || step.state === 'todo' ? step.description : style.label}</span>
+        <span className="block text-xs leading-snug text-text-subtle">{step.state === 'error' || step.state === 'todo' ? step.description : style.label}</span>
       </span>
     </>
   );
@@ -161,13 +161,10 @@ export default function VerificationPage() {
         </div>
 
         {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-2xl border border-feedback-danger/30 border-l-4 border-l-feedback-danger bg-surface-alt p-4 shadow-subtle"
-          >
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-feedback-danger" aria-hidden="true" />
-            <p className="text-sm text-origen-bosque">{error}</p>
-          </div>
+          <Alert variant="error">
+            <AlertTitle>No se pudo cargar la verificación</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
 
         {data && summary && (
@@ -175,7 +172,7 @@ export default function VerificationPage() {
             <section
               aria-labelledby="verification-status"
               data-testid="verification-status-card"
-              className="rounded-[28px] border border-border-subtle bg-surface-alt p-4 shadow-subtle sm:p-6"
+              className="rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-subtle sm:p-6"
             >
               <div className="flex items-start gap-3 sm:gap-4">
                 <span
@@ -236,7 +233,7 @@ export default function VerificationPage() {
                   data-testid="verification-next-step"
                   className="mt-4 rounded-2xl bg-origen-bosque p-4 text-white sm:p-5"
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-white/80">
                     Siguiente paso
                   </p>
                   <h3 className="mt-1 text-base font-semibold sm:text-lg">{next.title}</h3>
