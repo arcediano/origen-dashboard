@@ -221,6 +221,7 @@ export function StepBasic({
                   const cat = categories.find(c => c.id === value);
                   handleChange('categoryId', value);
                   handleChange('categoryName', cat?.name ?? '');
+                  handleChange('categorySlug', cat?.slug ?? '');
                   handleChange('subcategoryId', '');
                   handleChange('subcategoryName', '');
                   handleChange('subcategorySlug', '');

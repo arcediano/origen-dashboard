@@ -40,3 +40,10 @@ export function isNutritionTableExempt(p: { name?: string | null; subcategorySlu
   const normalized = (p.name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return SWEETENER_NAME_PATTERN.test(normalized);
 }
+
+/** Categorías principales que no son alimento (cosmética): no llevan información nutricional, ingredientes ni conservación alimentaria. */
+const NON_FOOD_CATEGORY_SLUGS: ReadonlySet<string> = new Set(['cosmetica']);
+
+export function isNonFoodCategory(slug?: string | null): boolean {
+  return !!slug && NON_FOOD_CATEGORY_SLUGS.has(slug);
+}

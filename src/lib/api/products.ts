@@ -1120,6 +1120,8 @@ export interface PublicationStatus {
   ingredientsRequired?: boolean;
   /** Si la tabla nutricional es opcional (aguas, anexo V del Reglamento 1169/2011, edulcorantes de mesa). */
   nutritionTableExempt?: boolean;
+  /** Si la información alimentaria (nutricional, ingredientes, conservación) aplica: no en cosmética. */
+  foodInfoApplies?: boolean;
 }
 
 /**

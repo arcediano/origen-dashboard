@@ -69,6 +69,7 @@ export default function CreateProductPage() {
     activeTab,
     setActiveTab,
     completedTabs,
+    foodInfoApplies,
     error,
     isSaving,
     isAutoSaving,
@@ -273,6 +274,7 @@ export default function CreateProductPage() {
                   los propios consejos útiles del alta manual (ver
                   useStepTips). */}
               <ProductFormSteps
+                foodInfoApplies={foodInfoApplies}
                 activeTab={activeTab}
                 formData={formData}
                 completedTabs={completedTabs}

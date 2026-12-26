@@ -62,6 +62,8 @@ interface StepNutritionalProps {
   exemptionDetected?: boolean;
   /** La tabla nutricional es opcional para este producto (anexo V del Reglamento 1169/2011): conservación, alérgenos e ingredientes se siguen pidiendo. */
   tableOptional?: boolean;
+  /** El producto no es alimento (cosmética): no lleva información nutricional, ingredientes ni conservación alimentaria. */
+  notApplicable?: boolean;
   completed?: boolean;
   /** Dentro de la pantalla de revisión del onboarding con IA: sin tarjeta ni cabecera propias. */
   embedded?: boolean;
@@ -139,6 +141,7 @@ export function StepNutritional({
   onExemptionChange,
   exemptionDetected = false,
   tableOptional = false,
+  notApplicable = false,
   completed,
   embedded = false,
   isPublishedProduct = false,
@@ -233,6 +236,16 @@ export function StepNutritional({
         </div>
         )}
 
+        {notApplicable ? (
+          <Alert variant="info">
+            <AlertTitle>Este paso no aplica a tu producto</AlertTitle>
+            <AlertDescription>
+              Los productos de cosmética no son alimentos: no necesitas información nutricional, ingredientes
+              alimentarios ni condiciones de conservación. Puedes continuar con el siguiente paso.
+            </AlertDescription>
+          </Alert>
+        ) : (
+        <>
         {onExemptionChange && !exemptionDetected && (
           <div className="mb-6 rounded-2xl border border-border-subtle bg-surface-alt p-4">
             <CheckboxWithLabel
@@ -722,6 +735,8 @@ export function StepNutritional({
               </div>
           </TabsContent>
         </Tabs>
+        </>
+        )}
         </>
         )}
 
