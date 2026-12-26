@@ -16,6 +16,7 @@ import { ProfileSectionList, type ProfileSection } from './components/ProfileSec
 import { useProducerProfile } from '@/components/features/dashboard/hooks';
 import { useAuth } from '@/contexts/AuthContext';
 import { useReadiness } from '@/contexts/ReadinessContext';
+import { getPublicStoreUrl } from '@/lib/store-url';
 import { getProducerProfile, type ProducerProfileData } from '@/lib/api/producers';
 
 export default function ProfilePage() {
@@ -131,6 +132,7 @@ export default function ProfilePage() {
         logoUrl={logoUrl}
         completion={completion}
         pendingItems={pendingItems}
+        storeUrl={readiness?.producerStatus === 'ACTIVE' ? getPublicStoreUrl(authUser?.producerCode) : null}
       />
       <div className="mb-5 sm:mb-6" />
 
