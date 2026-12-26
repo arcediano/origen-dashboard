@@ -114,7 +114,7 @@ const omitImageFocus = (key: string, value: unknown) =>
 /** ¿Hay al menos un texto no vacío en la lista? */
 const hasText = (list?: string[] | null): boolean => !!list?.some((i) => i.trim().length > 0);
 
-const REQUIRED_STEPS_FOR_PUBLISH: FormStepId[] = [
+export const REQUIRED_STEPS_FOR_PUBLISH: FormStepId[] = [
   'basic',
   'images',
   'pricing',
