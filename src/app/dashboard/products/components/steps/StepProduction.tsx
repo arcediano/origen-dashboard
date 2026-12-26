@@ -36,7 +36,7 @@ import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import type { ProductionInfo } from '@/types/product';
-import { FORM_STEPS, stepPosition } from '@/types/product';
+import { useFormSteps } from '../form-steps-context';
 import { SENSITIVE_FIELD_LABELS } from '@/lib/constants/sensitiveFields';
 import {
   AUTONOMOUS_COMMUNITY_CODES,
@@ -147,6 +147,7 @@ export function StepProduction({
   embedded = false,
   isPublishedProduct = false,
 }: StepProductionProps) {
+  const formSteps = useFormSteps();
   
   const [activeTab, setActiveTab] = useState('story');
   const [selectedPractice, setSelectedPractice] = useState<string | null>(null);
@@ -230,7 +231,7 @@ export function StepProduction({
             )}
             <Badge variant="leaf" size="sm" className="flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
-              Paso {stepPosition('production')} de {FORM_STEPS.length}
+              Paso {formSteps.position('production')} de {formSteps.total}
             </Badge>
           </div>
         </div>

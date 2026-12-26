@@ -9,7 +9,8 @@ import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Save, Send, RefreshCw, Shield, CheckCircle, AlertCircle, XCircle, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@arcediano/ux-library';
-import { FORM_STEPS, type FormStepId } from '@/types/product';
+import { type FormStepId } from '@/types/product';
+import { useFormSteps } from './form-steps-context';
 
 // ============================================================================
 // TIPOS - CORREGIDOS CON FormStepId
@@ -89,6 +90,7 @@ export function CreateProductNavigation({
   className,
 }: CreateProductNavigationProps) {
   const [showStepErrors, setShowStepErrors] = useState(false);
+  const { steps: FORM_STEPS } = useFormSteps();
 
   const currentIndex = FORM_STEPS.findIndex(s => s.id === currentTab);
   const isFirstStep = currentIndex === 0;

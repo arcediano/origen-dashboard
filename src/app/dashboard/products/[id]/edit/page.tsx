@@ -33,6 +33,7 @@ import { AiFeedbackNotice } from '../../components/AiFeedbackNotice';
 import { useStepTips, KEY_FACTS_BY_STEP } from '@/hooks/useStepTips';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { FORM_STEPS, type FormStepId } from '@/types/product';
+import { FormStepsProvider } from '../../components/form-steps-context';
 import { SENSITIVE_FIELD_LABELS } from '@/lib/constants/sensitiveFields';
 
 // ─── Animaciones ──────────────────────────────────────────────────────────────
@@ -55,6 +56,7 @@ export default function EditProductPage() {
     setActiveTab,
     completedTabs,
     foodInfoApplies,
+    formSteps,
     isLoading,
     error,
     isSaving,
@@ -139,11 +141,11 @@ export default function EditProductPage() {
   }, [publishStatus, publishError]);
 
   // ─── Navegación por pasos (usado por ActionBar móvil) ─────────────────────
-  const currentIndex = FORM_STEPS.findIndex(s => s.id === activeTab);
+  const currentIndex = formSteps.findIndex(s => s.id === activeTab);
   const isFirstStep  = currentIndex === 0;
-  const isLastStep   = currentIndex === FORM_STEPS.length - 1;
-  const prevStep     = !isFirstStep ? FORM_STEPS[currentIndex - 1].id as FormStepId : null;
-  const nextStep     = !isLastStep  ? FORM_STEPS[currentIndex + 1].id as FormStepId : null;
+  const isLastStep   = currentIndex === formSteps.length - 1;
+  const prevStep     = !isFirstStep ? formSteps[currentIndex - 1].id as FormStepId : null;
+  const nextStep     = !isLastStep  ? formSteps[currentIndex + 1].id as FormStepId : null;
   // Lo que aún exige el servidor (p. ej. ingredientes o conservación): manda sobre la comprobación del formulario.
   const serverMissing = publicationStatus?.missing ?? [];
   const canPublish   = allStepsCompleted && (!hasCertifications || certificationsApproved);
@@ -181,6 +183,7 @@ export default function EditProductPage() {
   if (error) return <PageError title="Error al cargar" message={error} onRetry={reloadProduct} />;
 
   return (
+    <FormStepsProvider steps={formSteps}>
     <div className="w-full">
       {/* Elementos decorativos — solo desktop */}
       {/* Adorno: recortado en su propio contenedor para que no genere scroll horizontal. */}
@@ -660,6 +663,6 @@ export default function EditProductPage() {
       />
 
     </div>
+    </FormStepsProvider>
   );
 }
-

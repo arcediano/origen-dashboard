@@ -43,6 +43,7 @@ import type {
   Product
 } from '@/types/product';
 import { defaultFormData } from '@/types/product';
+import { getVisibleFormSteps } from '@/app/dashboard/products/components/form-steps-context';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
 import { isSingleIngredientSubcategory } from '@/lib/products/single-ingredient';
 import { inferNutritionalExemption, isNonFoodCategory, isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
@@ -962,6 +963,14 @@ export function useProductForm(productId?: string) {
     }
   }, [formData, productId]);
 
+  // El paso «Información nutricional» se quita cuando no tiene sentido: cosmética (no es alimento) y aguas (exentas de todo).
+  const nutritionalStepHidden =
+    !foodInfoApplies || !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.name));
+  const formSteps = useMemo(() => getVisibleFormSteps(nutritionalStepHidden), [nutritionalStepHidden]);
+  useEffect(() => {
+    if (nutritionalStepHidden && activeTab === 'nutritional') setActiveTab('production');
+  }, [nutritionalStepHidden, activeTab]);
+
   // ==========================================================================
   // RETURN
   // ==========================================================================
@@ -973,6 +982,7 @@ export function useProductForm(productId?: string) {
     setActiveTab,
     completedTabs,
     foodInfoApplies,
+    formSteps,
     
     // UI States
     isLoading,

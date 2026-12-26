@@ -25,7 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import { IMAGE_QUALITY_PRESETS, getImageQualityHint } from '@/lib/validations/image-quality';
 import type { ProductImage } from '@/types/product';
-import { FORM_STEPS, stepPosition } from '@/types/product';
+import { useFormSteps } from '../form-steps-context';
 import { SENSITIVE_FIELD_LABELS } from '@/lib/constants/sensitiveFields';
 
 interface StepImagesProps {
@@ -94,6 +94,7 @@ export function StepImages({
   isPublishedProduct = false,
   mode = 'create',
 }: StepImagesProps) {
+  const formSteps = useFormSteps();
   // La imagen principal es la marcada `isMain` (o la primera de la galería)
   const mainImage = gallery.find((img) => img.isMain) ?? gallery[0];
   const canSetFocus = !!mainImage?.url && !mainImage.uploading && !mainImage.error;
@@ -135,7 +136,7 @@ export function StepImages({
             )}
             <Badge variant="leaf" size="sm" className="flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
-              Paso {stepPosition('images')} de {FORM_STEPS.length}
+              Paso {formSteps.position('images')} de {formSteps.total}
             </Badge>
           </div>
         </div>

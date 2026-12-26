@@ -24,7 +24,7 @@ import { fetchCategoriesTree, type CategoryTree } from '@/lib/api/categories';
 import { useState, useCallback, useEffect } from 'react';
 import { z } from 'zod';
 import { SENSITIVE_FIELD_LABELS } from '@/lib/constants/sensitiveFields';
-import { FORM_STEPS, stepPosition } from '@/types/product';
+import { useFormSteps } from '../form-steps-context';
 import { ensureRichTextHtml, getVisibleTextLength } from '@/lib/html-sanitizer';
 
 // ============================================================================
@@ -85,6 +85,7 @@ export function StepBasic({
   embedded = false,
   isPublishedProduct = false,
 }: StepBasicProps) {
+  const formSteps = useFormSteps();
   
   const [localTouched, setLocalTouched] = useState<Record<string, boolean>>({});
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -164,7 +165,7 @@ export function StepBasic({
             )}
             <Badge variant="leaf" size="sm" className="flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
-              Paso {stepPosition('basic')} de {FORM_STEPS.length}
+              Paso {formSteps.position('basic')} de {formSteps.total}
             </Badge>
           </div>
         </div>
