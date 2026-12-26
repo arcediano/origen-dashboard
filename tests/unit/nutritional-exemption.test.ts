@@ -13,7 +13,7 @@ describe('inferNutritionalExemption (por subcategoría, no por nombre)', () => {
 });
 
 describe('isNutritionTableExempt (anexo V)', () => {
-  it.each(['frutas-frescas', 'verduras-hortalizas', 'setas-frescas', 'huevos', 'carnes-frescas', 'pescado-fresco', 'mariscos-crustaceos', 'especias-hierbas', 'sales-especiales', 'vinagres', 'edulcorantes', 'aguas'])(
+  it.each(['frutas-frescas', 'verduras-hortalizas', 'setas-frescas', 'huevos', 'carnes-frescas', 'pescado-fresco', 'mariscos-crustaceos', 'especias-hierbas', 'sales-especiales', 'vinagres', 'edulcorantes', 'cafe-te-infusiones', 'cervezas-artesanas', 'licores-destilados', 'aguas'])(
     '%s no exige tabla nutricional',
     (slug) => expect(isNutritionTableExempt({ subcategorySlug: slug })).toBe(true),
   );
