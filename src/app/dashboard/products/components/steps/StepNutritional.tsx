@@ -300,8 +300,8 @@ export function StepNutritional({
           <Alert variant="info" className="mb-6">
             <AlertTitle>No necesitas tabla nutricional</AlertTitle>
             <AlertDescription>
-              Por su tipo de producto está exento (Reglamento UE 1169/2011, anexo V). Solo indica los alérgenos, los
-              ingredientes (si procede) y las condiciones de conservación.
+              Por su tipo de producto está exento (Reglamento UE 1169/2011, anexo V). Solo indica los alérgenos y las
+              condiciones de conservación. Los ingredientes son opcionales.
             </AlertDescription>
           </Alert>
         )}
@@ -654,7 +654,7 @@ export function StepNutritional({
                     <Label className="text-sm font-medium">
                       Ingredientes
                     </Label>
-                    <span className="text-feedback-danger">*</span>
+                    {!tableOptional && <span className="text-feedback-danger">*</span>}
                     {isPublishedProduct && (
                       <div className="p-2 -m-2">
                         <SensitiveFieldIndicator fieldName="ingredients" />
