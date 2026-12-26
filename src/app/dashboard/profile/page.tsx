@@ -2,37 +2,21 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { 
   User, 
   Store, 
   FileBadge,
-  ChevronRight
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { Card, CardContent, CardHeader, CardTitle, PageLoader } from '@arcediano/ux-library';
-import { Badge, Button } from '@arcediano/ux-library';
+import { PageLoader } from '@arcediano/ux-library';
+import { SellChecklistCard } from '@/components/features/verification/SellChecklistCard';
 import { ProfileVisibilityCard } from './components/ProfileVisibilityCard';
 import { ProfileHubHero } from './components/ProfileHubHero';
+import { ProfileSectionList, type ProfileSection } from './components/ProfileSectionList';
 import { useProducerProfile } from '@/components/features/dashboard/hooks';
 import { useAuth } from '@/contexts/AuthContext';
 import { useReadiness } from '@/contexts/ReadinessContext';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { getProducerProfile, type ProducerProfileData } from '@/lib/api/producers';
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      type: "spring" as const,
-      stiffness: 300,
-      damping: 25
-    }
-  }
-};
 
 export default function ProfilePage() {
   const { producer, isLoading } = useProducerProfile();
@@ -84,32 +68,58 @@ export default function ProfilePage() {
       ].every((check) => check.passed)
     : Boolean(producer?.categories && producer.categories.length > 0);
 
-  // Certificaciones/documentos legales obligatorios (CIF, SEGURO_RC,
-  // MANIPULADOR_ALIMENTOS) — cualquier estado distinto de VERIFIED cuenta
-  // como pendiente (PENDING, MISSING o REJECTED).
-  const certificationsPending = readiness
-    ? Object.values(readiness.documentChecks).filter((status) => status !== 'VERIFIED').length
-    : 0;
+  // Documentación y verificación: el estado real es el de la verificación del vendedor (los bloqueos del backend),
+  // no el de los documentos sueltos (CIF, seguro…), que ya no son obligatorios para vender.
+  const docsPending = (readiness?.blockers ?? []).some(
+    (b) => b.startsWith('VERIFICATION_NOT_COMPLETE') || b.startsWith('DOCUMENT_'),
+  );
+  const docsDone = !docsPending;
 
-  // La barra de completitud debe reflejar exactamente las 3 secciones de
-  // abajo -- antes usaba producer.profileCompletenessPercent, una métrica
-  // de backend independiente de estos 3 checks, y podía marcar 100% con
-  // secciones realmente pendientes (p. ej. certificaciones).
+  // La barra de completitud refleja exactamente las 3 secciones de abajo.
   const totalTrackedItems = 3;
-  const completedTrackedItems = [personalVerified, businessVerified, certificationsPending === 0]
-    .filter(Boolean).length;
+  const completedTrackedItems = [personalVerified, businessVerified, docsDone].filter(Boolean).length;
   const pendingItems = totalTrackedItems - completedTrackedItems;
   const completion = Math.round((completedTrackedItems / totalTrackedItems) * 100);
+
+  const sections: ProfileSection[] = [
+    {
+      href: '/dashboard/profile/personal',
+      icon: User,
+      title: 'Información personal',
+      description: 'Datos personales, contacto y dirección.',
+      done: personalVerified,
+      doneLabel: 'Completo',
+      pendingLabel: 'Pendiente',
+    },
+    {
+      href: '/dashboard/profile/business',
+      icon: Store,
+      title: 'Mi negocio',
+      description: 'Empresa, ubicación, categorías, logo y cabecera de tu tienda.',
+      done: businessVerified,
+      doneLabel: 'Completo',
+      pendingLabel: 'Pendiente',
+    },
+    {
+      href: '/dashboard/profile/verification',
+      icon: FileBadge,
+      title: 'Documentación y verificación',
+      description: 'Registros sanitarios, certificaciones y declaración responsable.',
+      done: docsDone,
+      doneLabel: 'Al día',
+      pendingLabel: 'Pendiente',
+    },
+  ];
 
   return (
     <div className="w-full">
       <PageHeader
         title="Perfil del productor"
-        description="Gestiona la identidad de tu negocio, datos personales y certificaciones"
+        description="Gestiona la identidad de tu negocio, tus datos personales y tu documentación"
         badgeIcon={User}
         badgeText="Negocio"
         tooltip="Perfil del productor"
-        tooltipDetailed="Administra la identidad comercial de tu tienda, los datos personales del productor y las certificaciones necesarias."
+        tooltipDetailed="Administra la identidad comercial de tu tienda, los datos personales del productor y la documentación necesaria para vender."
       />
 
       <div className="container mx-auto px-4 pb-6 sm:px-6 sm:pb-8 lg:px-8 lg:pb-10">
@@ -127,154 +137,11 @@ export default function ProfilePage() {
       {/* ── Cómo destacar en la sección Productores y en «Historias que merece la pena conocer» ── */}
       <ProfileVisibilityCard profile={business ?? (businessLoaded ? null : undefined)} className="mb-5 sm:mb-6" />
 
-      {/* ── Móvil: lista de navegación nativa ── */}
-      <div className="lg:hidden rounded-2xl border border-border-subtle overflow-hidden bg-surface-alt divide-y divide-border-subtle">
+      {/* ── Lo que falta para vender, con acción directa (el mismo bloque que la home) ── */}
+      <SellChecklistCard hideWhenVisible className="mb-5 sm:mb-6" />
 
-        <Link href="/dashboard/profile/personal" className="flex items-center gap-3 px-4 py-4 active:bg-surface-alt transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-origen-pradera/10 flex items-center justify-center shrink-0">
-            <User className="w-5 h-5 text-hoja-tinta" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[15px] font-semibold text-origen-bosque leading-tight">Información personal</p>
-            <p className="text-xs text-text-subtle mt-0.5">Datos personales, contacto y dirección</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Badge variant={personalVerified ? 'success' : 'warning'} size="xs">{personalVerified ? 'Verificado' : 'Pendiente'}</Badge>
-            <ChevronRight className="w-4 h-4 text-text-subtle" />
-          </div>
-        </Link>
-
-        <Link href="/dashboard/profile/business" className="flex items-center gap-3 px-4 py-4 active:bg-surface-alt transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-origen-pradera/10 flex items-center justify-center shrink-0">
-            <Store className="w-5 h-5 text-hoja-tinta" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[15px] font-semibold text-origen-bosque leading-tight">Mi negocio</p>
-            <p className="text-xs text-text-subtle mt-0.5">Empresa, ubicación y datos comerciales</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Badge variant={businessVerified ? 'success' : 'warning'} size="xs">{businessVerified ? 'Verificado' : 'Pendiente'}</Badge>
-            <ChevronRight className="w-4 h-4 text-text-subtle" />
-          </div>
-        </Link>
-
-        <Link href="/dashboard/profile/certifications" className="flex items-center gap-3 px-4 py-4 active:bg-surface-alt transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-origen-pradera/10 flex items-center justify-center shrink-0">
-            <FileBadge className="w-5 h-5 text-hoja-tinta" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[15px] font-semibold text-origen-bosque leading-tight">Certificaciones</p>
-            <p className="text-xs text-text-subtle mt-0.5">Certificaciones de calidad y documentos legales</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Badge variant={certificationsPending > 0 ? 'warning' : 'success'} size="xs">
-              {certificationsPending > 0 ? `${certificationsPending} pendientes` : 'Al día'}
-            </Badge>
-            <ChevronRight className="w-4 h-4 text-text-subtle" />
-          </div>
-        </Link>
-
-      </div>
-
-      {/* ── Desktop: grid de cards ── */}
-      <div className="hidden lg:grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-
-        {/* CARD 1: Información personal */}
-        <motion.div variants={itemVariants} initial="hidden" animate="visible" className="flex">
-          <Card className="hover:shadow-lg transition-all group flex flex-col w-full">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <User className="w-5 h-5 text-hoja-tinta" />
-                  Información personal
-                </CardTitle>
-                <Badge variant={personalVerified ? 'success' : 'warning'} size="xs">{personalVerified ? 'Verificado' : 'Pendiente'}</Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="flex-1 flex flex-col">
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Gestiona tus datos personales, información de contacto y dirección.
-              </p>
-              <div className="flex-1" />
-              <div className="flex justify-end mt-4">
-                <Link href="/dashboard/profile/personal">
-                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
-                    <span className="flex items-center gap-1">
-                      Ver detalles
-                      <ChevronRight className="w-4 h-4" />
-                    </span>
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* CARD 2: Mi negocio */}
-        <motion.div variants={itemVariants} initial="hidden" animate="visible" className="flex">
-          <Card className="hover:shadow-lg transition-all group flex flex-col w-full">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Store className="w-5 h-5 text-hoja-tinta" />
-                  Mi negocio
-                </CardTitle>
-                <Badge variant={businessVerified ? 'success' : 'warning'} size="xs">{businessVerified ? 'Verificado' : 'Pendiente'}</Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="flex-1 flex flex-col">
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Administra la información de tu empresa, ubicación, categorías y datos comerciales.
-              </p>
-              <div className="flex-1" />
-              <div className="flex justify-end mt-4">
-                <Link href="/dashboard/profile/business">
-                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
-                    <span className="flex items-center gap-1">
-                      Ver detalles
-                      <ChevronRight className="w-4 h-4" />
-                    </span>
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* CARD 3: Certificaciones y documentos */}
-        <motion.div variants={itemVariants} initial="hidden" animate="visible" className="flex">
-          <Card className="hover:shadow-lg transition-all group flex flex-col w-full">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <FileBadge className="w-5 h-5 text-hoja-tinta" />
-                  Certificaciones
-                </CardTitle>
-                <Badge variant={certificationsPending > 0 ? 'warning' : 'success'} size="xs">
-                  {certificationsPending > 0 ? `${certificationsPending} pendientes` : 'Al día'}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="flex-1 flex flex-col">
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Gestiona tus certificaciones de calidad, sellos ecológicos y documentos legales.
-              </p>
-              <div className="flex-1" />
-              <div className="flex justify-end mt-4">
-                <Link href="/dashboard/profile/certifications">
-                                  <Button variant="secondary" size="sm" className={TINTED_BUTTON}>
-                    <span className="flex items-center gap-1">
-                      Ver detalles
-                      <ChevronRight className="w-4 h-4" />
-                    </span>
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-      </div>
+      {/* ── Secciones del perfil: lista en móvil, tarjetas en escritorio (un solo marcado, sin duplicar) ── */}
+      <ProfileSectionList sections={sections} />
       </div>
     </div>
   );
