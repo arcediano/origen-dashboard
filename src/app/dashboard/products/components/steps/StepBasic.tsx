@@ -226,6 +226,7 @@ export function StepBasic({
                   handleChange('subcategoryId', '');
                   handleChange('subcategoryName', '');
                   handleChange('subcategorySlug', '');
+                  handleChange('nutritionalExemption', null);
                 }}
                 error={allTouched?.categoryId ? errors?.categoryId : undefined}
               >
@@ -269,6 +270,8 @@ export function StepBasic({
                       handleChange('subcategoryId', value);
                       handleChange('subcategoryName', sub?.name ?? '');
                       handleChange('subcategorySlug', sub?.slug ?? '');
+                      // La exención del agua la decide la subcategoría «Aguas»: al cambiarla se recalcula.
+                      handleChange('nutritionalExemption', sub?.slug === 'aguas' ? 'WATER' : null);
                     }}
                   >
                     <SelectTrigger>

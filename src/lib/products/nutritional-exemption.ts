@@ -2,15 +2,13 @@ import type { NutritionalExemption } from '@/types/product';
 
 /**
  * Aguas de bebida envasadas (mineral, de manantial…): exentas de información nutricional e ingredientes
- * (Reglamento UE 1169/2011, anexo V). El sistema las identifica por el nombre; el productor no tiene que marcarlo.
- * Debe coincidir con `inferNutritionalExemption` del backend. «Agua de coco», «de rosas» o «de azahar» NO cuentan.
+ * (Reglamento UE 1169/2011, anexo V). El sistema las identifica por la SUBCATEGORÍA «Aguas» (slug `aguas`), no por el
+ * nombre del producto, que puede no decir «agua». Debe coincidir con el servidor (`WATER_SUBCATEGORY_SLUG`).
  */
-const WATER_NAME_PATTERN = /\bagua(?:s)?\s+(?:mineral(?:es)?|de\s+manantial|de\s+bebida\s+envasada)\b/;
+export const WATER_SUBCATEGORY_SLUG = 'aguas';
 
-export function inferNutritionalExemption(name?: string | null): NutritionalExemption | null {
-  if (!name) return null;
-  const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  return WATER_NAME_PATTERN.test(normalized) ? 'WATER' : null;
+export function inferNutritionalExemption(subcategorySlug?: string | null): NutritionalExemption | null {
+  return subcategorySlug === WATER_SUBCATEGORY_SLUG ? 'WATER' : null;
 }
 
 /**
@@ -29,16 +27,14 @@ const NUTRITION_TABLE_EXEMPT_SUBCATEGORY_SLUGS: ReadonlySet<string> = new Set([
   'especias-hierbas',
   'sales-especiales',
   'vinagres',
+  // Edulcorantes de mesa (anexo V, punto 6).
+  'edulcorantes',
 ]);
 
-const SWEETENER_NAME_PATTERN = /\bedulcorantes?\b/;
-
-/** ¿La tabla nutricional es opcional? Aguas, subcategorías del anexo V y edulcorantes de mesa. */
-export function isNutritionTableExempt(p: { name?: string | null; subcategorySlug?: string | null }): boolean {
-  if (inferNutritionalExemption(p.name)) return true;
-  if (p.subcategorySlug && NUTRITION_TABLE_EXEMPT_SUBCATEGORY_SLUGS.has(p.subcategorySlug)) return true;
-  const normalized = (p.name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  return SWEETENER_NAME_PATTERN.test(normalized);
+/** ¿La tabla nutricional es opcional? Aguas, subcategorías del anexo V y edulcorantes de mesa, decididos por la categoría. */
+export function isNutritionTableExempt(p: { subcategorySlug?: string | null }): boolean {
+  if (inferNutritionalExemption(p.subcategorySlug)) return true;
+  return !!p.subcategorySlug && NUTRITION_TABLE_EXEMPT_SUBCATEGORY_SLUGS.has(p.subcategorySlug);
 }
 
 /** Categorías principales que no son alimento (cosmética): no llevan información nutricional, ingredientes ni conservación alimentaria. */

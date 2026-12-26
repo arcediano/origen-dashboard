@@ -16,6 +16,6 @@ describe('StepNutritional — exención de información nutricional (agua, Regla
 
   it('cuando la exención la deduce el sistema lo dice', () => {
     render(<StepNutritional onNestedChange={vi.fn()} nutritionalExemption="WATER" exemptionDetected />);
-    expect(screen.getByText(/Hemos detectado que es un agua/)).toBeInTheDocument();
+    expect(screen.getByText(/Por su categoría \(Aguas\)/)).toBeInTheDocument();
   });
 });
