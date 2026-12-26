@@ -12,7 +12,7 @@ import { StepBasic } from './steps/StepBasic';
 import { StepImages } from './steps/StepImages';
 import { StepPricingInventory } from './steps/StepPricingInventory';
 import { StepNutritional } from './steps/StepNutritional';
-import { inferNutritionalExemption, isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
+import { inferNutritionalExemption, isNonFoodCategory, isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
 import { StepProduction } from './steps/StepProduction';
 import { StepCertificationsAttributes } from './steps/StepCertificationsAttributes';
 
@@ -32,6 +32,8 @@ const itemVariants: Variants = {
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface ProductFormStepsProps {
+  /** La información alimentaria aplica al producto (no en cosmética). */
+  foodInfoApplies?: boolean;
   activeTab: FormStepId;
   formData: any;
   completedTabs: Record<string, boolean>;
@@ -50,6 +52,7 @@ interface ProductFormStepsProps {
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 export function ProductFormSteps({
+  foodInfoApplies = true,
   activeTab,
   formData,
   completedTabs,
@@ -108,6 +111,7 @@ export function ProductFormSteps({
             nutritionalInfo={formData.nutritionalInfo || defaultNutritionalInfo}
             onNestedChange={onNestedChange}
             nutritionalExemption={formData.nutritionalExemption ?? inferNutritionalExemption(formData.name)}
+            notApplicable={!foodInfoApplies || isNonFoodCategory(formData.categorySlug)}
             tableOptional={isNutritionTableExempt({ name: formData.name, subcategorySlug: formData.subcategorySlug })}
             exemptionDetected={!formData.nutritionalExemption && !!inferNutritionalExemption(formData.name)}
             onExemptionChange={(value) => onInputChange('nutritionalExemption', value)}

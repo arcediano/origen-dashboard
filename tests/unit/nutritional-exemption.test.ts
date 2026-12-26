@@ -28,3 +28,13 @@ describe('isNutritionTableExempt (anexo V)', () => {
     expect(isNutritionTableExempt({ name: 'Agua mineral' })).toBe(true);
   });
 });
+
+import { isNonFoodCategory } from '@/lib/products/nutritional-exemption';
+
+describe('isNonFoodCategory', () => {
+  it('la cosmética no es alimento y el resto sí', () => {
+    expect(isNonFoodCategory('cosmetica')).toBe(true);
+    expect(isNonFoodCategory('miel-apicultura')).toBe(false);
+    expect(isNonFoodCategory(undefined)).toBe(false);
+  });
+});

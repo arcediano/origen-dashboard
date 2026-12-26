@@ -45,7 +45,7 @@ import type {
 import { defaultFormData } from '@/types/product';
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
 import { isSingleIngredientSubcategory } from '@/lib/products/single-ingredient';
-import { inferNutritionalExemption, isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
+import { inferNutritionalExemption, isNonFoodCategory, isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
 import {
   saveProductDraft,
   suggestSku,
@@ -507,6 +507,8 @@ export function useProductForm(productId?: string) {
   // ¿Hay que pedir la lista de ingredientes? Manda el servidor (producto guardado); antes de guardar, la subcategoría elegida.
   const ingredientsNeeded =
     publicationStatus?.ingredientsRequired ?? !isSingleIngredientSubcategory(formData.subcategorySlug);
+  // ¿Aplica la información alimentaria? No en cosmética. Manda el servidor; antes de guardar, la categoría elegida.
+  const foodInfoApplies = publicationStatus?.foodInfoApplies ?? !isNonFoodCategory(formData.categorySlug);
   // ¿La tabla nutricional es opcional? (anexo V). Manda el servidor; antes de guardar, el nombre y la subcategoría.
   const tableExempt =
     publicationStatus?.nutritionTableExempt ??
@@ -648,7 +650,7 @@ export function useProductForm(productId?: string) {
       basic: !!(formData.name && formData.categoryId),
       images: !!(formData.gallery && formData.gallery.length > 0),
       pricing: pricingComplete,
-      nutritional: (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name))
+      nutritional: !foodInfoApplies || (formData.nutritionalExemption ?? inferNutritionalExemption(formData.name))
         ? true
         : (hasNutritionalData || tableExempt)
           && (!ingredientsNeeded || hasText(formData.nutritionalInfo?.ingredients))
@@ -656,7 +658,7 @@ export function useProductForm(productId?: string) {
       production: hasProductionData,
       certifications: true,
     });
-  }, [formData, savedVariantsCount, ingredientsNeeded, tableExempt]);
+  }, [formData, savedVariantsCount, ingredientsNeeded, tableExempt, foodInfoApplies]);
 
   // ==========================================================================
   // SUGERENCIA DE SKU
@@ -742,7 +744,7 @@ export function useProductForm(productId?: string) {
         // Información nutricional pasó a obligatoria para publicar (petición
         // del humano, 2026-10-26) -- el backend exige solo que exista el
         // objeto (getModerationCriteriaErrors: !!p.nutritionalInfo).
-        const exempt = !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.name));
+        const exempt = !foodInfoApplies || !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.name));
         if (!formData.nutritionalInfo && !exempt && !tableExempt) {
           errors.push('Información nutricional');
         } else if (!exempt) {
@@ -759,7 +761,7 @@ export function useProductForm(productId?: string) {
         break;
     }
     return errors;
-  }, [formData, savedVariantsCount, ingredientsNeeded, tableExempt]);
+  }, [formData, savedVariantsCount, ingredientsNeeded, tableExempt, foodInfoApplies]);
 
   // Errores del paso activo — para pasarlos directamente a la navegación
   const currentStepErrors = getStepErrors(activeTab);
@@ -970,6 +972,7 @@ export function useProductForm(productId?: string) {
     activeTab,
     setActiveTab,
     completedTabs,
+    foodInfoApplies,
     
     // UI States
     isLoading,

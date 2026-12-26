@@ -485,6 +485,8 @@ export interface ProductFormData {
   subcategoryName?: string;
   /** Slug de la subcategoría elegida (solo en memoria: decide si la lista de ingredientes es obligatoria). */
   subcategorySlug?: string;
+  /** Slug de la categoría principal elegida (solo en memoria: la cosmética no es alimento y no lleva información nutricional). */
+  categorySlug?: string;
   mainImage?: ProductImage;
   gallery: ProductImage[];
   basePrice?: number;

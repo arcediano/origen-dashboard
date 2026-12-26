@@ -54,6 +54,7 @@ export default function EditProductPage() {
     activeTab,
     setActiveTab,
     completedTabs,
+    foodInfoApplies,
     isLoading,
     error,
     isSaving,
@@ -421,6 +422,7 @@ export default function EditProductPage() {
             className={`scroll-mt-24 outline-none lg:col-span-2 space-y-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 64)} lg:pb-0`}
           >
             <ProductFormSteps
+              foodInfoApplies={foodInfoApplies}
               activeTab={activeTab}
               formData={formData}
               completedTabs={completedTabs}
