@@ -56,9 +56,8 @@ import { SENSITIVE_FIELD_LABELS } from '@/lib/constants/sensitiveFields';
 interface StepNutritionalProps {
   nutritionalInfo?: NutritionalInfo;
   onNestedChange: (section: string, field: string, value: any) => void;
-  /** Exención de información nutricional e ingredientes (agua). Sin `onExemptionChange` (p. ej. dentro del onboarding con IA) no se ofrece. */
+  /** Exención de información nutricional e ingredientes (agua): la decide el sistema por el nombre del producto, el productor no tiene que marcarla. */
   nutritionalExemption?: NutritionalExemption | null;
-  onExemptionChange?: (value: NutritionalExemption | null) => void;
   /** La exención la ha deducido el sistema por el nombre del producto: no se pide marcarla ni se puede quitar. */
   exemptionDetected?: boolean;
   /** La tabla nutricional es opcional para este producto (anexo V del Reglamento 1169/2011): conservación, alérgenos e ingredientes se siguen pidiendo. */
@@ -143,7 +142,6 @@ export function StepNutritional({
   },
   onNestedChange,
   nutritionalExemption = null,
-  onExemptionChange,
   exemptionDetected = false,
   tableOptional = false,
   notApplicable = false,
@@ -226,7 +224,7 @@ export function StepNutritional({
               {isStepComplete ? <CheckCircle className="w-5 h-5" /> : <FlaskConical className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-origen-bosque truncate">{tableOptional ? 'Información alimentaria' : 'Información nutricional'}</h2>
+              <h2 className="text-lg font-semibold text-origen-bosque truncate">Información alimentaria</h2>
               <p className="text-sm text-muted-foreground truncate">Obligatorio para productos alimenticios</p>
             </div>
           </div>
@@ -261,17 +259,6 @@ export function StepNutritional({
           </Alert>
         ) : (
         <>
-        {onExemptionChange && !exemptionDetected && !tableOptional && (
-          <div className="mb-6 rounded-2xl border border-border-subtle bg-surface-alt p-4">
-            <CheckboxWithLabel
-              checked={isExempt}
-              onCheckedChange={(checked) => onExemptionChange(checked === true ? 'WATER' : null)}
-              label="Este producto es agua"
-              description="Las aguas destinadas al consumo humano están exentas de la declaración nutricional y de la lista de ingredientes (Reglamento UE 1169/2011). Si lo marcas, no tienes que rellenar este paso."
-            />
-          </div>
-        )}
-
         {isExempt ? (
           <Alert variant="info">
             <AlertTitle>

@@ -119,7 +119,6 @@ export function ProductFormSteps({
             notApplicable={!foodInfoApplies || isNonFoodCategory(formData.categorySlug)}
             tableOptional={isNutritionTableExempt({ name: formData.name, subcategorySlug: formData.subcategorySlug })}
             exemptionDetected={!formData.nutritionalExemption && !!inferNutritionalExemption(formData.name)}
-            onExemptionChange={(value) => onInputChange('nutritionalExemption', value)}
             completed={completedTabs.nutritional}
             isPublishedProduct={isPublishedProduct}
           />
