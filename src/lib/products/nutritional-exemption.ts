@@ -12,3 +12,31 @@ export function inferNutritionalExemption(name?: string | null): NutritionalExem
   const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return WATER_NAME_PATTERN.test(normalized) ? 'WATER' : null;
 }
+
+/**
+ * Subcategorías cuya tabla nutricional es opcional (Reglamento UE 1169/2011, anexo V). Misma lista que el servidor
+ * (`NUTRITION_TABLE_EXEMPT_SUBCATEGORY_SLUGS`): el servidor decide para un producto guardado
+ * (`publicationStatus.nutritionTableExempt`); esta copia permite decidirlo antes de guardarlo.
+ */
+const NUTRITION_TABLE_EXEMPT_SUBCATEGORY_SLUGS: ReadonlySet<string> = new Set([
+  'frutas-frescas',
+  'verduras-hortalizas',
+  'setas-frescas',
+  'huevos',
+  'carnes-frescas',
+  'pescado-fresco',
+  'mariscos-crustaceos',
+  'especias-hierbas',
+  'sales-especiales',
+  'vinagres',
+]);
+
+const SWEETENER_NAME_PATTERN = /\bedulcorantes?\b/;
+
+/** ¿La tabla nutricional es opcional? Aguas, subcategorías del anexo V y edulcorantes de mesa. */
+export function isNutritionTableExempt(p: { name?: string | null; subcategorySlug?: string | null }): boolean {
+  if (inferNutritionalExemption(p.name)) return true;
+  if (p.subcategorySlug && NUTRITION_TABLE_EXEMPT_SUBCATEGORY_SLUGS.has(p.subcategorySlug)) return true;
+  const normalized = (p.name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return SWEETENER_NAME_PATTERN.test(normalized);
+}

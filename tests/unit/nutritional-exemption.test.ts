@@ -11,3 +11,20 @@ describe('inferNutritionalExemption', () => {
     (name) => expect(inferNutritionalExemption(name as string | null | undefined)).toBeNull(),
   );
 });
+
+import { isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
+
+describe('isNutritionTableExempt (anexo V)', () => {
+  it.each(['frutas-frescas', 'verduras-hortalizas', 'setas-frescas', 'huevos', 'carnes-frescas', 'pescado-fresco', 'mariscos-crustaceos', 'especias-hierbas', 'sales-especiales', 'vinagres'])(
+    '%s no exige tabla nutricional',
+    (slug) => expect(isNutritionTableExempt({ name: 'x', subcategorySlug: slug })).toBe(true),
+  );
+  it.each(['miel', 'aceite-oliva', 'quesos', 'pan-artesano', 'vinos', 'conservas-vegetales', null])(
+    '%s sigue exigiéndola',
+    (slug) => expect(isNutritionTableExempt({ name: 'x', subcategorySlug: slug })).toBe(false),
+  );
+  it('edulcorante y agua por el nombre', () => {
+    expect(isNutritionTableExempt({ name: 'Edulcorante de stevia' })).toBe(true);
+    expect(isNutritionTableExempt({ name: 'Agua mineral' })).toBe(true);
+  });
+});
