@@ -10,7 +10,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Check, ImagePlus, Sparkles } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle, Button } from '@arcediano/ux-library';
+import { Alert, AlertDescription, AlertTitle, Button, Card, CardIconHeader, CheckboxWithLabel } from '@arcediano/ux-library';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { cn } from '@/lib/utils';
 import type { Product } from '@/types/product';
 import {
@@ -145,25 +146,22 @@ export function ProductImprovementCard({ product, onApplyPhoto, onApplyCopy, onA
     !!results && (['photo', 'copy', 'label'] as Kind[]).every((k) => !results[k] || results[k]!.status !== 'ready');
 
   return (
-    <section
+    <Card
+      variant="section"
+      padding="md"
+      role="region"
+      aria-label="Mejorar con IA"
       data-testid="product-improvement"
-      aria-labelledby="improve-title"
-      className={cn('rounded-2xl border-[1.5px] border-hoja-tinta/70 bg-surface p-4 shadow-md sm:p-5', className)}
+      className={cn('rounded-2xl', className)}
     >
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-origen-pradera/15">
-          <Sparkles className="h-5 w-5 text-hoja-tinta" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 id="improve-title" className="text-base font-semibold text-origen-bosque">
-            Tu ficha se puede mejorar con IA
-          </h2>
-          <p className="mt-1 text-sm text-text-subtle">Marca lo que quieres que haga. Verás cada propuesta antes de aplicarla.</p>
-        </div>
-      </div>
+      <CardIconHeader
+        icon={<Sparkles className="h-5 w-5" />}
+        title="Tu ficha se puede mejorar con IA"
+        description="Marca lo que quieres que haga. Verás cada propuesta antes de aplicarla."
+      />
 
       {!results && (
-        <div className="mt-4 space-y-3">
+        <div className="mt-5 space-y-3">
           {offerPhoto && (
             <Choice
               id="improve-photo"
@@ -190,14 +188,14 @@ export function ProductImprovementCard({ product, onApplyPhoto, onApplyCopy, onA
                 hint="Necesita una foto de la etiqueta. Sin ella no se inventan."
               />
               {selected.label && (
-                <div className="ml-9 flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 sm:pl-9">
                   <input ref={nutritionInput} type="file" accept="image/*" hidden onChange={(e) => setLabelFiles((f) => ({ ...f, nutrition: e.target.files?.[0] }))} />
                   <input ref={ingredientsInput} type="file" accept="image/*" hidden onChange={(e) => setLabelFiles((f) => ({ ...f, ingredients: e.target.files?.[0] }))} />
-                  <Button type="button" variant="secondary" size="sm" onClick={() => ingredientsInput.current?.click()}>
+                  <Button type="button" variant="secondary" onClick={() => ingredientsInput.current?.click()} className={TINTED_BUTTON}>
                     <ImagePlus className="mr-2 h-4 w-4" aria-hidden="true" />
                     {labelFiles.ingredients ? 'Ingredientes ✓' : 'Foto de ingredientes'}
                   </Button>
-                  <Button type="button" variant="secondary" size="sm" onClick={() => nutritionInput.current?.click()}>
+                  <Button type="button" variant="secondary" onClick={() => nutritionInput.current?.click()} className={TINTED_BUTTON}>
                     <ImagePlus className="mr-2 h-4 w-4" aria-hidden="true" />
                     {labelFiles.nutrition ? 'Tabla nutricional ✓' : 'Foto de la tabla nutricional'}
                   </Button>
@@ -221,28 +219,24 @@ export function ProductImprovementCard({ product, onApplyPhoto, onApplyCopy, onA
             </p>
           )}
 
-          <Button type="button" className="w-full" onClick={run} disabled={running || active.length === 0 || notEnough || unavailable} loading={running}>
+          <Button type="button" fullWidth onClick={run} disabled={running || active.length === 0 || notEnough || unavailable} loading={running}>
             Mejorar con IA
           </Button>
-          <button
-            type="button"
-            onClick={() => setShowCredits(true)}
-            className="inline-flex min-h-11 w-full items-center justify-center text-sm font-semibold text-origen-bosque underline decoration-origen-pradera underline-offset-4"
-          >
+          <Button type="button" variant="secondary" fullWidth onClick={() => setShowCredits(true)} className={TINTED_BUTTON}>
             Recargar créditos
-          </button>
+          </Button>
         </div>
       )}
 
       {results && (
-        <div className="mt-4 space-y-4" data-testid="improve-results">
+        <div className="mt-5 space-y-4" data-testid="improve-results">
           {results.photo && (
             <Result title="Foto" outcome={results.photo} applying={applying === 'photo'} onApply={() => apply('photo')} onDiscard={() => resolve('photo', 'discarded')}>
               {results.photo.proposal && (
                 <div className="flex items-center gap-3">
                   {product.mainImage && <img src={product.mainImage.url} alt="Foto actual" className="h-20 w-20 rounded-xl object-cover" />}
                   <span aria-hidden="true">→</span>
-                  <img src={results.photo.proposal.url} alt="Foto propuesta por la IA" className="h-20 w-20 rounded-xl border border-border object-cover" />
+                  <img src={results.photo.proposal.url} alt="Foto propuesta por la IA" className="h-20 w-20 rounded-xl border border-border-subtle object-cover" />
                 </div>
               )}
             </Result>
@@ -271,7 +265,7 @@ export function ProductImprovementCard({ product, onApplyPhoto, onApplyCopy, onA
             </Result>
           )}
           {allResolved && (
-            <Button type="button" variant="secondary" onClick={() => setResults(null)}>
+            <Button type="button" variant="secondary" onClick={() => setResults(null)} className={TINTED_BUTTON}>
               Hacer otra mejora
             </Button>
           )}
@@ -279,26 +273,26 @@ export function ProductImprovementCard({ product, onApplyPhoto, onApplyCopy, onA
       )}
 
       <AddCreditsModal open={showCredits} onOpenChange={setShowCredits} onCreditsPurchased={refreshQuota} />
-    </section>
+    </Card>
   );
 }
 
 function Choice({ id, checked, onChange, title, hint }: { id: string; checked: boolean; onChange: (v: boolean) => void; title: string; hint: string }) {
   return (
-    <label
-      htmlFor={id}
+    <div
       className={cn(
-        'flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border p-3',
-        checked ? 'border-origen-pradera/50 bg-origen-pradera/10' : 'border-dashed border-border bg-surface',
+        'rounded-xl border p-3 transition-colors',
+        checked ? 'border-origen-pradera/50 bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt',
       )}
     >
-      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#1d4a37]" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-origen-bosque">{title}</span>
-        <span className="mt-0.5 block text-xs text-text-subtle">{hint}</span>
-      </span>
-      <span className="whitespace-nowrap text-xs font-bold text-hoja-tinta">1 crédito</span>
-    </label>
+      <CheckboxWithLabel
+        id={id}
+        checked={checked}
+        onCheckedChange={(v) => onChange(v === true)}
+        label={title}
+        description={`${hint} · 1 crédito`}
+      />
+    </div>
   );
 }
 
@@ -326,15 +320,15 @@ function Result<T>({
     );
   }
   return (
-    <div className="space-y-3 rounded-2xl border border-origen-pradera/40 bg-origen-pradera/5 p-3" data-testid={`improve-result-${title}`}>
-      <p className="text-xs font-bold uppercase tracking-wide text-hoja-tinta">{title} · propuesta de la IA</p>
+    <div className="space-y-3 rounded-2xl border border-border-subtle bg-origen-pastel/40 p-3" data-testid={`improve-result-${title}`}>
+      <p className="text-xs font-semibold uppercase tracking-wide text-hoja-tinta">{title} · propuesta de la IA</p>
       {children}
       {outcome.status === 'ready' && (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={onApply} loading={applying}>
+          <Button type="button" onClick={onApply} loading={applying}>
             Usar esta propuesta
           </Button>
-          <Button type="button" size="sm" variant="secondary" onClick={onDiscard} disabled={applying}>
+          <Button type="button" variant="secondary" onClick={onDiscard} disabled={applying} className={TINTED_BUTTON}>
             Descartar
           </Button>
         </div>
