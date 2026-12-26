@@ -507,7 +507,9 @@ export function useProductForm(productId?: string) {
   const [publicationStatus, setPublicationStatus] = useState<PublicationStatus | null>(null);
   // ¿Hay que pedir la lista de ingredientes? Manda el servidor (producto guardado); antes de guardar, la subcategoría elegida.
   const ingredientsNeeded =
-    publicationStatus?.ingredientsRequired ?? !isSingleIngredientSubcategory(formData.subcategorySlug);
+    publicationStatus?.ingredientsRequired ??
+    (!isSingleIngredientSubcategory(formData.subcategorySlug) &&
+      !isNutritionTableExempt({ name: formData.name, subcategorySlug: formData.subcategorySlug }));
   // ¿Aplica la información alimentaria? No en cosmética. Manda el servidor; antes de guardar, la categoría elegida.
   const foodInfoApplies = publicationStatus?.foodInfoApplies ?? !isNonFoodCategory(formData.categorySlug);
   // ¿La tabla nutricional es opcional? (anexo V). Manda el servidor; antes de guardar, el nombre y la subcategoría.
