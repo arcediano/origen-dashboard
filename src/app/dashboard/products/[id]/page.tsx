@@ -965,29 +965,21 @@ export default function ProductoDetallePage() {
 
             {/* Sin aviso de la IA: solo lo que falta para enviar a revisión, junto y con la acción a mano. */}
             {product.status === 'draft' && !aiFeedback && pendingBlockers.length > 0 && (
-              <section
-                aria-labelledby="blockers-title"
-                className="mb-4 space-y-3 rounded-2xl border border-amber-200 bg-feedback-warning-subtle p-3 text-foreground sm:p-4"
-                data-testid="publication-blockers-card"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-feedback-warning-text" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <h2 id="blockers-title" className="text-base font-semibold leading-snug text-feedback-warning-text">
-                      Qué falta para enviarlo a revisión
-                    </h2>
-                    <p className="mt-0.5 text-sm text-foreground">
-                      {pendingBlockers.length === 1 ? 'Solo falta 1 cosa' : `Faltan ${pendingBlockers.length} cosas`}:
-                      corrígelas aquí mismo o entra al paso indicado.
-                    </p>
-                  </div>
-                </div>
-                <PublicationBlockersList
-                  product={{ id: product.id, hasVariants: product.hasVariants }}
-                  missing={pendingBlockers}
-                  onProductUpdated={(updated) => updated && setProduct(updated)}
-                />
-              </section>
+              <Alert variant="warning" className="mb-4" data-testid="publication-blockers-card">
+                <AlertTitle>
+                  {pendingBlockers.length === 1
+                    ? 'Falta 1 cosa para enviarlo a revisión'
+                    : `Faltan ${pendingBlockers.length} cosas para enviarlo a revisión`}
+                </AlertTitle>
+                <AlertDescription>
+                  <p className="mb-3">Corrígelas aquí mismo o entra al paso indicado.</p>
+                  <PublicationBlockersList
+                    product={{ id: product.id, hasVariants: product.hasVariants }}
+                    missing={pendingBlockers}
+                    onProductUpdated={(updated) => updated && setProduct(updated)}
+                  />
+                </AlertDescription>
+              </Alert>
             )}
 
             {product.status !== 'pending_approval' && (
