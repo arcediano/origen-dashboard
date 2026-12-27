@@ -472,6 +472,29 @@ describe('AiFeedbackNotice · cambio propuesto por la IA (aplicar con un clic)',
     expect(proposal).not.toHaveTextContent('Ahora:');
   });
 
+  it('una propuesta vacía (nombre de finca opcional) se presenta como «Dejarlo vacío» y se aplica', async () => {
+    const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
+    const fb = fixFeedback();
+    fb.problems = [
+      {
+        field: 'productionInfo.farmName',
+        message: 'El nombre de la finca incluye «ecológicos» sin certificación.',
+        suggestedFix: { field: 'productionInfo.farmName', corrected: '' },
+      },
+    ];
+    render(
+      <AiFeedbackNotice
+        feedback={fb}
+        productId="p1"
+        onApplyTextFix={onApplyTextFix}
+        currentTextValues={{ 'productionInfo.farmName': 'Huevos ecológicos' }}
+      />,
+    );
+    expect(screen.getByTestId('ai-fix-proposal')).toHaveTextContent(/Dejarlo vacío/);
+    fireEvent.click(screen.getByTestId('ai-fix-apply'));
+    await waitFor(() => expect(onApplyTextFix).toHaveBeenCalledWith('productionInfo.farmName', ''));
+  });
+
   it('formato de venta: muestra «12 unidades» legible y aplica «12 ud»', async () => {
     const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
     const fb = fixFeedback();

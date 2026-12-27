@@ -738,6 +738,16 @@ export default function ProductoDetallePage() {
     return () => clearTimeout(timer);
   }, [reviewing, productId]);
 
+  /**
+   * Tras aplicar el cambio propuesto por la IA, si era lo único que había que corregir y el borrador ya cumple lo
+   * demás, se vuelve a enviar a revisión sin pedir otro clic (petición del humano, 2026-12-27). Con más de un aviso
+   * se deja al productor, que aún tiene cosas pendientes.
+   */
+  const resubmitIfLastFix = async () => {
+    if (product?.status !== 'draft' || aiFeedback?.problems.length !== 1 || pendingBlockers.length > 0) return;
+    await handleStatusChange('pending_approval');
+  };
+
   const handleStatusChange = async (newStatus: Product['status']) => {
     if (!product) return;
     setIsUpdating(true);
@@ -948,6 +958,7 @@ export default function ProductoDetallePage() {
                     const res = await updateProduct(product.id, parsed);
                     if (res.error) throw new Error(res.error);
                     if (res.data) setProduct(res.data);
+                    await resubmitIfLastFix();
                     return;
                   }
                   const key = field.replace('productionInfo.', '');
@@ -959,6 +970,7 @@ export default function ProductoDetallePage() {
                   });
                   if (res.error) throw new Error(res.error);
                   if (res.data) setProduct(res.data);
+                  await resubmitIfLastFix();
                 }}
                 blockers={pendingBlockers}
                 hasVariants={product.hasVariants}
