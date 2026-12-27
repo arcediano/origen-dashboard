@@ -32,15 +32,7 @@ import {
 } from '@/lib/ai-assist/assisted-product';
 import { useAssistedProductForm, type PhotoKey } from './useAssistedProductForm';
 import { AiWizardStepper } from './AiWizardStepper';
-import {
-  DetailsStep,
-  ImagesStep,
-  IntroStep,
-  OriginStep,
-  ProductStep,
-  ProductionStep,
-  ReviewStep,
-} from './AiWizardSteps';
+import { DetailsStep, ImagesStep, IntroStep, ReadyNote, StoryStep } from './AiWizardSteps';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 interface AiProductWizardProps {
@@ -120,7 +112,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
   const quotaExhausted = remainingCredits !== null && remainingCredits < AI_CREDIT_COST.PRODUCT;
   const stepIndex = WIZARD_STEP_IDS.indexOf(step);
   const questionIndex = QUESTION_STEP_IDS.indexOf(step) + 1;
-  const isReview = step === 'review';
+  const isLastStep = step === WIZARD_STEP_IDS[WIZARD_STEP_IDS.length - 1];
   const validationInput = { ...text, hasProductPhoto: !!photos.product };
 
   useEffect(() => {
@@ -319,16 +311,14 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
               onName={(value) => updateText('name', value)}
             />
           )}
-          {step === 'product' && (
-            <ProductStep value={text.productDescription} onChange={(v) => updateText('productDescription', v)} />
+          {step === 'story' && (
+            <StoryStep value={text.productDescription} onChange={(v) => updateText('productDescription', v)} />
           )}
-          {step === 'origin' && <OriginStep value={text.originStory} onChange={(v) => updateText('originStory', v)} />}
-          {step === 'production' && (
-            <ProductionStep value={text.productionProcess} onChange={(v) => updateText('productionProcess', v)} />
-          )}
-          {step === 'details' && <DetailsStep state={text} onChange={updateText} />}
-          {step === 'review' && (
-            <ReviewStep state={text} photos={photos} remainingCredits={remainingCredits} onEdit={goTo} />
+          {step === 'details' && (
+            <div className="space-y-6 sm:space-y-8">
+              <DetailsStep state={text} onChange={updateText} />
+              <ReadyNote state={text} photos={photos} remainingCredits={remainingCredits} />
+            </div>
           )}
 
           {stepError && (
@@ -381,7 +371,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
             </Button>
           </div>
 
-          {isReview ? (
+          {isLastStep ? (
             <Button
               type="button"
               variant="primary"

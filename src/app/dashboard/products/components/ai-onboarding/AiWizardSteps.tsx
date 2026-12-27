@@ -12,9 +12,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Coins,
-  FileText,
   Info,
-  PenLine,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -24,11 +22,10 @@ import {
   ASSISTED_CERTIFICATIONS,
   MAX_ANSWER_LENGTH,
   MAX_NAME_LENGTH,
+  MAX_STORY_LENGTH,
   MIN_PRODUCT_DESCRIPTION,
-  WIZARD_STEP_LABELS,
   type AssistedCertification,
   type AssistedTextState,
-  type WizardStepId,
 } from '@/lib/ai-assist/assisted-product';
 import { NET_CONTENT_UNIT_LABELS } from '@/types/product';
 import { NetContentField } from '../steps/NetContentField';
@@ -78,6 +75,7 @@ function TextAnswer({
   example,
   rows = 5,
   large = false,
+  maxLength = MAX_ANSWER_LENGTH,
 }: {
   id: string;
   label: string;
@@ -89,6 +87,7 @@ function TextAnswer({
   rows?: number;
   /** Altura mínima del campo (más alta cuando es la respuesta principal del paso). */
   large?: boolean;
+  maxLength?: number;
 }) {
   return (
     <div className="space-y-2">
@@ -98,7 +97,7 @@ function TextAnswer({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        maxLength={MAX_ANSWER_LENGTH}
+        maxLength={maxLength}
         rows={rows}
         className={cn(
           'resize-y bg-surface-alt text-sm leading-6',
@@ -107,7 +106,7 @@ function TextAnswer({
       />
       <VoiceInputButton
         label={`Dictar: ${label}`}
-        onText={(chunk) => onChange(appendDictation(value, chunk).slice(0, MAX_ANSWER_LENGTH))}
+        onText={(chunk) => onChange(appendDictation(value, chunk).slice(0, maxLength))}
       />
       <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-text-subtle">
         <p className="min-w-0 flex-1">
@@ -118,7 +117,7 @@ function TextAnswer({
           )}
         </p>
         <span aria-hidden="true">
-          {value.length}/{MAX_ANSWER_LENGTH}
+          {value.length}/{maxLength}
         </span>
       </div>
     </div>
@@ -160,19 +159,19 @@ export function IntroStep({ remainingCredits }: { remainingCredits: number | nul
 
   const items = [
     {
-      icon: ClipboardList,
-      title: '1 · Cuéntanos tu producto',
-      text: 'Unas preguntas sencillas, con tus palabras, como se lo contarías a un cliente.',
+      icon: Camera,
+      title: '1 · Sube tus fotos',
+      text: 'Solo la del producto es obligatoria. Si añades las etiquetas, el asistente lee ingredientes, alérgenos y tabla nutricional por ti.',
     },
     {
-      icon: Camera,
-      title: '2 · Sube tus fotos',
-      text: 'Si fotografías las etiquetas, el asistente lee ingredientes, alérgenos y tabla nutricional por ti.',
+      icon: ClipboardList,
+      title: '2 · Cuéntanos tu producto',
+      text: 'Un único texto, con tus palabras (o dictándolo), como se lo contarías a un cliente.',
     },
     {
       icon: Sparkles,
-      title: '3 · Revisa y publica',
-      text: 'Redactamos la descripción, la historia y la elaboración. Se crea como borrador: tú decides cuándo publicarlo.',
+      title: '3 · Crea y revisa',
+      text: 'Redactamos la ficha. Se crea como borrador: tú decides cuándo publicarlo.',
     },
   ];
   return (
@@ -180,8 +179,8 @@ export function IntroStep({ remainingCredits }: { remainingCredits: number | nul
       title={seenBefore ? 'Crear otro producto con el asistente' : 'Crea tu producto con ayuda de la IA'}
       question={
         seenBefore
-          ? 'Mismo proceso de siempre: preguntas, fotos y revisión. Unos 5 minutos.'
-          : 'Son unos 5 minutos. Tú cuentas lo básico y Origen Assist se encarga de que la ficha quede profesional.'
+          ? 'Mismo proceso de siempre: fotos, un texto y listo. Unos 3 minutos.'
+          : 'Son unos 3 minutos. Tú cuentas lo básico y Origen Assist se encarga de que la ficha quede profesional.'
       }
     >
       {!seenBefore && (
@@ -349,85 +348,54 @@ export function ImagesStep({
   );
 }
 
-// ─── 2-4 · Preguntas de texto ─────────────────────────────────────────────────
+// ─── 2 · Tu producto (un único texto libre) ──────────────────────────────────
 
-export function ProductStep({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+const STORY_TOPICS = [
+  'Qué es y cómo es (sabor, textura, para qué se usa)',
+  'De dónde viene y quién lo hace',
+  'Cómo lo elaboras',
+];
+
+export function StoryStep({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
-    <StepFrame title="Tu producto" question="¿Qué es y cómo es? Cuéntalo con tus palabras.">
+    <StepFrame title="Cuéntanos tu producto" question="Con tus palabras, como se lo contarías a un cliente. Puedes escribirlo o dictarlo.">
       <TextStepLayout
-        example="Queso curado de oveja, sabor intenso y textura cremosa. Va muy bien con vino tinto."
+        example="Queso curado de oveja, sabor intenso y textura cremosa. Lo hacemos en la Sierra de Gredos con leche de nuestras ovejas, cuajado natural y 6 meses de maduración en cueva. Mi familia lo elabora desde hace tres generaciones."
         answer={
-          <div className="space-y-2">
+          <div className="space-y-3">
             <TextAnswer
-              id="ai-product-description"
-              label="Describe tu producto"
+              id="ai-story"
+              label="Tu producto"
               value={value}
               onChange={onChange}
-              placeholder="Qué es, cómo sabe, qué textura tiene, para qué se usa…"
+              placeholder="Qué es, de dónde viene, cómo lo haces…"
               large
               rows={8}
+              maxLength={MAX_STORY_LENGTH}
             />
             <p className="text-xs text-text-subtle">
-              Mínimo {MIN_PRODUCT_DESCRIPTION} caracteres. Con una o dos frases basta.
+              Mínimo {MIN_PRODUCT_DESCRIPTION} caracteres: con una o dos frases basta. Cuanto más cuentes, más completa
+              saldrá la ficha.
             </p>
           </div>
         }
       >
+        <div className="rounded-2xl border border-border-subtle bg-surface-alt p-4 sm:p-5">
+          <p className="text-sm font-semibold text-origen-bosque">Si quieres, incluye</p>
+          <ul className="mt-2 space-y-1.5 text-sm text-origen-oscuro">
+            {STORY_TOPICS.map((topic) => (
+              <li key={topic} className="flex gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-origen-pradera" aria-hidden="true" />
+                {topic}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-text-subtle">Solo lo que quieras: nada de esto es obligatorio.</p>
+        </div>
         <Disclaimer>
-          La IA convertirá tus frases en una descripción comercial y cuidada, sin añadir datos que no hayas contado.
-        </Disclaimer>
-      </TextStepLayout>
-    </StepFrame>
-  );
-}
-
-export function OriginStep({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <StepFrame title="Origen" question="¿De dónde viene y quién lo hace?">
-      <TextStepLayout
-        example="Lo hacemos en la Sierra de Gredos con leche de nuestras ovejas. Mi familia lo elabora desde hace tres generaciones."
-        answer={
-          <TextAnswer
-            id="ai-origin"
-            label="Origen e historia"
-            value={value}
-            onChange={onChange}
-            placeholder="Zona, materia prima, tu historia o la de tu familia…"
-            large
-            rows={8}
-          />
-        }
-      >
-        <Disclaimer>
-          Tu comunidad autónoma y municipio se rellenan solos con los datos de tu perfil. Aquí cuéntanos la historia: la
-          IA redactará la sección de origen <strong>solo con lo que escribas</strong>. Si lo dejas en blanco, no se
-          creará.
-        </Disclaimer>
-      </TextStepLayout>
-    </StepFrame>
-  );
-}
-
-export function ProductionStep({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <StepFrame title="Elaboración" question="¿Cómo lo elaboras?">
-      <TextStepLayout
-        example="Leche cruda, cuajado natural y maduración de 6 meses en cueva. Todo se hace a mano."
-        answer={
-          <TextAnswer
-            id="ai-production"
-            label="Proceso de elaboración"
-            value={value}
-            onChange={onChange}
-            placeholder="Método, tiempos, cuidados, cómo lo envasas…"
-            large
-            rows={8}
-          />
-        }
-      >
-        <Disclaimer>
-          La IA describirá el proceso con un tono artesano y elegante, <strong>sin inventar pasos ni tiempos</strong>.
-          Si lo dejas en blanco, la ficha no incluirá esta sección.
+          La IA ordena tu texto en descripción, origen y elaboración, <strong>sin añadir datos que no hayas contado</strong>.
+          Lo que no cuentes, no aparecerá en la ficha; podrás completarlo después. Tu comunidad autónoma y municipio se
+          rellenan solos con tu perfil.
         </Disclaimer>
       </TextStepLayout>
     </StepFrame>
@@ -452,7 +420,7 @@ export function DetailsStep({
     );
 
   return (
-    <StepFrame title="Detalles de venta" question="Certificados, formato de venta y algo más que quieras contar.">
+    <StepFrame title="Detalles de venta" question="Certificados, formato de venta y algo más que quieras contar. Todo es opcional.">
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
         <div className="min-w-0 space-y-8">
           <div className="space-y-3">
@@ -548,105 +516,36 @@ export function DetailsStep({
   );
 }
 
-// ─── 7 · Resumen ──────────────────────────────────────────────────────────────
+// ─── Cierre de la última pantalla: lo que falta y qué pasa al crear ─────────
 
-function SummaryRow({
-  label,
-  step,
-  onEdit,
-  children,
-  className,
-}: {
-  label: string;
-  step: WizardStepId;
-  onEdit: (step: WizardStepId) => void;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        'flex items-start justify-between gap-3 rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-sm sm:p-5',
-        className,
-      )}
-    >
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium uppercase tracking-[0.12em] text-origen-bosque/70">{label}</p>
-        <div className="mt-1 break-words text-sm text-origen-oscuro">{children}</div>
-      </div>
-      <button
-        type="button"
-        onClick={() => onEdit(step)}
-        aria-label={`Editar ${WIZARD_STEP_LABELS[step].toLowerCase()}`}
-        className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-origen-bosque hover:bg-origen-pastel/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
-      >
-        <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
-        Editar
-      </button>
-    </div>
-  );
-}
-
-const clip = (value: string, max = 140) => (value.length > max ? `${value.slice(0, max).trimEnd()}…` : value);
-const EMPTY = <span className="text-text-subtle">Sin rellenar</span>;
-
-export function ReviewStep({
+/** Solo lo que falta o es dudoso (no repite lo ya escrito) y qué ocurrirá al pulsar «Crear». */
+export function ReadyNote({
   state,
   photos,
   remainingCredits,
-  onEdit,
 }: {
   state: AssistedTextState;
   photos: Partial<Record<PhotoKey, PickedPhoto>>;
   remainingCredits: number | null;
-  onEdit: (step: WizardStepId) => void;
 }) {
-  const labelPhotos = [
-    photos.nutrition && 'tabla nutricional',
-    photos.ingredients && 'ingredientes',
-    photos.conservation && 'conservación',
+  const pending = [
+    !state.name.trim() && 'Nombre: la IA lo leerá de la foto',
+    !photos.nutrition && 'Sin foto de la tabla nutricional: se usarán valores orientativos de USDA (revísalos en la ficha)',
+    !state.netContent && 'Formato de venta sin indicar: podrás añadirlo en la ficha',
   ].filter(Boolean) as string[];
 
   return (
-    <StepFrame title="Resumen" question="Revisa lo que le vas a dar a la IA. Podrás ajustar el resultado en la ficha.">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SummaryRow label="Fotos" step="images" onEdit={onEdit}>
-          <div className="flex items-center gap-3">
-            {photos.product && (
-              <img
-                src={photos.product.previewUrl}
-                alt="Foto del producto"
-                className="h-16 w-16 rounded-xl object-cover"
-              />
-            )}
-            <span>{state.name.trim() || 'La IA lo leerá de la foto'}</span>
-          </div>
-          <p className="mt-2 text-xs text-text-subtle">
-            {labelPhotos.length ? `También: ${labelPhotos.join(', ')}` : 'Sin fotos de etiquetas'}
-            {!photos.nutrition && ' · sin tabla nutricional: se usarán valores orientativos de USDA (a revisar)'}
-          </p>
-        </SummaryRow>
-        <SummaryRow label="Detalles de venta" step="details" onEdit={onEdit}>
-          <p>
-            {state.certifications.length ? state.certifications.join(', ') : 'Sin certificados'}
-            {' · '}
-            {state.netContent
-              ? `${state.netContent} ${NET_CONTENT_UNIT_LABELS[state.netContentUnit ?? 'g']}`
-              : 'Formato sin indicar'}
-          </p>
-          {state.extraInfo.trim() && <p className="mt-1 text-text-subtle">{clip(state.extraInfo, 160)}</p>}
-        </SummaryRow>
-        <SummaryRow label="Tu producto" step="product" onEdit={onEdit} className="lg:col-span-2">
-          {clip(state.productDescription, 320) || EMPTY}
-        </SummaryRow>
-        <SummaryRow label="Origen" step="origin" onEdit={onEdit}>
-          {clip(state.originStory, 220) || EMPTY}
-        </SummaryRow>
-        <SummaryRow label="Elaboración" step="production" onEdit={onEdit}>
-          {clip(state.productionProcess, 220) || EMPTY}
-        </SummaryRow>
-      </div>
-
+    <div className="space-y-4" data-testid="ai-ready-note">
+      {pending.length > 0 && (
+        <Disclaimer>
+          <p className="font-semibold">Para tenerlo en cuenta</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            {pending.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </Disclaimer>
+      )}
       <Disclaimer>
         <p className="font-semibold">Al pulsar «Crear mi producto con IA»</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4 lg:columns-2 lg:gap-8">
@@ -655,13 +554,12 @@ export function ReviewStep({
             {remainingCredits !== null ? ` (te quedan ${remainingCredits})` : ''}, solo si la ficha se crea.
           </li>
           <li>
-            Mejoramos tu foto sobre fondo blanco y en formato cuadrado, al estilo catálogo. No verás una vista previa:
-            podrás cambiar la imagen después en la ficha.
+            Mejoramos tu foto sobre fondo blanco y en formato cuadrado. Podrás cambiarla después en la ficha.
           </li>
           <li>Se creará un borrador: no se publica nada hasta que tú lo decidas.</li>
           <li>Tarda entre 30 y 90 segundos. No cierres esta página.</li>
         </ul>
       </Disclaimer>
-    </StepFrame>
+    </div>
   );
 }

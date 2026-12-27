@@ -20,13 +20,8 @@ describe('assisted-product (formulario guiado de Origen Assist)', () => {
   });
 
   it('exige una descripción mínima del producto', () => {
-    expect(validateStep('product', { ...valid, productDescription: '  corto ' })).toMatch(/qué es tu producto/);
-    expect(validateStep('product', valid)).toBeNull();
-  });
-
-  it('origen y elaboración son opcionales', () => {
-    expect(validateStep('origin', valid)).toBeNull();
-    expect(validateStep('production', valid)).toBeNull();
+    expect(validateStep('story', { ...valid, productDescription: '  corto ' })).toMatch(/qué es tu producto/);
+    expect(validateStep('story', valid)).toBeNull();
   });
 
   it('un formato de venta indicado debe ser mayor que 0', () => {
@@ -38,7 +33,7 @@ describe('assisted-product (formulario guiado de Origen Assist)', () => {
   it('firstInvalidStep devuelve el primer paso que falla (o null)', () => {
     expect(firstInvalidStep(valid)).toBeNull();
     expect(firstInvalidStep({ ...valid, hasProductPhoto: false, productDescription: '' })).toBe('images');
-    expect(firstInvalidStep({ ...valid, productDescription: '' })).toBe('product');
+    expect(firstInvalidStep({ ...valid, productDescription: '' })).toBe('story');
   });
 
   it('buildAssistedProductInput recorta, omite lo vacío y estructura el formato de venta', () => {
@@ -48,8 +43,6 @@ describe('assisted-product (formulario guiado de Origen Assist)', () => {
         ...EMPTY_TEXT_STATE,
         name: '  Queso El Pastor ',
         productDescription: ' Queso curado de oveja ',
-        originStory: '   ',
-        productionProcess: 'Maduración lenta',
         certifications: ['Orgánico'],
         netContent: 250,
         netContentUnit: 'g',
@@ -60,8 +53,6 @@ describe('assisted-product (formulario guiado de Origen Assist)', () => {
       images,
       name: 'Queso El Pastor',
       productDescription: 'Queso curado de oveja',
-      originStory: undefined,
-      productionProcess: 'Maduración lenta',
       extraInfo: undefined,
       certifications: ['Orgánico'],
       netContent: { value: 250, unit: 'g' },
