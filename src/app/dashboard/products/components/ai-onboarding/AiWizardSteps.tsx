@@ -531,7 +531,7 @@ export function ReadyNote({
   const pending = [
     !state.name.trim() && 'Nombre: la IA lo leerá de la foto',
     !photos.nutrition && 'Sin foto de la tabla nutricional: se usarán valores orientativos de USDA (revísalos en la ficha)',
-    !state.netContent && 'Formato de venta sin indicar: podrás añadirlo en la ficha',
+    !state.netContent && 'Formato de venta sin indicar: la IA intentará leerlo del envase; si no se ve, podrás añadirlo en la ficha',
   ].filter(Boolean) as string[];
 
   return (
