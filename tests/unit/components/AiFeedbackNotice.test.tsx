@@ -444,6 +444,34 @@ describe('AiFeedbackNotice · cambio propuesto por la IA (aplicar con un clic)',
     expect(screen.queryByTestId('ai-fix-apply')).toBeNull();
   });
 
+  it('tras aplicar, enseña «Antes → nuevo» aunque el valor actual ya se haya actualizado (no «X → X»)', async () => {
+    const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <AiFeedbackNotice
+        feedback={fixFeedback()}
+        productId="p1"
+        onApplyTextFix={onApplyTextFix}
+        currentTextValues={{ 'productionInfo.origin': 'Granos ecológicos de Madrid' }}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('ai-fix-apply'));
+    await screen.findByTestId('ai-fix-applied');
+    // El producto se recarga con el valor ya corregido.
+    rerender(
+      <AiFeedbackNotice
+        feedback={fixFeedback()}
+        productId="p1"
+        onApplyTextFix={onApplyTextFix}
+        currentTextValues={{ 'productionInfo.origin': 'Provincia de Madrid' }}
+      />,
+    );
+    const proposal = screen.getByTestId('ai-fix-proposal');
+    expect(proposal).toHaveTextContent('Antes:');
+    expect(proposal).toHaveTextContent('Granos ecológicos de Madrid');
+    expect(proposal).toHaveTextContent('Provincia de Madrid');
+    expect(proposal).not.toHaveTextContent('Ahora:');
+  });
+
   it('formato de venta: muestra «12 unidades» legible y aplica «12 ud»', async () => {
     const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
     const fb = fixFeedback();

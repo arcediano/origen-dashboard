@@ -486,6 +486,9 @@ function ProblemRow({
   stepHref?: string;
 }) {
   const [state, setState] = useState<'idle' | 'applying' | 'applied' | 'error'>('idle');
+  // Valor que tenía el campo justo antes de aplicar: al guardar, `currentValue` ya es el nuevo y la tarjeta
+  // decía «Ahora: X → X», como si no hubiera cambiado nada.
+  const [valueBefore, setValueBefore] = useState<string | undefined>(undefined);
   const [requested, setRequested] = useState<{ field: string; corrected: string; alreadyFixed: boolean } | null>(null);
   const [requestState, setRequestState] = useState<'idle' | 'loading' | 'error'>('idle');
   const fix = fixFromAi ?? (requested && !requested.alreadyFixed ? { field: requested.field, corrected: requested.corrected } : undefined);
@@ -502,6 +505,7 @@ function ProblemRow({
   const apply = async () => {
     if (!fix || !onApplyFix) return;
     setState('applying');
+    setValueBefore(currentValue);
     try {
       await onApplyFix(fix.field, fix.corrected);
       setState('applied');
@@ -516,11 +520,11 @@ function ProblemRow({
       <p className="mt-1 text-sm leading-relaxed text-foreground">{message}</p>
       {fix && (
         <div className="mt-3 space-y-1.5 rounded-xl border border-origen-pradera/40 bg-origen-pradera/10 p-3" data-testid="ai-fix-proposal">
-          <p className="text-xs font-semibold text-hoja-tinta">Cambio propuesto</p>
-          {currentValue ? (
+          <p className="text-xs font-semibold text-hoja-tinta">{state === 'applied' ? 'Cambio aplicado' : 'Cambio propuesto'}</p>
+          {(state === 'applied' ? valueBefore : currentValue) ? (
             <p className="flex items-start gap-1.5 text-sm text-text-subtle">
-              <span className="shrink-0 font-medium">Ahora:</span>
-              <span className="min-w-0 break-words">{plainText(currentValue)}</span>
+              <span className="shrink-0 font-medium">{state === 'applied' ? 'Antes:' : 'Ahora:'}</span>
+              <span className="min-w-0 break-words">{plainText((state === 'applied' ? valueBefore : currentValue) as string)}</span>
             </p>
           ) : null}
           <p className="flex items-start gap-1.5 text-sm font-medium text-foreground">
