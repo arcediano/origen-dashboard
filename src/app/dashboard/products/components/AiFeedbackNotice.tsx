@@ -466,6 +466,7 @@ function ProblemRow({
   fix: fixFromAi,
   currentValue,
   onApplyFix,
+  onApplied,
   onRequestFix,
   stepLabel,
   onGoToStep,
@@ -476,6 +477,8 @@ function ProblemRow({
   fix?: { field: string; corrected: string };
   currentValue?: string;
   onApplyFix?: (field: string, corrected: string) => void | Promise<void>;
+  /** Tras guardar el cambio: el padre quita este aviso de la lista (ya no hay nada que corregir). */
+  onApplied?: () => void;
   /**
    * Si el aviso señala un texto pero no trae el cambio propuesto (avisos anteriores a esa función), pide la propuesta
    * a la IA bajo demanda. Solo se pasa en los campos de texto que admiten propuesta.
@@ -485,10 +488,7 @@ function ProblemRow({
   onGoToStep?: () => void;
   stepHref?: string;
 }) {
-  const [state, setState] = useState<'idle' | 'applying' | 'applied' | 'error'>('idle');
-  // Valor que tenía el campo justo antes de aplicar: al guardar, `currentValue` ya es el nuevo y la tarjeta
-  // decía «Ahora: X → X», como si no hubiera cambiado nada.
-  const [valueBefore, setValueBefore] = useState<string | undefined>(undefined);
+  const [state, setState] = useState<'idle' | 'applying' | 'error'>('idle');
   const [requested, setRequested] = useState<{ field: string; corrected: string; alreadyFixed: boolean } | null>(null);
   const [requestState, setRequestState] = useState<'idle' | 'loading' | 'error'>('idle');
   const fix = fixFromAi ?? (requested && !requested.alreadyFixed ? { field: requested.field, corrected: requested.corrected } : undefined);
@@ -505,10 +505,9 @@ function ProblemRow({
   const apply = async () => {
     if (!fix || !onApplyFix) return;
     setState('applying');
-    setValueBefore(currentValue);
     try {
       await onApplyFix(fix.field, fix.corrected);
-      setState('applied');
+      onApplied?.();
     } catch {
       setState('error');
     }
@@ -520,11 +519,11 @@ function ProblemRow({
       <p className="mt-1 text-sm leading-relaxed text-foreground">{message}</p>
       {fix && (
         <div className="mt-3 space-y-1.5 rounded-xl border border-origen-pradera/40 bg-origen-pradera/10 p-3" data-testid="ai-fix-proposal">
-          <p className="text-xs font-semibold text-hoja-tinta">{state === 'applied' ? 'Cambio aplicado' : 'Cambio propuesto'}</p>
-          {(state === 'applied' ? valueBefore : currentValue) ? (
+          <p className="text-xs font-semibold text-hoja-tinta">Cambio propuesto</p>
+          {currentValue ? (
             <p className="flex items-start gap-1.5 text-sm text-text-subtle">
-              <span className="shrink-0 font-medium">{state === 'applied' ? 'Antes:' : 'Ahora:'}</span>
-              <span className="min-w-0 break-words">{plainText((state === 'applied' ? valueBefore : currentValue) as string)}</span>
+              <span className="shrink-0 font-medium">Ahora:</span>
+              <span className="min-w-0 break-words">{plainText(currentValue)}</span>
             </p>
           ) : null}
           <p className="flex items-start gap-1.5 text-sm font-medium text-foreground">
@@ -563,7 +562,7 @@ function ProblemRow({
             Proponer un cambio
           </Button>
         )}
-        {fix && onApplyFix && state !== 'applied' && (
+        {fix && onApplyFix && (
           <Button
             variant="primary"
             size="md"
@@ -576,19 +575,12 @@ function ProblemRow({
             Aplicar este cambio
           </Button>
         )}
-        {state === 'applied' && (
-          <p className="flex items-center gap-1.5 text-sm font-medium text-feedback-success-text" role="status" data-testid="ai-fix-applied">
-            <Check className="h-4 w-4" aria-hidden="true" />
-            Cambio aplicado. Revísalo y vuelve a publicar.
-          </p>
-        )}
         {state === 'error' && (
           <p className="text-sm text-feedback-danger-text" role="alert">
             No se ha podido aplicar el cambio. Inténtalo de nuevo o edítalo tú.
           </p>
         )}
         {stepLabel &&
-          state !== 'applied' &&
           (onGoToStep ? (
             <button type="button" onClick={onGoToStep} className={OUTLINE_ACTION}>
               {goLabel}
@@ -761,6 +753,8 @@ export function AiFeedbackNotice({
   /** Tras corregir stock/precio en el propio panel, el padre recarga producto y requisitos. */
   onProductUpdated?: (updated?: Product) => void;
 }) {
+  // Avisos cuyo cambio propuesto ya se ha aplicado: salen de la lista para dejar la pantalla limpia y no confundir.
+  const [appliedProblems, setAppliedProblems] = useState<ReadonlySet<unknown>>(() => new Set());
   const allergenProblem = feedback.problems.find(
     (p) => p.field === 'nutritionalInfo.allergens' && (p.suggestedValues?.length ?? 0) > 0,
   );
@@ -771,6 +765,7 @@ export function AiFeedbackNotice({
     (p) =>
       p !== allergenProblem &&
       p !== photoProblem &&
+      !appliedProblems.has(p) &&
       // Los requisitos de publicación (field vacío) ya salen agrupados en `blockers`.
       !(blockers.length > 0 && p.field === ''),
   );
@@ -803,7 +798,7 @@ export function AiFeedbackNotice({
               ? 'Un administrador ha revertido la publicación'
               : partial
                 ? 'Hemos publicado parte de tus cambios'
-                : total === 0 && feedback.photoApproved
+                : total === 0
                   ? 'Tu producto está listo para volver a enviarse'
                   : 'Hay datos que debes corregir'}
           </h2>
@@ -814,7 +809,9 @@ export function AiFeedbackNotice({
             </p>
           )}
           {!reverted && !partial && total === 0 && (
-            <p className="mt-0.5 text-sm text-foreground">Ya está todo revisado: solo queda volver a enviar el producto.</p>
+            <p className="mt-0.5 text-sm text-foreground" role="status">
+              {appliedProblems.size > 0 ? 'Cambio aplicado. ' : ''}Ya está todo revisado: solo queda volver a enviar el producto.
+            </p>
           )}
           {!reverted && !partial && total > 0 && (
             <p className="mt-0.5 text-sm text-text-subtle">
@@ -841,6 +838,7 @@ export function AiFeedbackNotice({
                   p.suggestedFix ? currentTextValues[p.suggestedFix.field] : onApplyTextFix ? currentTextValues[p.field] : undefined
                 }
                 onApplyFix={onApplyTextFix}
+                onApplied={() => setAppliedProblems((prev) => new Set(prev).add(p))}
                 onRequestFix={
                   !p.suggestedFix && onApplyTextFix && SUGGESTABLE_FIELDS.includes(p.field)
                     ? () => suggestProductFix(productId, p.field)
