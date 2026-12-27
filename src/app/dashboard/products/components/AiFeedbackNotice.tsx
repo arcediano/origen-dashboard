@@ -529,7 +529,13 @@ function ProblemRow({
           ) : null}
           <p className="flex items-start gap-1.5 text-sm font-medium text-foreground">
             <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-            <span className="min-w-0 break-words">{fix.field === 'netContent' ? friendlyNetContent(fix.corrected) : plainText(fix.corrected)}</span>
+            <span className="min-w-0 break-words">
+              {fix.field === 'netContent'
+                ? friendlyNetContent(fix.corrected)
+                : fix.corrected.trim()
+                  ? plainText(fix.corrected)
+                  : 'Dejarlo vacío (es opcional: rellénalo tú si quieres)'}
+            </span>
           </p>
         </div>
       )}
