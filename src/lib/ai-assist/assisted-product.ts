@@ -83,6 +83,8 @@ export interface AssistedTextState {
   certifications: AssistedCertification[];
   netContent?: number;
   netContentUnit?: NetContentUnit;
+  /** «¿Lo vendes en más de un formato?»: solo orienta el paso siguiente (la ficha te lleva a añadir variantes); no viaja a la IA. */
+  multipleFormats?: boolean;
 }
 
 export const EMPTY_TEXT_STATE: AssistedTextState = {
@@ -94,6 +96,7 @@ export const EMPTY_TEXT_STATE: AssistedTextState = {
   certifications: [],
   netContent: undefined,
   netContentUnit: undefined,
+  multipleFormats: undefined,
 };
 
 export interface StepValidationInput extends AssistedTextState {

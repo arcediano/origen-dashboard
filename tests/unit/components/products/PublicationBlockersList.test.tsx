@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
 
 const { updateMock } = vi.hoisted(() => ({ updateMock: vi.fn() }));
 vi.mock('@/lib/api/products', async (importOriginal) => ({
@@ -9,7 +8,6 @@ vi.mock('@/lib/api/products', async (importOriginal) => ({
 }));
 
 import { PublicationBlockersList } from '@/app/dashboard/products/components/PublicationBlockersList';
-import { NO_SPECIAL_STORAGE } from '@/lib/products/storage';
 
 const missing = [
   { id: 'ingredients', message: 'Indica los ingredientes', stepId: 'nutritional' },
@@ -25,25 +23,8 @@ describe('PublicationBlockersList', () => {
     expect(screen.getByText('Indica los ingredientes')).toBeTruthy();
   });
 
-  it('«sin condiciones especiales» guarda el texto estándar de conservación', async () => {
-    updateMock.mockResolvedValue({ data: { id: 'p1' } });
-    const onUpdated = vi.fn();
-    render(
-      <PublicationBlockersList
-        product={{ id: 'p1', hasVariants: false, nutritionalInfo: { ingredients: ['sal'] } as never }}
-        missing={missing}
-        onProductUpdated={onUpdated}
-      />,
-    );
-    await userEvent.click(screen.getByRole('button', { name: /sin condiciones especiales/i }));
-    await waitFor(() => expect(onUpdated).toHaveBeenCalled());
-    expect(updateMock).toHaveBeenCalledWith('p1', {
-      nutritionalInfo: expect.objectContaining({ ingredients: ['sal'], storageInstructions: NO_SPECIAL_STORAGE }),
-    });
-  });
-
-  it('sin información nutricional no ofrece el atajo', () => {
-    render(<PublicationBlockersList product={{ id: 'p1', hasVariants: false }} missing={missing} />);
+  it('ya no ofrece atajo de conservación (no bloquea la publicación)', () => {
+    render(<PublicationBlockersList product={{ id: 'p1', hasVariants: false, nutritionalInfo: { ingredients: ['sal'] } as never }} missing={missing} />);
     expect(screen.queryByRole('button', { name: /condiciones especiales/i })).toBeNull();
   });
 });

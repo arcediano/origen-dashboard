@@ -143,6 +143,7 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     await user.click(await screen.findByRole('button', { name: 'Orgánico' }));
+    expect(screen.getByText('¿Lo vendes en más de un formato?')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     // Resumen: lo introducido y el aviso del crédito
@@ -244,6 +245,31 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     expect(pushMock).not.toHaveBeenCalled();
     // sigue en el resumen, con todo intacto
     expect(screen.getByText(/Queso curado de oveja, intenso/)).toBeTruthy();
+  });
+
+  it('si dice que vende en varios formatos, la ficha se abre con «formats=1» para añadirlos', async () => {
+    const user = userEvent.setup();
+    createMock.mockResolvedValue({ productId: 'prod-f', charged: true, nutritionSource: 'none' });
+    render(<AiProductWizard quota={{ used: 0, total: 3 }} onManual={onManual} />);
+
+    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await uploadTo('photo-product');
+    await uploadTo('photo-nutrition');
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.type(screen.getByLabelText('Describe tu producto'), 'Queso curado de oveja, intenso');
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.type(await screen.findByLabelText('Origen e historia'), 'Sierra de Gredos, tres generaciones');
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.type(await screen.findByLabelText('Proceso de elaboración'), 'Leche cruda y maduración lenta');
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(await screen.findByRole('button', { name: 'Sí, en varios' }));
+    expect(screen.getByRole('button', { name: 'Sí, en varios' }).getAttribute('aria-pressed')).toBe('true');
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(await screen.findByRole('button', { name: 'Crear mi producto con IA' }));
+
+    await waitFor(() =>
+      expect(pushMock).toHaveBeenCalledWith('/dashboard/products/prod-f?fromAssistant=1&nutrition=none&formats=1'),
+    );
   });
 
   const submitFromReview = async (user: ReturnType<typeof userEvent.setup>) => {

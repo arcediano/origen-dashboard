@@ -10,14 +10,15 @@ import { useProductForm } from '@/hooks/useProductForm';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 describe('useProductForm — requisitos de publicación alineados con el servidor', () => {
-  it('con información nutricional pero sin ingredientes ni conservación, el paso pide ambos', () => {
+  it('con información nutricional pero sin ingredientes, el paso pide los ingredientes', () => {
     const { result } = renderHook(() => useProductForm());
     act(() => {
       result.current.handleInputChange('nutritionalInfo', { servingSizeValue: 100, servingSizeUnit: 'g', calories: 120, ingredients: [], allergens: [] });
     });
     const errors = result.current.getStepErrors('nutritional');
     expect(errors.some((e) => /Ingredientes/.test(e))).toBe(true);
-    expect(errors.some((e) => /conservación/.test(e))).toBe(true);
+    // La conservación ya no bloquea (decisión 2026-12-27): es opcional.
+    expect(errors.some((e) => /conservación/.test(e))).toBe(false);
     expect(result.current.completedTabs.nutritional).toBe(false);
   });
 
@@ -60,7 +61,7 @@ describe('useProductForm — la lista de ingredientes no se exige en productos d
     expect(result.current.completedTabs.nutritional).toBe(true);
   });
 
-  it('con un queso se siguen pidiendo, y la conservación se pide siempre', () => {
+  it('con un queso se siguen pidiendo, y la conservación ya no bloquea', () => {
     const { result } = renderHook(() => useProductForm());
     act(() => {
       result.current.handleInputChange('subcategorySlug', 'quesos');
@@ -73,6 +74,6 @@ describe('useProductForm — la lista de ingredientes no se exige en productos d
       huevos.result.current.handleInputChange('subcategorySlug', 'huevos');
       huevos.result.current.handleInputChange('nutritionalInfo', { ...info, storageInstructions: '' });
     });
-    expect(huevos.result.current.getStepErrors('nutritional')).toEqual(['Condiciones de conservación']);
+    expect(huevos.result.current.getStepErrors('nutritional')).toEqual([]);
   });
 });
