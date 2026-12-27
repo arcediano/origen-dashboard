@@ -13,7 +13,7 @@ import {
   type WizardStepId,
 } from '@/lib/ai-assist/assisted-product';
 
-export const DRAFT_STORAGE_KEY = 'origen-ai-assist-form-v2';
+export const DRAFT_STORAGE_KEY = 'origen-ai-assist-form-v3';
 const MAX_FILE_MB = 10;
 
 export type PhotoKey = 'product' | 'nutrition' | 'ingredients' | 'conservation';

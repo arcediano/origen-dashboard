@@ -19,9 +19,8 @@ export interface CreateAssistedProductInput {
     conservation?: LabelImagePayload;
   };
   name?: string;
+  /** Todo lo que cuenta el productor en un único texto; la IA lo reparte en descripción, origen y elaboración. */
   productDescription: string;
-  originStory?: string;
-  productionProcess?: string;
   extraInfo?: string;
   certifications?: AssistedCertification[];
   /** Identificador del intento: un reintento con el mismo valor no vuelve a crear ni a cobrar. */
@@ -44,15 +43,8 @@ export interface AssistedProductResponse {
   nutritionSource: 'label' | 'usda' | 'exempt' | null;
 }
 
-export const WIZARD_STEP_IDS = [
-  'intro',
-  'images',
-  'product',
-  'origin',
-  'production',
-  'details',
-  'review',
-] as const;
+/** 3 pantallas con pregunta (fotos, tu producto, detalles y envío) más la introducción. */
+export const WIZARD_STEP_IDS = ['intro', 'images', 'story', 'details'] as const;
 export type WizardStepId = (typeof WIZARD_STEP_IDS)[number];
 
 /** Pasos con pregunta (sin la introducción): los que cuentan en la barra de progreso. */
@@ -61,24 +53,22 @@ export const QUESTION_STEP_IDS: readonly WizardStepId[] = WIZARD_STEP_IDS.filter
 export const WIZARD_STEP_LABELS: Record<WizardStepId, string> = {
   intro: 'Cómo funciona',
   images: 'Fotos',
-  product: 'Tu producto',
-  origin: 'Origen',
-  production: 'Elaboración',
-  details: 'Detalles de venta',
-  review: 'Resumen',
+  story: 'Tu producto',
+  details: 'Detalles y envío',
 };
 
 /** Longitud mínima de la descripción del producto (el backend exige 10). */
 export const MIN_PRODUCT_DESCRIPTION = 10;
 export const MAX_ANSWER_LENGTH = 1500;
+/** Límite del texto único con el que el productor cuenta su producto (qué es, origen y elaboración). */
+export const MAX_STORY_LENGTH = 3000;
 export const MAX_NAME_LENGTH = 80;
 
 /** Estado de texto del formulario (las fotos viven aparte: no se serializan). */
 export interface AssistedTextState {
   name: string;
+  /** El relato libre del productor: qué es, de dónde viene, cómo lo elabora… */
   productDescription: string;
-  originStory: string;
-  productionProcess: string;
   extraInfo: string;
   certifications: AssistedCertification[];
   netContent?: number;
@@ -90,8 +80,6 @@ export interface AssistedTextState {
 export const EMPTY_TEXT_STATE: AssistedTextState = {
   name: '',
   productDescription: '',
-  originStory: '',
-  productionProcess: '',
   extraInfo: '',
   certifications: [],
   netContent: undefined,
@@ -108,7 +96,7 @@ export function validateStep(step: WizardStepId, state: StepValidationInput): st
   switch (step) {
     case 'images':
       return state.hasProductPhoto ? null : 'Sube una foto del producto para continuar.';
-    case 'product':
+    case 'story':
       return state.productDescription.trim().length >= MIN_PRODUCT_DESCRIPTION
         ? null
         : 'Cuéntanos al menos en una frase qué es tu producto.';
@@ -136,8 +124,6 @@ export function buildAssistedProductInput(
     images,
     name: optional(state.name),
     productDescription: state.productDescription.trim(),
-    originStory: optional(state.originStory),
-    productionProcess: optional(state.productionProcess),
     extraInfo: optional(state.extraInfo),
     certifications: state.certifications.length ? state.certifications : undefined,
     netContent:
