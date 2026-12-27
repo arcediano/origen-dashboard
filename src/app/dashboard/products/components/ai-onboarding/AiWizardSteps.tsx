@@ -19,16 +19,12 @@ import {
 import { Input, Label, Textarea } from '@arcediano/ux-library';
 import { cn } from '@/lib/utils';
 import {
-  ASSISTED_CERTIFICATIONS,
   MAX_ANSWER_LENGTH,
   MAX_NAME_LENGTH,
   MAX_STORY_LENGTH,
   MIN_PRODUCT_DESCRIPTION,
-  type AssistedCertification,
   type AssistedTextState,
 } from '@/lib/ai-assist/assisted-product';
-import { NET_CONTENT_UNIT_LABELS } from '@/types/product';
-import { NetContentField } from '../steps/NetContentField';
 import { VoiceInputButton, appendDictation } from '@/components/shared/VoiceInputButton';
 import { AiPhotoField } from './AiPhotoField';
 import type { PhotoKey, PickedPhoto } from './useAssistedProductForm';
@@ -179,8 +175,8 @@ export function IntroStep({ remainingCredits }: { remainingCredits: number | nul
       title={seenBefore ? 'Crear otro producto con el asistente' : 'Crea tu producto con ayuda de la IA'}
       question={
         seenBefore
-          ? 'Mismo proceso de siempre: fotos, un texto y listo. Unos 3 minutos.'
-          : 'Son unos 3 minutos. Tú cuentas lo básico y Origen Assist se encarga de que la ficha quede profesional.'
+          ? 'Mismo proceso de siempre: fotos, un texto y listo. Unos 2 minutos.'
+          : 'Son unos 2 minutos. Tú cuentas lo básico y Origen Assist se encarga de que la ficha quede profesional.'
       }
     >
       {!seenBefore && (
@@ -402,120 +398,6 @@ export function StoryStep({ value, onChange }: { value: string; onChange: (value
   );
 }
 
-// ─── 5 · Detalles de venta ────────────────────────────────────────────────────
-
-export function DetailsStep({
-  state,
-  onChange,
-}: {
-  state: AssistedTextState;
-  onChange: <K extends keyof AssistedTextState>(key: K, value: AssistedTextState[K]) => void;
-}) {
-  const toggle = (certification: AssistedCertification) =>
-    onChange(
-      'certifications',
-      state.certifications.includes(certification)
-        ? state.certifications.filter((c) => c !== certification)
-        : [...state.certifications, certification],
-    );
-
-  return (
-    <StepFrame title="Detalles de venta" question="Certificados, formato de venta y algo más que quieras contar. Todo es opcional.">
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
-        <div className="min-w-0 space-y-8">
-          <div className="space-y-3">
-            <p className="text-sm font-semibold text-origen-bosque">¿Tiene algún certificado o característica?</p>
-            <div className="flex flex-wrap gap-2.5" role="group" aria-label="Certificados y características">
-              {ASSISTED_CERTIFICATIONS.map((certification) => {
-                const active = state.certifications.includes(certification);
-                return (
-                  <button
-                    key={certification}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggle(certification)}
-                    className={cn(
-                      'min-h-[44px] rounded-xl border-2 px-4 py-2 text-sm font-semibold transition-colors',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
-                      active
-                        ? 'border-origen-pradera bg-origen-pradera/10 text-origen-bosque'
-                        : 'border-border-subtle bg-surface-alt text-text-subtle hover:border-origen-pradera/60',
-                    )}
-                  >
-                    {active && <CheckCircle2 className="mr-1.5 inline h-4 w-4" aria-hidden="true" />}
-                    {certification}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs text-text-subtle">Si no tiene ninguno, déjalo sin marcar.</p>
-          </div>
-
-          <NetContentField
-            netContent={state.netContent}
-            netContentUnit={state.netContentUnit}
-            onChange={(field, value) =>
-              field === 'netContent'
-                ? onChange('netContent', value as number | undefined)
-                : onChange('netContentUnit', value as AssistedTextState['netContentUnit'])
-            }
-          />
-          <div className="space-y-3" data-testid="ai-formats-question">
-            <p id="ai-formats-label" className="text-sm font-semibold text-origen-bosque">
-              ¿Lo vendes en más de un formato?
-            </p>
-            <div className="flex flex-wrap gap-2.5" role="group" aria-labelledby="ai-formats-label">
-              {([
-                { value: true, label: 'Sí, en varios' },
-                { value: false, label: 'No, solo este' },
-              ] as const).map((option) => {
-                const active = state.multipleFormats === option.value;
-                return (
-                  <button
-                    key={option.label}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onChange('multipleFormats', option.value)}
-                    className={cn(
-                      'min-h-[44px] rounded-xl border-2 px-4 py-2 text-sm font-semibold transition-colors',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
-                      active
-                        ? 'border-origen-pradera bg-origen-pradera/10 text-origen-bosque'
-                        : 'border-border-subtle bg-surface-alt text-text-subtle hover:border-origen-pradera/60',
-                    )}
-                  >
-                    {active && <CheckCircle2 className="mr-1.5 inline h-4 w-4" aria-hidden="true" />}
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs text-text-subtle" data-testid="ai-format-variants-hint">
-              {state.multipleFormats
-                ? 'Lo de arriba es el formato principal. Al terminar te llevamos a añadir los demás (por ejemplo 250 g y 1 kg), cada uno con su precio.'
-                : 'Si no lo tienes claro, déjalo sin marcar: podrás añadir formatos cuando quieras.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="min-w-0 space-y-4">
-          <TextAnswer
-            id="ai-extra"
-            label="¿Algo más que quieras contar? (opcional)"
-            value={state.extraInfo}
-            onChange={(value) => onChange('extraInfo', value)}
-            placeholder="Premios, forma de consumirlo, maridajes, un detalle especial…"
-            example="Medalla de plata en un concurso regional en 2023. Ideal para tabla de quesos."
-            rows={6}
-            large
-          />
-          <Disclaimer>Solo incluiremos premios, cifras o fechas si los escribes tú aquí.</Disclaimer>
-        </div>
-      </div>
-    </StepFrame>
-  );
-}
-
 // ─── Cierre de la última pantalla: lo que falta y qué pasa al crear ─────────
 
 /** Solo lo que falta o es dudoso (no repite lo ya escrito) y qué ocurrirá al pulsar «Crear». */
@@ -531,21 +413,19 @@ export function ReadyNote({
   const pending = [
     !state.name.trim() && 'Nombre: la IA lo leerá de la foto',
     !photos.nutrition && 'Sin foto de la tabla nutricional: se usarán valores orientativos de USDA (revísalos en la ficha)',
-    !state.netContent && 'Formato de venta sin indicar: la IA intentará leerlo del envase; si no se ve, podrás añadirlo en la ficha',
+    'El asistente solo redacta textos y mejora la imagen: precio, formatos de venta y certificados los configuras después en la ficha.',
   ].filter(Boolean) as string[];
 
   return (
     <div className="space-y-4" data-testid="ai-ready-note">
-      {pending.length > 0 && (
-        <Disclaimer>
-          <p className="font-semibold">Para tenerlo en cuenta</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            {pending.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </Disclaimer>
-      )}
+      <Disclaimer>
+        <p className="font-semibold">Para tenerlo en cuenta</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+          {pending.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </Disclaimer>
       <Disclaimer>
         <p className="font-semibold">Al pulsar «Crear mi producto con IA»</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4 lg:columns-2 lg:gap-8">

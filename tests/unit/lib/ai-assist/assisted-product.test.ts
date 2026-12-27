@@ -24,47 +24,19 @@ describe('assisted-product (formulario guiado de Origen Assist)', () => {
     expect(validateStep('story', valid)).toBeNull();
   });
 
-  it('un formato de venta indicado debe ser mayor que 0', () => {
-    expect(validateStep('details', { ...valid, netContent: 0 })).toMatch(/mayor que 0/);
-    expect(validateStep('details', { ...valid, netContent: 250 })).toBeNull();
-    expect(validateStep('details', valid)).toBeNull();
-  });
-
   it('firstInvalidStep devuelve el primer paso que falla (o null)', () => {
     expect(firstInvalidStep(valid)).toBeNull();
     expect(firstInvalidStep({ ...valid, hasProductPhoto: false, productDescription: '' })).toBe('images');
     expect(firstInvalidStep({ ...valid, productDescription: '' })).toBe('story');
   });
 
-  it('buildAssistedProductInput recorta, omite lo vacío y estructura el formato de venta', () => {
+  it('buildAssistedProductInput recorta y omite lo vacío: solo viajan textos e imágenes', () => {
     const images = { product: { mediaType: 'image/jpeg' as const, data: 'QUJD' } };
     const input = buildAssistedProductInput(
-      {
-        ...EMPTY_TEXT_STATE,
-        name: '  Queso El Pastor ',
-        productDescription: ' Queso curado de oveja ',
-        certifications: ['Orgánico'],
-        netContent: 250,
-        netContentUnit: 'g',
-      },
+      { ...EMPTY_TEXT_STATE, name: '  Queso El Pastor ', productDescription: ' Queso curado de oveja ' },
       images,
     );
-    expect(input).toEqual({
-      images,
-      name: 'Queso El Pastor',
-      productDescription: 'Queso curado de oveja',
-      extraInfo: undefined,
-      certifications: ['Orgánico'],
-      netContent: { value: 250, unit: 'g' },
-    });
-  });
-
-  it('sin certificados ni formato no envía esos campos', () => {
-    const input = buildAssistedProductInput(
-      { ...EMPTY_TEXT_STATE, productDescription: 'Queso curado de oveja' },
-      { product: { mediaType: 'image/jpeg', data: 'QUJD' } },
-    );
-    expect(input.certifications).toBeUndefined();
-    expect(input.netContent).toBeUndefined();
+    expect(input).toEqual({ images, name: 'Queso El Pastor', productDescription: 'Queso curado de oveja' });
+    expect(buildAssistedProductInput(EMPTY_TEXT_STATE, images).name).toBeUndefined();
   });
 });

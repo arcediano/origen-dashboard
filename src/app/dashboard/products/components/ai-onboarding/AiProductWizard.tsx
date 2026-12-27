@@ -32,7 +32,7 @@ import {
 } from '@/lib/ai-assist/assisted-product';
 import { useAssistedProductForm, type PhotoKey } from './useAssistedProductForm';
 import { AiWizardStepper } from './AiWizardStepper';
-import { DetailsStep, ImagesStep, IntroStep, ReadyNote, StoryStep } from './AiWizardSteps';
+import { ImagesStep, IntroStep, ReadyNote, StoryStep } from './AiWizardSteps';
 import { AI_CREDIT_COST, creditsLabel } from '@/lib/ai-assist/credit-costs';
 
 interface AiProductWizardProps {
@@ -214,9 +214,7 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
       const nutritionParam = `&nutrition=${result.nutritionSource ?? 'none'}`;
       // `charged: false`: la IA no llegó a ejecutarse (p. ej. sin créditos suficientes) y no se cobró nada; la ficha lo explica.
       const aiParam = result.charged === false ? '&ai=skipped' : '';
-      // `formats=1`: dijo que vende en más de un formato → la ficha pone «añadir formatos» como siguiente paso.
-      const formatsParam = text.multipleFormats ? '&formats=1' : '';
-      router.push(`/dashboard/products/${result.productId}?fromAssistant=1${nutritionParam}${aiParam}${formatsParam}`);
+      router.push(`/dashboard/products/${result.productId}?fromAssistant=1${nutritionParam}${aiParam}`);
     } catch (error) {
       setSubmitError(friendlyError(error));
       setQuotaExceeded(error instanceof AiAssistError && error.code === 'AI_PRODUCER_QUOTA_EXCEEDED');
@@ -312,11 +310,8 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
             />
           )}
           {step === 'story' && (
-            <StoryStep value={text.productDescription} onChange={(v) => updateText('productDescription', v)} />
-          )}
-          {step === 'details' && (
             <div className="space-y-6 sm:space-y-8">
-              <DetailsStep state={text} onChange={updateText} />
+              <StoryStep value={text.productDescription} onChange={(v) => updateText('productDescription', v)} />
               <ReadyNote state={text} photos={photos} remainingCredits={remainingCredits} />
             </div>
           )}

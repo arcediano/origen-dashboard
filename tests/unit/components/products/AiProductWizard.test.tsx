@@ -90,7 +90,7 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     expect(await screen.findByRole('heading', { name: 'Cuéntanos tu producto' })).toBeTruthy();
-    expect(screen.getByText(/Paso 2 de 3/)).toBeTruthy();
+    expect(screen.getByText(/Paso 2 de 2/)).toBeTruthy();
   });
 
   it('la pantalla de fotos muestra una sección clara e independiente por cada imagen', async () => {
@@ -118,7 +118,7 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     await goToStoryStep(user);
 
     await user.type(screen.getByLabelText('Tu producto'), 'corto');
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Crear mi producto con IA' }));
 
     expect((await screen.findByRole('alert')).textContent).toMatch(/qué es tu producto/);
   });
@@ -137,10 +137,10 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
       screen.getByLabelText('Tu producto'),
       'Queso curado de oveja, intenso. Sierra de Gredos, tres generaciones. Leche cruda y maduración lenta',
     );
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
-    await user.click(await screen.findByRole('button', { name: 'Orgánico' }));
-    expect(screen.getByText('¿Lo vendes en más de un formato?')).toBeTruthy();
+    // Sin precios, formatos ni certificados: el asistente solo redacta textos y mejora la imagen
+    expect(screen.queryByText('¿Lo vendes en más de un formato?')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Orgánico' })).toBeNull();
     // Última pantalla: solo lo que falta y qué pasa al crear (sin resumen repetido)
     expect(screen.getByTestId('ai-ready-note')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Siguiente' })).toBeNull();
@@ -159,9 +159,6 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
       name: undefined,
       productDescription:
         'Queso curado de oveja, intenso. Sierra de Gredos, tres generaciones. Leche cruda y maduración lenta',
-      extraInfo: undefined,
-      certifications: ['Orgánico'],
-      netContent: undefined,
     });
     expect(sessionStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
   });
@@ -184,7 +181,6 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.type(screen.getByLabelText('Tu producto'), 'Queso curado de oveja, intenso');
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     expect(await screen.findByText(/valores orientativos de USDA/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Crear mi producto con IA' }));
 
@@ -202,7 +198,6 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     await uploadTo('photo-product');
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.type(screen.getByLabelText('Tu producto'), 'Edulcorante de sobre, sin calorías');
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.click(await screen.findByRole('button', { name: 'Crear mi producto con IA' }));
 
     await waitFor(() =>
@@ -215,9 +210,9 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     render(<AiProductWizard quota={null} onManual={onManual} />);
     await goToStoryStep(user);
     await user.type(screen.getByLabelText('Tu producto'), 'Queso curado de oveja, intenso');
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     await user.click(await screen.findByRole('button', { name: 'Atrás' }));
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
 
     expect(((await screen.findByLabelText('Tu producto')) as HTMLTextAreaElement).value).toBe(
       'Queso curado de oveja, intenso',
@@ -230,7 +225,6 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     render(<AiProductWizard quota={{ used: 0, total: 3 }} onManual={onManual} onRecharge={onRecharge} />);
     await goToStoryStep(user);
     await user.type(screen.getByLabelText('Tu producto'), 'Queso curado de oveja, intenso');
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.click(await screen.findByRole('button', { name: 'Crear mi producto con IA' }));
 
     const alert = await screen.findByText('Sin créditos');
@@ -242,31 +236,10 @@ describe('AiProductWizard (formulario guiado de Origen Assist)', () => {
     expect(screen.getByRole('button', { name: 'Crear mi producto con IA' })).toBeTruthy();
   });
 
-  it('si dice que vende en varios formatos, la ficha se abre con «formats=1» para añadirlos', async () => {
-    const user = userEvent.setup();
-    createMock.mockResolvedValue({ productId: 'prod-f', charged: true, nutritionSource: 'none' });
-    render(<AiProductWizard quota={{ used: 0, total: 3 }} onManual={onManual} />);
-
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
-    await uploadTo('photo-product');
-    await uploadTo('photo-nutrition');
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
-    await user.type(screen.getByLabelText('Tu producto'), 'Queso curado de oveja, intenso');
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
-    await user.click(await screen.findByRole('button', { name: 'Sí, en varios' }));
-    expect(screen.getByRole('button', { name: 'Sí, en varios' }).getAttribute('aria-pressed')).toBe('true');
-    await user.click(await screen.findByRole('button', { name: 'Crear mi producto con IA' }));
-
-    await waitFor(() =>
-      expect(pushMock).toHaveBeenCalledWith('/dashboard/products/prod-f?fromAssistant=1&nutrition=none&formats=1'),
-    );
-  });
-
   const submitFromReview = async (user: ReturnType<typeof userEvent.setup>) => {
     render(<AiProductWizard quota={{ used: 0, total: 3 }} onManual={onManual} onRecharge={onRecharge} />);
     await goToStoryStep(user);
     await user.type(screen.getByLabelText('Tu producto'), 'Queso curado de oveja, intenso');
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.click(await screen.findByRole('button', { name: 'Crear mi producto con IA' }));
   };
 

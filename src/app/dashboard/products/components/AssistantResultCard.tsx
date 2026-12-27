@@ -40,7 +40,6 @@ const eur = (v: number) =>
 export function buildResultItems(
   product: ResultProduct,
   nutrition: AssistantNutritionSource,
-  moreFormats = false,
 ): ResultItem[] {
   const variantPrices = (product.variants ?? []).map((v) => Number((v as { price?: number }).price ?? 0)).filter((p) => p > 0);
   const hasPrice = product.hasVariants ? variantPrices.length > 0 : (product.basePrice ?? 0) > 0;
@@ -64,14 +63,9 @@ export function buildResultItems(
       : { id: 'price', done: false, title: 'Falta el precio', detail: 'Es obligatorio para publicar.', action: { label: 'Añadir precio', step: 'pricing' } },
     {
       id: 'format',
-      // Dijo en el asistente que vende en más de un formato y aún no ha añadido ninguna variante.
-      done: !(moreFormats && !product.hasVariants),
-      title: moreFormats && !product.hasVariants
-        ? 'Añade tus otros formatos'
-        : product.hasVariants ? 'Varios formatos de venta' : format ? `Se vende por ${format}` : 'Formato de venta',
-      detail: moreFormats && !product.hasVariants
-        ? `Lo de ${format || 'la ficha'} es el formato principal. Añade los demás como variantes, cada uno con su precio y stock.`
-        : product.hasVariants
+      done: true,
+      title: product.hasVariants ? 'Varios formatos de venta' : format ? `Se vende por ${format}` : 'Formato de venta',
+      detail: product.hasVariants
         ? `${product.variants.length} formato${product.variants.length === 1 ? '' : 's'} con su precio y stock.`
         : '¿Lo vendes también en otros formatos (250 g, 500 g…)? Añádelos como variantes, cada uno con su precio.',
       action: { label: product.hasVariants ? 'Gestionar formatos' : 'Añadir formatos', step: 'pricing' },
@@ -100,17 +94,15 @@ export function buildResultItems(
 export function AssistantResultCard({
   product,
   nutrition,
-  moreFormats = false,
   onLater,
   className,
 }: {
   product: ResultProduct;
   nutrition: AssistantNutritionSource;
-  moreFormats?: boolean;
   onLater: () => void;
   className?: string;
 }) {
-  const items = buildResultItems(product, nutrition, moreFormats);
+  const items = buildResultItems(product, nutrition);
   const pending = items.filter((i) => !i.done).length;
   const edit = (step?: string) => `/dashboard/products/${product.id}/edit${step ? `?step=${step}` : ''}`;
 
