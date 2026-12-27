@@ -6,7 +6,7 @@ const base = { onNestedChange: () => {}, completed: false };
 
 describe('StepNutritional · qué falta', () => {
   it('muestra los elementos concretos que faltan', () => {
-    render(<StepNutritional {...base} tableOptional missingItems={['Ingredientes (o marca «Es un producto de un solo ingrediente»)', 'Condiciones de conservación']} />);
+    render(<StepNutritional {...base} tableOptional missingItems={['Ingredientes', 'Condiciones de conservación']} />);
     const box = screen.getByTestId('nutritional-missing');
     expect(box.textContent).toContain('Condiciones de conservación');
     expect(box.textContent).toContain('Ingredientes');
