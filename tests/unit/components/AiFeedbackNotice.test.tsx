@@ -440,36 +440,25 @@ describe('AiFeedbackNotice · cambio propuesto por la IA (aplicar con un clic)',
     render(<AiFeedbackNotice feedback={fixFeedback()} productId="p1" onApplyTextFix={onApplyTextFix} />);
     fireEvent.click(screen.getByTestId('ai-fix-apply'));
     await waitFor(() => expect(onApplyTextFix).toHaveBeenCalledWith('productionInfo.origin', 'Provincia de Madrid'));
-    expect(await screen.findByTestId('ai-fix-applied')).toHaveTextContent(/Cambio aplicado/);
+    // El aviso aplicado desaparece de la lista y la cabecera pasa a «listo para volver a enviarse».
+    await waitFor(() => expect(screen.queryByTestId('ai-problem')).toBeNull());
     expect(screen.queryByTestId('ai-fix-apply')).toBeNull();
+    expect(screen.getByRole('heading', { name: /listo para volver a enviarse/ })).toBeInTheDocument();
   });
 
-  it('tras aplicar, enseña «Antes → nuevo» aunque el valor actual ya se haya actualizado (no «X → X»)', async () => {
+  it('con varios avisos, al aplicar uno solo se quita ese y el contador baja', async () => {
     const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
-    const { rerender } = render(
-      <AiFeedbackNotice
-        feedback={fixFeedback()}
-        productId="p1"
-        onApplyTextFix={onApplyTextFix}
-        currentTextValues={{ 'productionInfo.origin': 'Granos ecológicos de Madrid' }}
-      />,
-    );
-    fireEvent.click(screen.getByTestId('ai-fix-apply'));
-    await screen.findByTestId('ai-fix-applied');
-    // El producto se recarga con el valor ya corregido.
-    rerender(
-      <AiFeedbackNotice
-        feedback={fixFeedback()}
-        productId="p1"
-        onApplyTextFix={onApplyTextFix}
-        currentTextValues={{ 'productionInfo.origin': 'Provincia de Madrid' }}
-      />,
-    );
-    const proposal = screen.getByTestId('ai-fix-proposal');
-    expect(proposal).toHaveTextContent('Antes:');
-    expect(proposal).toHaveTextContent('Granos ecológicos de Madrid');
-    expect(proposal).toHaveTextContent('Provincia de Madrid');
-    expect(proposal).not.toHaveTextContent('Ahora:');
+    const fb = fixFeedback();
+    fb.problems = [
+      ...fb.problems,
+      { field: 'productionInfo.farmName', message: 'La finca incluye «ecológicos».', suggestedFix: { field: 'productionInfo.farmName', corrected: '' } },
+    ];
+    render(<AiFeedbackNotice feedback={fb} productId="p1" onApplyTextFix={onApplyTextFix} />);
+    expect(screen.getAllByTestId('ai-problem')).toHaveLength(2);
+    fireEvent.click(screen.getAllByTestId('ai-fix-apply')[0]);
+    await waitFor(() => expect(screen.getAllByTestId('ai-problem')).toHaveLength(1));
+    expect(screen.getByText(/Solo hay 1 cosa/)).toBeInTheDocument();
+    expect(screen.getByTestId('ai-problem')).toHaveTextContent(/finca/);
   });
 
   it('una propuesta vacía (nombre de finca opcional) se presenta como «Dejarlo vacío» y se aplica', async () => {
