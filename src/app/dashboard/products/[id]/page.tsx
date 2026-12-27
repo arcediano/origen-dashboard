@@ -665,9 +665,12 @@ export default function ProductoDetallePage() {
   const [nutritionSource, setNutritionSource] = useState<'label' | 'usda' | 'exempt' | 'none' | null>(null);
   // `?ai=skipped`: la IA no llegó a ejecutarse (sin créditos suficientes…), no se cobró y la ficha tiene solo los datos del productor.
   const [aiSkipped, setAiSkipped] = useState(false);
+  // `?formats=1`: en el asistente dijo que vende en más de un formato → «añadir formatos» sale como paso pendiente.
+  const [moreFormats, setMoreFormats] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('fromAssistant') === '1') setFromAssistant(true);
+    if (searchParams.get('formats') === '1') setMoreFormats(true);
     if (searchParams.get('ai') === 'skipped') setAiSkipped(true);
     const source = searchParams.get('nutrition');
     if (source === 'label' || source === 'usda' || source === 'exempt' || source === 'none') setNutritionSource(source);
@@ -1001,6 +1004,7 @@ export default function ProductoDetallePage() {
               <AssistantResultCard
                 product={product}
                 nutrition={nutritionSource}
+                moreFormats={moreFormats}
                 onLater={dismissAssistantBanner}
                 className="mb-4"
               />

@@ -222,7 +222,9 @@ export function AiProductWizard({ quota, onManual, onRecharge }: AiProductWizard
       const nutritionParam = `&nutrition=${result.nutritionSource ?? 'none'}`;
       // `charged: false`: la IA no llegó a ejecutarse (p. ej. sin créditos suficientes) y no se cobró nada; la ficha lo explica.
       const aiParam = result.charged === false ? '&ai=skipped' : '';
-      router.push(`/dashboard/products/${result.productId}?fromAssistant=1${nutritionParam}${aiParam}`);
+      // `formats=1`: dijo que vende en más de un formato → la ficha pone «añadir formatos» como siguiente paso.
+      const formatsParam = text.multipleFormats ? '&formats=1' : '';
+      router.push(`/dashboard/products/${result.productId}?fromAssistant=1${nutritionParam}${aiParam}${formatsParam}`);
     } catch (error) {
       setSubmitError(friendlyError(error));
       setQuotaExceeded(error instanceof AiAssistError && error.code === 'AI_PRODUCER_QUOTA_EXCEEDED');

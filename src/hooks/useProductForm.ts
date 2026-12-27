@@ -656,8 +656,7 @@ export function useProductForm(productId?: string) {
       nutritional: !foodInfoApplies || (formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug))
         ? true
         : (hasNutritionalData || tableExempt)
-          && (!ingredientsNeeded || hasText(formData.nutritionalInfo?.ingredients))
-          && !!formData.nutritionalInfo?.storageInstructions?.trim(),
+          && (!ingredientsNeeded || hasText(formData.nutritionalInfo?.ingredients)),
       production: hasProductionData,
       certifications: true,
     });
@@ -751,12 +750,10 @@ export function useProductForm(productId?: string) {
         if (!formData.nutritionalInfo && !exempt && !tableExempt) {
           errors.push('Información nutricional');
         } else if (!exempt) {
-          // Mismos requisitos que el servidor (MODERATION_CRITERIA): ingredientes y conservación. Sin esto el
+          // Mismos requisitos que el servidor (MODERATION_CRITERIA): ingredientes (la conservación ya no bloquea). Sin esto el
           // formulario decía «¡Todo completado!» y el envío a revisión se rechazaba después.
           if (ingredientsNeeded && !hasText(formData.nutritionalInfo?.ingredients))
             errors.push('Ingredientes');
-          if (!formData.nutritionalInfo?.storageInstructions?.trim())
-            errors.push('Condiciones de conservación');
         }
         break;
       // production y certifications son pasos opcionales — no bloquean

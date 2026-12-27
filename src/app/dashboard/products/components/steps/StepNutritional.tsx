@@ -16,7 +16,6 @@ import {
   Tabs, TabsList, TabsTrigger, TabsContent,
 } from '@arcediano/ux-library';
 import { Tooltip } from '@arcediano/ux-library';
-import { NO_SPECIAL_STORAGE } from '@/lib/products/storage';
 import {
   FlaskConical,
   CheckCircle,
@@ -168,8 +167,7 @@ export function StepNutritional({
 
   const hasRequiredFields = 
     (tableOptional || nutritionalInfo.servingSizeValue > 0) && 
-    nutritionalInfo.ingredients.length > 0 &&
-    (nutritionalInfo.storageInstructions ?? '').trim().length > 0;
+    (tableOptional || nutritionalInfo.ingredients.length > 0);
 
   const isExempt = !!nutritionalExemption;
   const isStepComplete = hasRequiredFields || isExempt;
@@ -736,8 +734,7 @@ export function StepNutritional({
                   <div className="flex items-center gap-2">
                     <Package className="h-5 w-5 text-hoja-tinta" />
                     <span className="text-sm font-medium text-foreground">
-                      Conservación <span className="text-feedback-danger" aria-hidden="true">*</span>
-                      <span className="sr-only">(obligatorio)</span>
+                      Conservación <span className="text-xs font-normal text-text-subtle">(opcional)</span>
                     </span>
                     <Tooltip 
                       content="Cómo conservar el producto"
@@ -745,18 +742,10 @@ export function StepNutritional({
                     />
                   </div>
                   <Textarea
-                    required
-                    aria-required="true"
                     value={nutritionalInfo.storageInstructions}
                     onChange={(e) => handleChange('storageInstructions', e.target.value)}
                     className="min-h-[100px] rounded-xl p-3 text-sm"
                     placeholder="Ej: Conservar en lugar fresco y seco, una vez abierto refrigerar..."
-                  />
-                  <CheckboxWithLabel
-                    checked={nutritionalInfo.storageInstructions === NO_SPECIAL_STORAGE}
-                    onCheckedChange={(v) => handleChange('storageInstructions', v === true ? NO_SPECIAL_STORAGE : '')}
-                    label="Sin condiciones especiales de conservación"
-                    description="Para productos estables que no necesitan frío. Si hay que refrigerarlos o tienen indicaciones tras abrirlos, escríbelas arriba."
                   />
                 </div>
               </div>

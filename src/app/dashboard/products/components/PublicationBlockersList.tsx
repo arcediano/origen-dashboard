@@ -14,10 +14,9 @@ import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@arcediano/ux-library';
 import { updateProduct, updateProductStock, type PublicationRequirement } from '@/lib/api/products';
-import { FORM_STEPS, defaultNutritionalInfo } from '@/types/product';
+import { FORM_STEPS } from '@/types/product';
 import type { Product } from '@/types/product';
 import { cn } from '@/lib/utils';
-import { NO_SPECIAL_STORAGE } from '@/lib/products/storage';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 
 function InlineNumberFix({
@@ -110,42 +109,6 @@ function InlineNumberFix({
   );
 }
 
-/** «Sin condiciones especiales»: lo confirma el productor con un toque (la IA no lo inventa). */
-function NoSpecialStorageButton({
-  productId,
-  nutritionalInfo,
-  onProductUpdated,
-}: {
-  productId: string;
-  nutritionalInfo?: Product['nutritionalInfo'];
-  onProductUpdated?: (updated?: Product) => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const save = async () => {
-    setBusy(true);
-    setError(null);
-    const res = await updateProduct(productId, {
-      nutritionalInfo: { ...(nutritionalInfo ?? defaultNutritionalInfo), storageInstructions: NO_SPECIAL_STORAGE },
-    });
-    setBusy(false);
-    if (res.error) setError(res.error);
-    else onProductUpdated?.(res.data);
-  };
-  return (
-    <div className="space-y-1.5">
-      <Button type="button" variant="secondary" onClick={save} loading={busy} className={cn('w-full', TINTED_BUTTON)}>
-        Sin condiciones especiales de conservación
-      </Button>
-      {error && (
-        <p role="alert" className="text-xs text-feedback-danger-text">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
 export function PublicationBlockersList({
   product,
   missing,
@@ -220,9 +183,6 @@ export function PublicationBlockersList({
               ))}
             </ul>
             <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:max-w-xs">
-            {reqs.some((r) => r.id === 'storage') && product.nutritionalInfo !== undefined && (
-              <NoSpecialStorageButton productId={product.id} nutritionalInfo={product.nutritionalInfo} onProductUpdated={onProductUpdated} />
-            )}
             <Link
               href={`${editBase}?step=${stepId}`}
               className={cn(

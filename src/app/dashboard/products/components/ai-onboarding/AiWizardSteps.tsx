@@ -492,9 +492,42 @@ export function DetailsStep({
                 : onChange('netContentUnit', value as AssistedTextState['netContentUnit'])
             }
           />
-          <p className="text-xs text-text-subtle" data-testid="ai-format-variants-hint">
-            Es el formato principal. Si lo vendes en más formatos (por ejemplo 250 g y 1 kg), podrás añadirlos como variantes al revisar la ficha.
-          </p>
+          <div className="space-y-3" data-testid="ai-formats-question">
+            <p id="ai-formats-label" className="text-sm font-semibold text-origen-bosque">
+              ¿Lo vendes en más de un formato?
+            </p>
+            <div className="flex flex-wrap gap-2.5" role="group" aria-labelledby="ai-formats-label">
+              {([
+                { value: true, label: 'Sí, en varios' },
+                { value: false, label: 'No, solo este' },
+              ] as const).map((option) => {
+                const active = state.multipleFormats === option.value;
+                return (
+                  <button
+                    key={option.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChange('multipleFormats', option.value)}
+                    className={cn(
+                      'min-h-[44px] rounded-xl border-2 px-4 py-2 text-sm font-semibold transition-colors',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera',
+                      active
+                        ? 'border-origen-pradera bg-origen-pradera/10 text-origen-bosque'
+                        : 'border-border-subtle bg-surface-alt text-text-subtle hover:border-origen-pradera/60',
+                    )}
+                  >
+                    {active && <CheckCircle2 className="mr-1.5 inline h-4 w-4" aria-hidden="true" />}
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-text-subtle" data-testid="ai-format-variants-hint">
+              {state.multipleFormats
+                ? 'Lo de arriba es el formato principal. Al terminar te llevamos a añadir los demás (por ejemplo 250 g y 1 kg), cada uno con su precio.'
+                : 'Si no lo tienes claro, déjalo sin marcar: podrás añadir formatos cuando quieras.'}
+            </p>
+          </div>
         </div>
 
         <div className="min-w-0 space-y-4">
