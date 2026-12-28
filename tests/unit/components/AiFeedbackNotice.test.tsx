@@ -451,37 +451,25 @@ describe('AiFeedbackNotice · cambio propuesto por la IA (aplicar con un clic)',
     const fb = fixFeedback();
     fb.problems = [
       ...fb.problems,
-      { field: 'productionInfo.farmName', message: 'La finca incluye «ecológicos».', suggestedFix: { field: 'productionInfo.farmName', corrected: '' } },
-    ];
+      { field: 'netContent', message: 'Indica el formato de venta', suggestedFix: { field: 'netContent', corrected: '12 ud' } },
+    ] as AiFeedback['problems'];
     render(<AiFeedbackNotice feedback={fb} productId="p1" onApplyTextFix={onApplyTextFix} />);
     expect(screen.getAllByTestId('ai-problem')).toHaveLength(2);
     fireEvent.click(screen.getAllByTestId('ai-fix-apply')[0]);
     await waitFor(() => expect(screen.getAllByTestId('ai-problem')).toHaveLength(1));
     expect(screen.getByText(/Solo hay 1 cosa/)).toBeInTheDocument();
-    expect(screen.getByTestId('ai-problem')).toHaveTextContent(/finca/);
+    expect(screen.getByTestId('ai-problem')).toHaveTextContent(/Formato de venta/);
   });
 
-  it('una propuesta vacía (nombre de finca opcional) se presenta como «Dejarlo vacío» y se aplica', async () => {
-    const onApplyTextFix = vi.fn().mockResolvedValue(undefined);
+  it('los avisos antiguos sobre el nombre de la finca (que no se puede editar) no se muestran', () => {
     const fb = fixFeedback();
     fb.problems = [
-      {
-        field: 'productionInfo.farmName',
-        message: 'El nombre de la finca incluye «ecológicos» sin certificación.',
-        suggestedFix: { field: 'productionInfo.farmName', corrected: '' },
-      },
-    ];
-    render(
-      <AiFeedbackNotice
-        feedback={fb}
-        productId="p1"
-        onApplyTextFix={onApplyTextFix}
-        currentTextValues={{ 'productionInfo.farmName': 'Huevos ecológicos' }}
-      />,
-    );
-    expect(screen.getByTestId('ai-fix-proposal')).toHaveTextContent(/Dejarlo vacío/);
-    fireEvent.click(screen.getByTestId('ai-fix-apply'));
-    await waitFor(() => expect(onApplyTextFix).toHaveBeenCalledWith('productionInfo.farmName', ''));
+      ...fb.problems,
+      { field: 'productionInfo.farmName', message: 'El nombre de la finca incluye «ecológicos».', suggestedFix: { field: 'productionInfo.farmName', corrected: '' } },
+    ] as AiFeedback['problems'];
+    render(<AiFeedbackNotice feedback={fb} productId="p1" />);
+    expect(screen.getAllByTestId('ai-problem')).toHaveLength(1);
+    expect(screen.queryByText(/finca/)).toBeNull();
   });
 
   it('formato de venta: muestra «12 unidades» legible y aplica «12 ud»', async () => {
