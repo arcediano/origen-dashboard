@@ -275,7 +275,6 @@ export default function EditProductPage() {
               currentTextValues={{
                 'productionInfo.origin': formData.productionInfo?.origin ?? '',
                 'productionInfo.productionMethod': formData.productionInfo?.productionMethod ?? '',
-                'productionInfo.farmName': formData.productionInfo?.farmName ?? '',
                 netContent: formatNetContent(formData.netContent, formData.netContentUnit),
               }}
               onApplyTextFix={(field, corrected) => {

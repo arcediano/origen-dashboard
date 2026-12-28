@@ -945,7 +945,6 @@ export default function ProductoDetallePage() {
                 currentTextValues={{
                   'productionInfo.origin': product.productionInfo?.origin ?? '',
                   'productionInfo.productionMethod': product.productionInfo?.productionMethod ?? '',
-                  'productionInfo.farmName': product.productionInfo?.farmName ?? '',
                   netContent: formatNetContent(product.netContent, product.netContentUnit),
                 }}
                 onApplyTextFix={async (field, corrected) => {

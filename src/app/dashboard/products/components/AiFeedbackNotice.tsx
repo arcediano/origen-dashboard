@@ -38,7 +38,6 @@ const FIELD_LABEL: Record<string, string> = {
   'productionInfo.story': 'Historia del producto',
   'productionInfo.origin': 'Origen',
   'productionInfo.productionMethod': 'Método de producción',
-  'productionInfo.farmName': 'Nombre de la finca',
   netContent: 'Formato de venta',
   nutritionalInfo: 'Información nutricional',
   allergens: 'Alérgenos',
@@ -50,7 +49,7 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 /** Campos de texto del productor para los que la IA puede proponer el cambio bajo demanda. */
-const SUGGESTABLE_FIELDS = ['productionInfo.origin', 'productionInfo.productionMethod', 'productionInfo.farmName'];
+const SUGGESTABLE_FIELDS = ['productionInfo.origin', 'productionInfo.productionMethod'];
 
 const FIELD_STEP: Record<string, FormStepId> = {
   netContent: 'pricing',
@@ -712,7 +711,7 @@ export function AiFeedbackNoticeSkeleton() {
 }
 
 export function AiFeedbackNotice({
-  feedback,
+  feedback: rawFeedback,
   productId,
   onJumpToStep,
   onPhotoRegenerated,
@@ -755,6 +754,11 @@ export function AiFeedbackNotice({
 }) {
   // Avisos cuyo cambio propuesto ya se ha aplicado: salen de la lista para dejar la pantalla limpia y no confundir.
   const [appliedProblems, setAppliedProblems] = useState<ReadonlySet<unknown>>(() => new Set());
+  // El nombre de la finca no se modera ni se puede editar desde el panel: los avisos antiguos sobre él se ocultan.
+  const feedback: AiFeedback = {
+    ...rawFeedback,
+    problems: rawFeedback.problems.filter((p) => p.field !== 'productionInfo.farmName'),
+  };
   const allergenProblem = feedback.problems.find(
     (p) => p.field === 'nutritionalInfo.allergens' && (p.suggestedValues?.length ?? 0) > 0,
   );
