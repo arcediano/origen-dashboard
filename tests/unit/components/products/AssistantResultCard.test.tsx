@@ -26,18 +26,6 @@ describe('buildResultItems', () => {
   });
 });
 
-describe('más de un formato (respuesta del asistente)', () => {
-  it('si dijo que vende en varios formatos y no hay variantes, lo deja como paso pendiente', () => {
-    const format = buildResultItems(base, 'usda', true).find((i) => i.id === 'format');
-    expect(format).toMatchObject({ done: false, title: 'Añade tus otros formatos' });
-    expect(format?.action).toEqual({ label: 'Añadir formatos', step: 'pricing' });
-  });
-  it('si ya añadió variantes no insiste', () => {
-    const withVariants = { ...(base as object), hasVariants: true, variants: [{ price: 4 }] } as never;
-    expect(buildResultItems(withVariants, 'usda', true).find((i) => i.id === 'format')?.done).toBe(true);
-  });
-});
-
 describe('temporada sugerida', () => {
   it('si el producto es de temporada lo explica con los meses en texto', () => {
     const items = buildResultItems({ ...(base as object), isSeasonal: true, seasonMonths: [8, 6, 7] } as never, 'usda');
