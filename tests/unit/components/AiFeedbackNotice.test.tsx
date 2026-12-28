@@ -250,7 +250,16 @@ describe('AiFeedbackNotice', () => {
       );
       fireEvent.click(screen.getByTestId('ai-allergen-apply'));
       expect(onApply).toHaveBeenCalledWith(['Lácteos']);
-      expect(await screen.findByRole('status')).toHaveTextContent(/Añadidos a tu ficha/);
+      expect(await screen.findByText(/Alérgenos añadidos a tu ficha/)).toBeInTheDocument();
+    });
+
+    it('con los alérgenos ya añadidos a la ficha no cuentan como algo por corregir', () => {
+      render(
+        <AiFeedbackNotice feedback={allergenFeedback()} productId="p1" currentAllergens={['Gluten', 'Lácteos']} />,
+      );
+      expect(screen.getByText(/Alérgenos añadidos a tu ficha/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /listo para volver a enviarse/ })).toBeInTheDocument();
+      expect(screen.queryByTestId('ai-allergen-apply')).toBeNull();
     });
 
     it('los campos nutritionalInfo.* tienen etiqueta y paso', () => {

@@ -696,8 +696,10 @@ export function StepNutritional({
                           >
                             <span className="text-sm truncate flex-1">{ingredient}</span>
                             <button
+                              type="button"
                               onClick={() => removeIngredient(index)}
-                              className="text-text-subtle hover:text-feedback-danger shrink-0 ml-2"
+                              className="-my-2 -mr-2 ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-subtle hover:text-feedback-danger"
+                              aria-label={`Quitar ${ingredient}`}
                             >
                               <X className="w-4 h-4" />
                             </button>

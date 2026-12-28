@@ -234,7 +234,7 @@ export function DocumentUploader({
                   disabled={doc.uploading}
                   onClick={() => handleRemove(doc.id)}
                   aria-label={`Eliminar ${doc.name}`}
-                  className="p-2.5 sm:p-1.5 rounded-md text-text-subtle hover:text-feedback-danger hover:bg-feedback-danger-subtle transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex h-11 w-11 items-center justify-center sm:h-8 sm:w-8 rounded-md text-text-subtle hover:text-feedback-danger hover:bg-feedback-danger-subtle transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
