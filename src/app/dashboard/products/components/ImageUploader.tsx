@@ -416,7 +416,7 @@ export function ImageUploader({
                   <button
                     type="button"
                     onClick={() => void handleSetMain(image.id)}
-                    className="p-2.5 bg-surface-alt/95 rounded-lg shadow-subtle hover:bg-origen-crema transition-colors"
+                    className="inline-flex h-11 w-11 items-center justify-center bg-surface-alt/95 rounded-lg shadow-subtle hover:bg-origen-crema transition-colors"
                     aria-label="Marcar como principal"
                     title="Marcar como principal"
                   >
@@ -426,7 +426,7 @@ export function ImageUploader({
                 <button
                   type="button"
                   onClick={() => handleRemove(image.id)}
-                  className="p-2.5 bg-surface-alt/95 rounded-lg shadow-subtle hover:bg-feedback-danger-subtle transition-colors"
+                  className="inline-flex h-11 w-11 items-center justify-center bg-surface-alt/95 rounded-lg shadow-subtle hover:bg-feedback-danger-subtle transition-colors"
                   aria-label="Eliminar imagen"
                   title="Eliminar"
                 >

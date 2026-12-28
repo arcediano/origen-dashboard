@@ -12,7 +12,8 @@ import { parseNetContentFix, formatNetContent } from '@/lib/net-content-fix';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, Check, ChevronDown, ImagePlus, Send, Sparkles } from 'lucide-react';
-import { Button } from '@arcediano/ux-library';
+import { Badge, Button } from '@arcediano/ux-library';
+import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import type { AiFeedback, PublicationRequirement } from '@/lib/api/products';
 import type { Product } from '@/types/product';
 import { PublicationBlockersList } from './PublicationBlockersList';
@@ -434,10 +435,6 @@ function PhotoBlock({
  * Recomendación de alérgenos: la IA NUNCA los modifica (es información delicada de seguridad
  * alimentaria), solo sugiere. El productor decide: añadirlos con un clic o revisarlos a mano.
  */
-/** Acción secundaria con aspecto de botón (no de enlace subrayado): alto táctil de 44 px y borde visible. */
-const OUTLINE_ACTION =
-  'inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 text-sm font-medium text-origen-bosque transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:w-auto';
-
 /** El método de producción se guarda con marcado HTML (<p>…</p>): al productor se le enseña como texto llano. */
 function plainText(text: string): string {
   return text
@@ -514,8 +511,8 @@ function ProblemRow({
   const goLabel = fix ? `Editarlo yo en «${stepLabel}»` : `Ir a «${stepLabel}»`;
   return (
     <li className="rounded-2xl border border-border bg-surface p-3.5" data-testid="ai-problem">
-      {label && <p className="text-xs font-semibold uppercase tracking-wide text-text-subtle">{label}</p>}
-      <p className="mt-1 text-sm leading-relaxed text-foreground">{message}</p>
+      {label && <h3 className="text-sm font-semibold text-foreground">{label}</h3>}
+      <p className={`${label ? 'mt-1 ' : ''}text-sm leading-relaxed text-text-subtle`}>{message}</p>
       {fix && (
         <div className="mt-3 space-y-1.5 rounded-xl border border-origen-pradera/40 bg-origen-pradera/10 p-3" data-testid="ai-fix-proposal">
           <p className="text-xs font-semibold text-hoja-tinta">Cambio propuesto</p>
@@ -581,13 +578,13 @@ function ProblemRow({
         )}
         {stepLabel &&
           (onGoToStep ? (
-            <button type="button" onClick={onGoToStep} className={OUTLINE_ACTION}>
+            <Button type="button" variant="outline" size="md" className={`${TINTED_BUTTON} min-h-11 w-full sm:w-auto`} onClick={onGoToStep}>
               {goLabel}
-            </button>
+            </Button>
           ) : (
-            <Link href={stepHref ?? '#'} className={OUTLINE_ACTION}>
-              {goLabel}
-            </Link>
+            <Button asChild variant="outline" size="md" className={`${TINTED_BUTTON} min-h-11 w-full sm:w-auto`}>
+              <Link href={stepHref ?? '#'}>{goLabel}</Link>
+            </Button>
           ))}
       </div>
     </li>
@@ -611,52 +608,51 @@ function AllergenSuggestion({
   const [applied, setApplied] = useState(false);
   const [failed, setFailed] = useState(false);
   const allDone = applied || missing.length === 0;
+  if (allDone) {
+    return (
+      <div
+        className="flex items-center gap-2 rounded-2xl border border-feedback-success/40 bg-feedback-success-subtle p-3.5"
+        data-testid="ai-allergen-suggestion"
+        role="status"
+      >
+        <Check className="h-4 w-4 shrink-0 text-feedback-success-text" aria-hidden="true" />
+        <p className="text-sm font-medium text-feedback-success-text">Alérgenos añadidos a tu ficha. Revísalos y vuelve a publicar.</p>
+      </div>
+    );
+  }
   return (
-    <div
-      className="rounded-2xl border border-border bg-surface p-3 text-foreground"
-      data-testid="ai-allergen-suggestion"
-    >
-      <p className="text-sm font-semibold text-foreground">Alérgenos: confirma esta recomendación</p>
-      <p className="mt-1 text-sm text-foreground">{message}</p>
-      <ul className="mt-2 flex flex-wrap gap-2" aria-label="Alérgenos recomendados">
+    <div className="rounded-2xl border border-border bg-surface p-3.5 text-foreground" data-testid="ai-allergen-suggestion">
+      <h3 className="text-sm font-semibold text-foreground">Alérgenos: confirma esta recomendación</h3>
+      <p className="mt-1 text-sm leading-relaxed text-text-subtle">{message}</p>
+      <ul className="mt-2.5 flex flex-wrap gap-2" aria-label="Alérgenos recomendados">
         {values.map((v) => (
-          <li
-            key={v}
-            className="rounded-full border border-border bg-surface px-3 py-1 text-sm font-medium text-foreground"
-          >
-            {v}
+          <li key={v}>
+            <Badge variant="neutral" size="md">
+              {v}
+            </Badge>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-text-subtle">
-        La IA no modifica los alérgenos: es una recomendación y la decisión es tuya.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {allDone ? (
-          <p className="flex items-center gap-1.5 text-sm font-medium text-feedback-success-text" role="status">
-            <Check className="h-4 w-4" aria-hidden="true" />
-            Añadidos a tu ficha. Revísalos y vuelve a publicar.
-          </p>
-        ) : (
-          onApply && (
-            <Button
-              variant="primary"
-              size="md"
-              className="min-h-11 w-full sm:w-auto"
-              onClick={async () => {
-                setFailed(false);
-                try {
-                  await onApply(missing);
-                  setApplied(true);
-                } catch {
-                  setFailed(true);
-                }
-              }}
-              data-testid="ai-allergen-apply"
-            >
-              Añadir {missing.length === 1 ? 'este alérgeno' : 'estos alérgenos'}
-            </Button>
-          )
+      <p className="mt-2.5 text-xs text-text-subtle">La IA no modifica los alérgenos: es una recomendación y la decisión es tuya.</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        {onApply && (
+          <Button
+            variant="primary"
+            size="md"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={async () => {
+              setFailed(false);
+              try {
+                await onApply(missing);
+                setApplied(true);
+              } catch {
+                setFailed(true);
+              }
+            }}
+            data-testid="ai-allergen-apply"
+          >
+            Añadir {missing.length === 1 ? 'este alérgeno' : 'estos alérgenos'}
+          </Button>
         )}
         {failed && (
           <p className="text-sm text-feedback-danger-text" role="alert">
@@ -664,9 +660,9 @@ function AllergenSuggestion({
           </p>
         )}
         {onReview && (
-          <button type="button" onClick={onReview} className={OUTLINE_ACTION}>
+          <Button type="button" variant="outline" size="md" className={`${TINTED_BUTTON} min-h-11 w-full sm:w-auto`} onClick={onReview}>
             Revisar yo mismo
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -773,10 +769,13 @@ export function AiFeedbackNotice({
       // Los requisitos de publicación (field vacío) ya salen agrupados en `blockers`.
       !(blockers.length > 0 && p.field === ''),
   );
-  const total = plain.length + (allergenProblem ? 1 : 0) + (photoProblem ? 1 : 0) + blockers.length;
+  // Con los alérgenos ya añadidos a la ficha deja de ser algo por corregir (sale en verde, no cuenta).
+  const allergenPending =
+    allergenProblem && (allergenProblem.suggestedValues ?? []).some((v) => !currentAllergens.includes(v));
+  const total = plain.length + (allergenPending ? 1 : 0) + (photoProblem ? 1 : 0) + blockers.length;
   const editHref = `/dashboard/products/${productId}/edit`;
   const aiCanHelp =
-    !reverted && !partial && ((photoProblem && !photoProblem.unrelated) || allergenProblem);
+    !reverted && !partial && ((photoProblem && !photoProblem.unrelated) || allergenPending);
 
   // Contenedor propio (no el Alert de la librería): el Alert tiñe de naranja TODO su contenido
   // y las tarjetas internas quedaban ilegibles. Aquí solo el borde y la cabecera llevan el tono.

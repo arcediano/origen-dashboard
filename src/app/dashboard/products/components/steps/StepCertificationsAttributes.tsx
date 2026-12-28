@@ -496,7 +496,7 @@ export function StepCertificationsAttributes({
         <button
           type="button"
           onClick={closeCatalogPanel}
-          className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-alt transition-colors ml-2 shrink-0"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-alt transition-colors ml-2"
           aria-label="Cerrar catálogo"
         >
           <X className="w-5 h-5" />
@@ -1026,7 +1026,7 @@ export function StepCertificationsAttributes({
                                       setNewCert({ ...cert, issueDate: cert.issueDate, expiryDate: cert.expiryDate });
                                       setShowCertForm(true);
                                     }}
-                                    className="p-2.5 sm:p-1.5 rounded-md text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
+                                    className="inline-flex h-11 w-11 items-center justify-center sm:h-8 sm:w-8 rounded-md text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
                                     aria-label={`Editar ${cert.name}`}
                                   >
                                     <Edit2 className="w-4 h-4" />
@@ -1034,7 +1034,7 @@ export function StepCertificationsAttributes({
                                   <button
                                     onClick={() => handleDeleteCertification(cert.id)}
                                     disabled={certActionLoading === cert.id}
-                                    className="p-2.5 sm:p-1.5 rounded-md text-text-subtle hover:text-feedback-danger hover:bg-feedback-danger-subtle active:bg-feedback-danger-subtle transition-colors disabled:opacity-50"
+                                    className="inline-flex h-11 w-11 items-center justify-center sm:h-8 sm:w-8 rounded-md text-text-subtle hover:text-feedback-danger hover:bg-feedback-danger-subtle active:bg-feedback-danger-subtle transition-colors disabled:opacity-50"
                                     aria-label={`Eliminar ${cert.name}`}
                                   >
                                     {certActionLoading === cert.id
@@ -1360,7 +1360,7 @@ export function StepCertificationsAttributes({
                         <div className="flex items-center gap-0.5">
                           <button
                             onClick={() => handleToggleAttributeVisibility(attr.id)}
-                            className="p-2.5 sm:p-2 rounded-lg text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
+                            className="inline-flex h-11 w-11 items-center justify-center sm:h-9 sm:w-9 rounded-lg text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
                             title={attr.visible ? 'Ocultar' : 'Mostrar'}
                             aria-label={attr.visible ? 'Ocultar atributo' : 'Mostrar atributo'}
                           >
@@ -1368,14 +1368,14 @@ export function StepCertificationsAttributes({
                           </button>
                           <button
                             onClick={() => { setEditingAttr(attr); setNewAttr(attr); setShowAttrForm(true); }}
-                            className="p-2.5 sm:p-2 rounded-lg text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
+                            className="inline-flex h-11 w-11 items-center justify-center sm:h-9 sm:w-9 rounded-lg text-text-subtle hover:text-origen-hoja-tinta hover:bg-origen-pradera/10 active:bg-origen-pradera/20 transition-colors"
                             aria-label="Editar atributo"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteAttribute(attr.id)}
-                            className="p-2.5 sm:p-2 rounded-lg text-text-subtle hover:text-feedback-danger hover:bg-feedback-danger-subtle active:bg-feedback-danger-subtle transition-colors"
+                            className="inline-flex h-11 w-11 items-center justify-center sm:h-9 sm:w-9 rounded-lg text-text-subtle hover:text-feedback-danger hover:bg-feedback-danger-subtle active:bg-feedback-danger-subtle transition-colors"
                             aria-label="Eliminar atributo"
                           >
                             <Trash2 className="w-4 h-4" />

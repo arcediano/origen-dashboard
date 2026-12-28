@@ -186,7 +186,7 @@ export function ProductExpandableDetails({ product, className }: ProductExpandab
                 key={p}
                 type="button"
                 onClick={() => setViewChartPeriod(p)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-11 rounded-md px-3 text-xs font-medium transition-colors sm:min-h-8 ${
                   viewChartPeriod === p
                     ? 'bg-origen-bosque text-white'
                     : 'text-text-subtle hover:text-origen-bosque'
