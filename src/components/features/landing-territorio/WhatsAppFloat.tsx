@@ -1,14 +1,14 @@
-import { WHATSAPP_URL } from './constants';
+import { whatsappUrl, type TerritoryLandingConfig } from './config';
 
 /**
  * Burbuja flotante de WhatsApp: fija en una esquina de la pantalla, en móvil y en escritorio, para que el contacto esté siempre a mano
  * mientras se lee la página. Respeta las zonas seguras del móvil y el halo de atención (una sombra que se expande, sin ampliar el ancho de la
  * página) se apaga con «reducir movimiento».
  */
-export function WhatsAppFloat() {
+export function WhatsAppFloat({ config }: { config: TerritoryLandingConfig }) {
   return (
     <a
-      href={WHATSAPP_URL}
+      href={whatsappUrl(config)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escríbeme por WhatsApp"

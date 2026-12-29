@@ -10,8 +10,11 @@ vi.mock('framer-motion', () => ({
 vi.mock('@arcediano/ux-library', async (orig) => (await import('../../../helpers/native-select-mock')).withNativeSelect(await orig<Record<string, unknown>>()));
 
 import SierraDelRinconPage, { metadata } from '@/app/sierra-del-rincon/page';
-import { WHATSAPP_URL } from '@/components/features/landing-sierra/constants';
-import { validateLead } from '@/components/features/landing-sierra/SierraLeadForm';
+import CantabriaPage, { metadata as cantabriaMetadata } from '@/app/cantabria/page';
+import { SIERRA_DEL_RINCON, CANTABRIA, whatsappUrl } from '@/components/features/landing-territorio/config';
+import { validateLead } from '@/components/features/landing-territorio/TerritoryLeadForm';
+
+const WHATSAPP_URL = whatsappUrl(SIERRA_DEL_RINCON);
 
 const postMock = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', async (orig) => ({
@@ -163,3 +166,33 @@ describe('Formulario de contacto de la landing', () => {
   });
 });
 
+
+describe('Landing /cantabria', () => {
+  it('usa WhatsApp con mensaje de Cantabria y no enlaza al alta', () => {
+    const { container } = render(<CantabriaPage />);
+    const url = whatsappUrl(CANTABRIA);
+    expect(url).toMatch(/^https:\/\/wa\.me\/34658603506\?text=/);
+    expect(decodeURIComponent(url)).toMatch(/Cantabria/);
+    expect(screen.getByTestId('hero-whatsapp')).toHaveAttribute('href', url);
+    expect(screen.getByTestId('float-whatsapp')).toHaveAttribute('href', url);
+    const hrefs = Array.from(container.querySelectorAll('a[href]')).map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs.filter((h) => /auth\/(register|login)/.test(h))).toEqual([]);
+    expect(container.textContent).not.toMatch(/Sierra del Rincón|Montejo/);
+    expect(String(cantabriaMetadata.title)).toMatch(/Cantabria/);
+  });
+
+  it('envía el contacto con origen «cantabria» y la comarca elegida', async () => {
+    postMock.mockReset().mockResolvedValue({ success: true });
+    render(<CantabriaPage />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Tu nombre'), 'Luis Gómez');
+    await user.type(screen.getByLabelText('Teléfono'), '658 60 35 06');
+    await user.selectOptions(screen.getByLabelText(/Comarca/), 'Liébana');
+    await user.type(screen.getByLabelText('¿Qué produces?'), 'Quesos y orujo');
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByTestId('lead-submit'));
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    expect(postMock.mock.calls[0][1]).toMatchObject({ source: 'cantabria', municipality: 'Liébana', produces: 'Quesos y orujo', consent: true });
+    expect(await screen.findByTestId('lead-sent')).toBeInTheDocument();
+  });
+});

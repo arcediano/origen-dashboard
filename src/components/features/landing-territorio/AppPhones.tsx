@@ -5,12 +5,13 @@
  */
 
 import Image from 'next/image';
+import type { TerritoryLandingConfig } from './config';
 import { ArrowLeft, ChevronRight, MapPin, Search, ShoppingCart, SlidersHorizontal, Store } from 'lucide-react';
 
-const PRODUCTS = [
+const PRODUCTS = (c: TerritoryLandingConfig) => [
   { name: 'Sandía', detail: '1 kg', price: '4,95 €', img: '/sierra-del-rincon/sandia.webp' },
   { name: 'Pera de conferencia', detail: '1 kg', price: '4,50 €', img: '/sierra-del-rincon/pera.webp' },
-  { name: 'Manzana de la Sierra del Rincón', detail: '1 kg', price: '3,50 €', img: '/sierra-del-rincon/manzana.webp' },
+  { name: c.example.name, detail: '1 kg', price: '3,50 €', img: c.example.image },
   { name: 'Guanciale ahumado con leña de roble', detail: '300 g', price: '6,50 €', img: '/sierra-del-rincon/guanciale.webp' },
 ];
 
@@ -33,7 +34,8 @@ function PhoneFrame({ children, label, className }: { children: React.ReactNode;
   );
 }
 
-function CatalogPhone({ className }: { className?: string }) {
+function CatalogPhone({ className, config }: { className?: string; config: TerritoryLandingConfig }) {
+  const products = PRODUCTS(config);
   return (
     <PhoneFrame label="Pantalla del catálogo de Origen con productos de la tienda de pruebas" className={className}>
       <div className="bg-origen-crema/40 pb-6" aria-hidden="true">
@@ -53,7 +55,7 @@ function CatalogPhone({ className }: { className?: string }) {
         </div>
         <p className="mt-2.5 px-3 text-xs font-medium text-text-subtle">4 productos</p>
         <div className="mt-1.5 grid grid-cols-2 gap-2.5 px-3">
-          {PRODUCTS.map((p) => (
+          {products.map((p) => (
             <div key={p.name} className="overflow-hidden rounded-2xl bg-surface-alt shadow-sm">
               <div className="aspect-square bg-surface-alt">
                 <Image src={p.img} alt="" width={320} height={320} className="h-full w-full object-contain" />
@@ -71,20 +73,20 @@ function CatalogPhone({ className }: { className?: string }) {
   );
 }
 
-function ProductPhone({ className }: { className?: string }) {
+function ProductPhone({ className, config: c }: { className?: string; config: TerritoryLandingConfig }) {
   return (
-    <PhoneFrame label="Ficha de producto en Origen: Manzana de la Sierra del Rincón, de Montejo de la Sierra, 1 kg, 3,50 euros" className={className}>
+    <PhoneFrame label={`Ficha de producto en Origen: ${c.example.name}, de ${c.example.place}, 1 kg, 3,50 euros`} className={className}>
       <div aria-hidden="true">
         <div className="relative bg-surface-alt">
           <span className="absolute left-3 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface-alt shadow"><ArrowLeft className="h-4 w-4 text-origen-bosque" /></span>
-          <Image src="/sierra-del-rincon/manzana.webp" alt="" width={640} height={640} priority className="aspect-[5/4] w-full object-contain px-6 pt-2" />
+          <Image src={c.example.image} alt="" width={640} height={640} priority className="aspect-[5/4] w-full object-contain px-6 pt-2" />
         </div>
         <div className="-mt-4 rounded-t-3xl bg-surface-alt px-4 pb-5 pt-3.5">
           <div className="flex gap-1.5">
             <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-xs font-semibold text-hoja-tinta">Frutas y Verduras</span>
-            <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-xs font-semibold text-hoja-tinta">Sierra del Rincón</span>
+            <span className="rounded-full bg-origen-pastel px-2.5 py-1 text-xs font-semibold text-hoja-tinta">{c.example.tag}</span>
           </div>
-          <p className="mt-2 text-lg font-extrabold leading-tight text-origen-bosque">Manzana de la Sierra del Rincón</p>
+          <p className="mt-2 text-lg font-extrabold leading-tight text-origen-bosque">{c.example.name}</p>
           <p className="text-xs text-text-subtle">1 kg</p>
           <p className="mt-1 text-xl font-extrabold text-origen-bosque">3,50 €</p>
 
@@ -92,7 +94,7 @@ function ProductPhone({ className }: { className?: string }) {
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-origen-menta/60 text-hoja-tinta"><Store className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-xs text-text-subtle">Producido en</span>
-              <span className="block text-xs font-bold leading-tight text-origen-bosque">Montejo de la Sierra</span>
+              <span className="block text-xs font-bold leading-tight text-origen-bosque">{c.example.place}</span>
               <span className="block text-xs font-semibold text-hoja-tinta">Ver productor</span>
             </span>
             <ChevronRight className="h-4 w-4 text-hoja-tinta" />
@@ -114,15 +116,15 @@ function ProductPhone({ className }: { className?: string }) {
 }
 
 /** Dos móviles solapados (la ficha se diseña a un ancho fijo y se escala con `zoom`, para que conserve siempre la proporción de un móvil) en escritorio (dentro de su columna); uno solo en pantallas pequeñas. */
-export function AppPhones() {
+export function AppPhones({ config }: { config: TerritoryLandingConfig }) {
   return (
     <div className="relative mx-auto w-full max-w-md lg:min-h-[30rem] lg:w-[24rem] xl:min-h-[37rem] xl:w-[31rem]">
       <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-linear-to-br from-origen-menta/70 via-origen-pastel/40 to-origen-sol/30 blur-2xl" aria-hidden="true" />
       <div className="mx-auto w-[17.5rem] sm:[zoom:1.086] lg:relative lg:z-10 lg:mx-0 lg:mt-4 lg:[zoom:0.74] xl:[zoom:0.914] lg:-rotate-2">
-        <ProductPhone />
+        <ProductPhone config={config} />
       </div>
       <div className="absolute right-0 top-16 hidden w-[12.5rem] xl:top-20 xl:w-[15.5rem] rotate-3 lg:block">
-        <CatalogPhone className="aspect-[1/2.05]" />
+        <CatalogPhone config={config} className="aspect-[1/2.05]" />
       </div>
     </div>
   );

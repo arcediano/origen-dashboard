@@ -6,8 +6,8 @@ import {
 } from 'lucide-react';
 import { Reveal } from './Reveal';
 import { AppPhones } from './AppPhones';
-import { MUNICIPALITIES, PHONE_DISPLAY, WHATSAPP_NUMBER, WHATSAPP_URL } from './constants';
-import { SierraLeadForm } from './SierraLeadForm';
+import { PHONE_DISPLAY, WHATSAPP_NUMBER, whatsappUrl, type TerritoryLandingConfig } from './config';
+import { TerritoryLeadForm } from './TerritoryLeadForm';
 
 function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
@@ -20,20 +20,20 @@ function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: st
 }
 
 /* ── Cifras clave (con gráfico) ──────────────────────────────────────────── */
-export function SierraWhy() {
+export function TerritoryWhy({ config: c }: { config: TerritoryLandingConfig }) {
   const items: { icon: ElementType; title: string; text: string }[] = [
     { icon: Store, title: 'Un escaparate propio', text: 'Tu perfil con tu historia, tu pueblo y tus productos, a la vista de compradores de toda España.' },
     { icon: ShoppingBasket, title: 'Ventas extra, sin complicaciones', text: 'Un canal más para vender, aparte de las ferias y el boca a boca. Sin web propia ni tienda online que mantener.' },
     { icon: HeartHandshake, title: 'Alguien a tu lado', text: 'Me tienes por WhatsApp para lo que necesites: preparar tu tienda, subir los productos, resolver cualquier duda.' },
   ];
   return (
-    <section className="py-16 sm:py-24" aria-labelledby="sierra-why">
+    <section className="py-16 sm:py-24" aria-labelledby="territory-why">
       <div className="container mx-auto grid items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
         <Reveal>
           <figure className="mx-auto max-w-md lg:max-w-none">
             <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-2xl ring-1 ring-black/5">
               <Image
-                src="/sierra-del-rincon/manos.webp" alt="Manos de un productor sosteniendo un tarro de miel y un trozo de queso junto a una ventana con vistas a un pueblo de la sierra"
+                src="/sierra-del-rincon/manos.webp" alt={c.whyImageAlt}
                 fill sizes="(min-width: 1024px) 36rem, 100vw" className="object-cover"
               />
             </div>
@@ -43,11 +43,8 @@ export function SierraWhy() {
 
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-hoja-tinta">Por qué Origen</p>
-          <h2 id="sierra-why" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-4xl">Producís muy bien. Falta que os encuentren.</h2>
-          <p className="mt-4 text-base leading-relaxed text-text-subtle sm:text-lg">
-            En la Sierra del Rincón hay productos extraordinarios que poca gente conoce fuera de la zona. Origen es un sitio donde mostrarlos al público
-            y, con un poco de suerte, vender algo más.
-          </p>
+          <h2 id="territory-why" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-4xl">{c.whyTitle}</h2>
+          <p className="mt-4 text-base leading-relaxed text-text-subtle sm:text-lg">{c.whyIntro}</p>
           <ul className="mt-8 space-y-6">
             {items.map((it, i) => (
               <Reveal key={it.title} delay={i * 0.08}>
@@ -70,7 +67,7 @@ export function SierraWhy() {
 }
 
 /* ── Del pueblo al comprador (gráfico de flujo) ─────────────────────────── */
-export function SierraFlow() {
+export function TerritoryFlow({ config: c }: { config: TerritoryLandingConfig }) {
   const steps: { icon: ElementType; title: string; text: string }[] = [
     { icon: Package, title: 'Tu producto', text: 'Lo que ya haces cada día' },
     { icon: Camera, title: 'Una foto', text: 'Con el móvil es suficiente' },
@@ -79,7 +76,7 @@ export function SierraFlow() {
     { icon: Truck, title: 'Pedido y envío', text: 'Tú preparas y envías; el cobro es seguro' },
   ];
   return (
-    <section className="bg-origen-pastel/40 py-16 sm:py-24" aria-labelledby="sierra-flow">
+    <section className="bg-origen-pastel/40 py-16 sm:py-24" aria-labelledby="territory-flow">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <SectionTitle eyebrow="Del pueblo al comprador" title="Cinco pasos, y tú solo haces el primero." />
         <ol className="relative mx-auto mt-14 grid max-w-5xl gap-8 lg:grid-cols-5 lg:gap-4">
@@ -104,18 +101,15 @@ export function SierraFlow() {
           <div className="mx-auto mt-16 grid max-w-4xl items-center gap-8 overflow-hidden rounded-[2rem] border border-border-subtle bg-surface-alt shadow-lg md:grid-cols-[minmax(0,19rem)_1fr] md:gap-10">
             <figure className="relative aspect-[4/5] w-full md:h-full md:min-h-[24rem]">
               <Image
-                src="/sierra-del-rincon/puerta.webp" alt="Una mujer sonríe al recibir en la puerta de su casa una caja de cartón con miel, queso, manzanas y romero"
+                src="/sierra-del-rincon/puerta.webp" alt={c.doorAlt}
                 fill sizes="(min-width: 768px) 19rem, 100vw" className="object-cover object-top"
               />
               <figcaption className="sr-only">Imagen ilustrativa.</figcaption>
             </figure>
             <div className="px-6 pb-8 md:py-10 md:pl-0 md:pr-10">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-hoja-tinta">De la sierra a tu puerta</p>
-              <h3 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-3xl">Al otro lado, alguien abre una caja con lo que tú has hecho</h3>
-              <p className="mt-4 leading-relaxed text-text-subtle">
-                Tu miel, tu queso o tu fruta salen del pueblo y llegan a casa de quien los ha elegido, con tu nombre y tu historia detrás.
-                Esa es la idea: que lo que haces con tanto cuidado llegue más lejos.
-              </p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-hoja-tinta">Hasta la puerta del comprador</p>
+              <h3 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-3xl">{c.doorTitle}</h3>
+              <p className="mt-4 leading-relaxed text-text-subtle">{c.doorText}</p>
               <p className="mt-4 text-xs text-text-subtle">Imagen ilustrativa.</p>
             </div>
           </div>
@@ -126,20 +120,20 @@ export function SierraFlow() {
 }
 
 /* ── Cómo se verá (mockup de móvil con producto de ejemplo) ──────────────── */
-export function SierraPreview() {
+export function TerritoryPreview({ config: c }: { config: TerritoryLandingConfig }) {
   return (
-    <section className="py-16 sm:py-24" aria-labelledby="sierra-preview">
+    <section className="py-16 sm:py-24" aria-labelledby="territory-preview">
       <div className="container mx-auto grid items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
         {/* En móvil primero el texto y debajo la imagen del móvil; en escritorio, la imagen a la izquierda. */}
         <Reveal className="order-2 lg:order-1">
-          <AppPhones />
+          <AppPhones config={c} />
           <p className="mt-6 text-center text-xs text-text-subtle lg:mt-8">Ejemplo ilustrativo con fotos de la tienda de pruebas de Origen: el nombre y el municipio son de muestra.</p>
         </Reveal>
 
         <Reveal delay={0.1} className="order-1 lg:order-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-hoja-tinta">Así se ve tu producto</p>
-            <h2 id="sierra-preview" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-4xl">
+            <h2 id="territory-preview" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-origen-bosque sm:text-4xl">
               Tu producto, tal y como lo verán en el móvil
             </h2>
             <p className="mt-4 text-lg leading-relaxed text-text-subtle">
@@ -162,7 +156,7 @@ export function SierraPreview() {
 }
 
 /* ── Qué incluye ─────────────────────────────────────────────────────────── */
-export function SierraIncludes() {
+export function TerritoryIncludes() {
   const items: { icon: ElementType; text: string; sub: string }[] = [
     { icon: Wand2, text: 'Fichas con ayuda de IA', sub: 'A partir de una foto de tu producto' },
     { icon: Store, text: 'Tu perfil con tu historia', sub: 'Tu pueblo, tu territorio y tu forma de trabajar' },
@@ -172,11 +166,11 @@ export function SierraIncludes() {
     { icon: Star, text: 'Reseñas verificadas', sub: 'De clientes que de verdad te han comprado' },
   ];
   return (
-    <section className="bg-origen-bosque py-16 text-white sm:py-24" aria-labelledby="sierra-includes">
+    <section className="bg-origen-bosque py-16 text-white sm:py-24" aria-labelledby="territory-includes">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-origen-sol">Qué incluye</p>
-          <h2 id="sierra-includes" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Todo lo necesario para vender, sin montar nada</h2>
+          <h2 id="territory-includes" className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Todo lo necesario para vender, sin montar nada</h2>
         </div>
         <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((it, i) => (
@@ -199,7 +193,7 @@ export function SierraIncludes() {
 }
 
 /* ── Cómo empezamos ──────────────────────────────────────────────────────── */
-export function SierraSteps() {
+export function TerritorySteps({ config: c }: { config: TerritoryLandingConfig }) {
   const steps = [
     { title: 'Me dejas tus datos', text: 'Tu nombre, tu teléfono y qué produces, sin compromiso. También puedes escribirme por WhatsApp.' },
     { title: 'Te contacto yo', text: 'Te llamo en 1-2 días laborables, resolvemos tus dudas y, si quieres seguir, me encargo de darte de alta contigo.' },
@@ -207,7 +201,7 @@ export function SierraSteps() {
     { title: 'Llega tu primera venta', text: 'Cuando tu verificación está completa, tu tienda se activa: recibes el pedido, lo preparas y lo envías tú, a tu manera. Origen se encarga del cobro.' },
   ];
   return (
-    <section id="como" className="scroll-mt-4 py-16 sm:py-24" aria-labelledby="sierra-steps">
+    <section id="como" className="scroll-mt-4 py-16 sm:py-24" aria-labelledby="territory-steps">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <SectionTitle eyebrow="Cómo empezamos" title="Paso a paso, y siempre acompañado" />
         <div className="mx-auto mt-14 grid max-w-5xl items-center gap-12 lg:grid-cols-[1fr_minmax(0,22rem)] lg:gap-16">
@@ -229,7 +223,7 @@ export function SierraSteps() {
             <figure className="mx-auto w-full max-w-sm lg:max-w-none">
               <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-2xl ring-1 ring-black/5">
                 <Image
-                  src="/sierra-del-rincon/productor.webp" alt="Un productor con boina sonríe en su huerto de manzanos con una caja de manzanas recién recogidas, con un pueblo de piedra al fondo"
+                  src="/sierra-del-rincon/productor.webp" alt={c.producerAlt}
                   fill sizes="(min-width: 1024px) 22rem, 100vw" className="object-cover object-top"
                 />
               </div>
@@ -242,18 +236,18 @@ export function SierraSteps() {
   );
 }
 
-export function SierraFaq() {
+export function TerritoryFaq({ config: c }: { config: TerritoryLandingConfig }) {
   const faqs = [
     { q: '¿Cuesta algo darse de alta?', a: 'No. El alta es gratuita, sin cuota ni permanencia. Si tienes cualquier duda sobre las condiciones, te las explico yo por WhatsApp antes de que decidas nada.' },
     { q: '¿Necesito tener una web o saber de informática?', a: 'No. Con el móvil y una foto de tu producto es suficiente. El asistente de IA te prepara la ficha y yo te echo una mano con lo que haga falta.' },
     { q: '¿Qué necesito para empezar a vender?', a: 'Para que tu tienda se active hay que completar una verificación: el certificado de situación censal de la AEAT, tu cuenta de cobro en Stripe, una declaración responsable y, según lo que produzcas, el registro sanitario que te corresponda (agricultores y apicultores no siempre lo necesitan). Mientras tanto puedes preparar tus productos, aunque no se publican hasta que esté todo. Yo te acompaño con los papeles.' },
     { q: '¿Cómo cobro mis ventas?', a: 'Con Stripe, un sistema de pago seguro. El dinero llega a tu cuenta; te explico cómo configurarla paso a paso.' },
     { q: '¿Y los envíos?', a: 'Cada productor gestiona sus pedidos y su logística: tú decides cómo y con quién enviar. Si tienes dudas, te echo una mano por WhatsApp.' },
-    { q: '¿Cuántas ventas voy a conseguir?', a: 'No te voy a prometer cifras. Origen es un canal nuevo y estamos arrancando con los primeros productores de la sierra: es una forma más de darte a conocer y de conseguir alguna venta extra, sin riesgo ni permanencia.' },
-    { q: '¿Qué productos puedo vender?', a: 'Productos de la sierra: miel, quesos, embutidos, aceite, conservas, frutas y hortalizas, y todo lo que elaboráis. Si dudas si el tuyo encaja, pregúntame.' },
+    { q: '¿Cuántas ventas voy a conseguir?', a: c.faqNew },
+    { q: '¿Qué productos puedo vender?', a: c.faqProducts },
   ];
   return (
-    <section className="bg-origen-pastel/40 py-16 sm:py-24" aria-labelledby="sierra-faq">
+    <section className="bg-origen-pastel/40 py-16 sm:py-24" aria-labelledby="territory-faq">
       <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <SectionTitle eyebrow="Dudas habituales" title="Lo que suelen preguntarme" />
         <div className="mt-10 space-y-3">
@@ -273,27 +267,27 @@ export function SierraFaq() {
 }
 
 /* ── Contacto final ──────────────────────────────────────────────────────── */
-export function SierraContact() {
+export function TerritoryContact({ config: c }: { config: TerritoryLandingConfig }) {
   return (
-    <section id="contacto" className="relative isolate scroll-mt-4 overflow-hidden bg-origen-bosque py-16 text-white sm:py-24" aria-labelledby="sierra-contact">
+    <section id="contacto" className="relative isolate scroll-mt-4 overflow-hidden bg-origen-bosque py-16 text-white sm:py-24" aria-labelledby="territory-contact">
       {/* Fondo: mesa de productos locales en la plaza de un pueblo (imagen ilustrativa), bajo un velo verde para que el texto se lea bien */}
       <Image src="/sierra-del-rincon/plaza.webp" alt="" fill sizes="100vw" className="-z-20 object-cover object-[35%_center]" aria-hidden="true" />
       <div className="absolute inset-0 -z-10 bg-linear-to-br from-origen-bosque/85 via-origen-pino/70 to-origen-hoja/55" aria-hidden="true" />
       <div className="absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-origen-sol/20 blur-3xl" aria-hidden="true" />
       <div className="container mx-auto px-4 text-center sm:px-6 lg:px-8">
         <Sparkles className="mx-auto h-8 w-8 text-origen-sol" aria-hidden="true" />
-        <h2 id="sierra-contact" className="mx-auto mt-4 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+        <h2 id="territory-contact" className="mx-auto mt-4 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
           Hablemos. Sin compromiso.
         </h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/90">
           Déjame tus datos y qué produces, y te contacto yo para contarte cómo podemos mostrar tus productos al público.
         </p>
         <div className="mx-auto mt-9 max-w-2xl">
-          <SierraLeadForm />
+          <TerritoryLeadForm config={c} />
         </div>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a
-            href={WHATSAPP_URL}
+            href={whatsappUrl(c)}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="contact-whatsapp"
@@ -307,7 +301,7 @@ export function SierraContact() {
           También puedes llamarme: <a href={`tel:+${WHATSAPP_NUMBER}`} className="font-semibold text-white underline underline-offset-4">{PHONE_DISPLAY}</a>
         </p>
         <p className="mx-auto mt-10 max-w-2xl text-xs uppercase tracking-[0.18em] text-white/70">
-          Montejo de la Sierra · Prádena del Rincón · La Hiruela · Horcajuelo de la Sierra · Puebla de la Sierra
+          {c.areasLong.join(' · ')}
         </p>
         <p className="mt-4 text-xs text-white/60">Imagen de fondo ilustrativa.</p>
       </div>
