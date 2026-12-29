@@ -50,7 +50,7 @@ function IconTile({ fact, index }: { fact: Fact; index: number }) {
   );
 }
 
-export function SierraFacts() {
+export function TerritoryFacts() {
   return (
     <section className="relative -mt-12 pb-6 sm:-mt-16" aria-label="Lo esencial de un vistazo">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">

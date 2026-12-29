@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Formulario de contacto de la landing de la Sierra del Rincón: recoge solo datos básicos de contacto y lo que produce el
+ * Formulario de contacto de la landing territorial: recoge solo datos básicos de contacto y lo que produce el
  * productor para que le contactemos. NO crea cuenta ni lleva al alta: lo único que hace es enviar el contacto.
  * Incluye un campo señuelo («website») que las personas no ven, para descartar bots, y el consentimiento RGPD.
  */
@@ -9,11 +9,9 @@
 import { useState } from 'react';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import { gatewayClient, GatewayError } from '@/lib/api/client';
-import { LEAD_SOURCE, MUNICIPALITIES } from './constants';
+import type { TerritoryLandingConfig } from './config';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@arcediano/ux-library';
 
-/** Opción del desplegable que pide escribir el nombre del pueblo. */
-const OTHER = 'Otro pueblo';
 const PHONE_RE = /^\+?[0-9][0-9 .-]{7,18}[0-9]$/;
 
 interface Values {
@@ -33,12 +31,12 @@ const EMPTY: Values = { name: '', phone: '', email: '', municipality: '', otherM
 type Errors = Partial<Record<keyof Values, string>>;
 
 /** Errores por campo; vacío si todo es válido. */
-export function validateLead(v: Values): Errors {
+export function validateLead(v: Values, otherError = 'Escribe el nombre de tu pueblo', OTHER = 'Otro pueblo'): Errors {
   const e: Errors = {};
   if (v.name.trim().length < 2) e.name = 'Dinos tu nombre';
   if (!PHONE_RE.test(v.phone.trim())) e.phone = 'Indica un teléfono válido para poder llamarte';
   if (v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) e.email = 'Revisa el correo (es opcional)';
-  if (v.municipality === OTHER && v.otherMunicipality.trim().length < 2) e.otherMunicipality = 'Escribe el nombre de tu pueblo';
+  if (v.municipality === OTHER && v.otherMunicipality.trim().length < 2) e.otherMunicipality = otherError;
   if (v.produces.trim().length < 3) e.produces = 'Cuéntame qué produces';
   if (!v.consent) e.consent = 'Necesito tu permiso para contactarte';
   return e;
@@ -64,7 +62,8 @@ function Field({ id, label, optional, error, children }: { id: string; label: st
   );
 }
 
-export function SierraLeadForm() {
+export function TerritoryLeadForm({ config: c }: { config: TerritoryLandingConfig }) {
+  const OTHER = c.formOtherLabel;
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
@@ -75,7 +74,7 @@ export function SierraLeadForm() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const found = validateLead(values);
+    const found = validateLead(values, c.formOtherError, OTHER);
     setErrors(found);
     setServerError('');
     if (Object.keys(found).length > 0) return;
@@ -87,7 +86,7 @@ export function SierraLeadForm() {
         email: values.email.trim() || undefined,
         municipality: (values.municipality === OTHER ? values.otherMunicipality.trim() : values.municipality) || undefined,
         produces: values.produces.trim(),
-        source: LEAD_SOURCE,
+        source: c.leadSource,
         consent: values.consent,
         website: values.website,
       });
@@ -133,14 +132,14 @@ export function SierraLeadForm() {
         <Field id="lead-email" label="Correo electrónico" optional error={errors.email}>
           <input id="lead-email" name="email" type="email" autoComplete="email" className={FIELD} value={values.email} onChange={(e) => set('email', e.target.value)} aria-invalid={invalid('email')} aria-describedby={errors.email ? 'lead-email-error' : undefined} maxLength={160} />
         </Field>
-        <Field id="lead-municipality" label="Pueblo" optional>
-          <Select value={values.municipality} onValueChange={(v) => set('municipality', v)} placeholder="Elige tu pueblo">
+        <Field id="lead-municipality" label={c.formAreaLabel} optional>
+          <Select value={values.municipality} onValueChange={(v) => set('municipality', v)} placeholder={c.formAreaPlaceholder}>
             <SelectTrigger id="lead-municipality">
-              <SelectValue placeholder="Elige tu pueblo" />
+              <SelectValue placeholder={c.formAreaPlaceholder} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Elige tu pueblo</SelectItem>
-              {[...MUNICIPALITIES, OTHER].map((m) => (
+              <SelectItem value="">{c.formAreaPlaceholder}</SelectItem>
+              {[...c.formAreas, OTHER].map((m) => (
                 <SelectItem key={m} value={m}>
                   {m}
                 </SelectItem>
@@ -149,7 +148,7 @@ export function SierraLeadForm() {
           </Select>
         </Field>
         {values.municipality === OTHER && (
-          <Field id="lead-other-municipality" label="¿Cuál es tu pueblo?" error={errors.otherMunicipality}>
+          <Field id="lead-other-municipality" label={c.formOtherQuestion} error={errors.otherMunicipality}>
             <input
               id="lead-other-municipality"
               name="otherMunicipality"
@@ -166,7 +165,7 @@ export function SierraLeadForm() {
       </div>
 
       <Field id="lead-produces" label="¿Qué produces?" error={errors.produces}>
-        <textarea id="lead-produces" name="produces" rows={3} className={FIELD} placeholder="Ej.: miel, queso de cabra y embutidos" value={values.produces} onChange={(e) => set('produces', e.target.value)} aria-invalid={invalid('produces')} aria-describedby={errors.produces ? 'lead-produces-error' : undefined} maxLength={500} />
+        <textarea id="lead-produces" name="produces" rows={3} className={FIELD} placeholder={c.producesPlaceholder} value={values.produces} onChange={(e) => set('produces', e.target.value)} aria-invalid={invalid('produces')} aria-describedby={errors.produces ? 'lead-produces-error' : undefined} maxLength={500} />
       </Field>
 
       {/* Señuelo anti-bots: fuera de pantalla y fuera del orden de tabulación. */}
