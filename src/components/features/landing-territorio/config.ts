@@ -94,7 +94,7 @@ export const CANTABRIA: TerritoryLandingConfig = {
   heroTitle: 'Vende tus productos de Cantabria',
   heroAccent: 'a toda España, sin complicarte',
   heroIntro:
-    'Quiero ayudarte a que tus productos lleguen más allá de tu valle, de tu puerto o de tu mercado y a que consigas ventas extra, sin montar una web ni complicarte la vida.',
+    'Quiero ayudarte a que tus productos lleguen más allá de tu zona y a que consigas ventas extra, sin montar una web ni complicarte la vida.',
   heroIntroStrong: 'Te acompaño yo, personalmente, en cada paso.',
   heroImage: '/cantabria/hero.webp',
   areasShort: ['Liébana', 'Valles Pasiegos', 'Saja-Nansa', 'Asón-Agüera', 'Campoo', 'Costa'],
