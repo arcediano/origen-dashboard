@@ -96,7 +96,7 @@ export const CANTABRIA: TerritoryLandingConfig = {
   heroIntro:
     'Quiero ayudarte a que tus productos lleguen más allá de tu valle, de tu puerto o de tu mercado y a que consigas ventas extra, sin montar una web ni complicarte la vida.',
   heroIntroStrong: 'Te acompaño yo, personalmente, en cada paso.',
-  heroImage: '/sierra-del-rincon/plaza.webp',
+  heroImage: '/cantabria/hero.webp',
   areasShort: ['Liébana', 'Valles Pasiegos', 'Saja-Nansa', 'Asón-Agüera', 'Campoo', 'Costa'],
   areasLong: ['Liébana', 'Valles Pasiegos', 'Saja-Nansa', 'Asón-Agüera', 'Campoo', 'Besaya', 'Costa y Trasmiera'],
   formAreas: ['Liébana', 'Valles Pasiegos', 'Saja-Nansa', 'Asón-Agüera', 'Campoo', 'Besaya', 'Costa y Trasmiera'],
