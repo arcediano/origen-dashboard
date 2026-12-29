@@ -91,8 +91,8 @@ export const CANTABRIA: TerritoryLandingConfig = {
   leadSource: 'cantabria',
   whatsappMessage: 'Hola, soy productor/a de Cantabria y me gustaría saber más sobre cómo vender mis productos en Origen.',
   heroEyebrow: 'Para productores de toda Cantabria',
-  heroTitle: 'Tu producto de Cantabria,',
-  heroAccent: 'en el escaparate de toda España',
+  heroTitle: 'Vende tus productos de Cantabria',
+  heroAccent: 'a toda España, sin complicarte',
   heroIntro:
     'Quiero ayudarte a que tus productos lleguen más allá de tu valle, de tu puerto o de tu mercado y a que consigas ventas extra, sin montar una web ni complicarte la vida.',
   heroIntroStrong: 'Te acompaño yo, personalmente, en cada paso.',
