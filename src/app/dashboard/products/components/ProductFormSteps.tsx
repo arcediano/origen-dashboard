@@ -12,6 +12,7 @@ import { StepBasic } from './steps/StepBasic';
 import { StepImages } from './steps/StepImages';
 import { StepPricingInventory } from './steps/StepPricingInventory';
 import { StepNutritional } from './steps/StepNutritional';
+import { CosmeticComplianceCard } from './steps/CosmeticComplianceCard';
 import { inferNutritionalExemption, isNonFoodCategory, isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
 import { StepProduction } from './steps/StepProduction';
 import { StepCertificationsAttributes } from './steps/StepCertificationsAttributes';
@@ -117,6 +118,11 @@ export function ProductFormSteps({
             missingItems={stepErrors}
             productName={formData.name}
             notApplicable={!foodInfoApplies || isNonFoodCategory(formData.categorySlug)}
+            notApplicableExtra={
+              formData.categorySlug === 'cosmetica' ? (
+                <CosmeticComplianceCard values={formData} onChange={onInputChange} />
+              ) : undefined
+            }
             tableOptional={isNutritionTableExempt({ subcategorySlug: formData.subcategorySlug })}
             exemptionDetected={!formData.nutritionalExemption && !!inferNutritionalExemption(formData.subcategorySlug)}
             completed={completedTabs.nutritional}

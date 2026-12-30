@@ -225,6 +225,10 @@ export interface InventoryData {
   netContentUnit?: NetContentUnit;
   /** Exento de información nutricional e ingredientes (Reglamento UE 1169/2011): WATER = agua. */
   nutritionalExemption?: NutritionalExemption | null;
+  /** Cosmética (Reglamento CE 1223/2009): nº CPNP, persona responsable y confirmación del informe de seguridad. */
+  cosmeticCpnp?: string | null;
+  cosmeticResponsible?: string | null;
+  cosmeticSafetyReportConfirmed?: boolean;
   weight?: number;
   weightUnit?: 'kg' | 'g';
   dimensions?: Dimensions;
@@ -430,6 +434,10 @@ export interface Product {
   netContentUnit?: NetContentUnit;
   /** Exento de información nutricional e ingredientes (Reglamento UE 1169/2011): WATER = agua. */
   nutritionalExemption?: NutritionalExemption | null;
+  /** Cosmética (Reglamento CE 1223/2009): nº CPNP, persona responsable y confirmación del informe de seguridad. */
+  cosmeticCpnp?: string | null;
+  cosmeticResponsible?: string | null;
+  cosmeticSafetyReportConfirmed?: boolean;
   /** Motivo del último rechazo por un administrador (hasta que se reenvía a revisión). */
   rejectionReason?: string | null;
   rejectedAt?: string | null;
@@ -510,6 +518,10 @@ export interface ProductFormData {
   netContentUnit?: NetContentUnit;
   /** Exento de información nutricional e ingredientes (Reglamento UE 1169/2011): WATER = agua. */
   nutritionalExemption?: NutritionalExemption | null;
+  /** Cosmética (Reglamento CE 1223/2009): nº CPNP, persona responsable y confirmación del informe de seguridad. */
+  cosmeticCpnp?: string | null;
+  cosmeticResponsible?: string | null;
+  cosmeticSafetyReportConfirmed?: boolean;
   /** Motivo del último rechazo por un administrador (hasta que se reenvía a revisión). */
   rejectionReason?: string | null;
   rejectedAt?: string | null;
@@ -634,6 +646,9 @@ export const defaultFormData: ProductFormData = {
   netContent: undefined,
   netContentUnit: 'g',
   nutritionalExemption: null,
+  cosmeticCpnp: '',
+  cosmeticResponsible: '',
+  cosmeticSafetyReportConfirmed: false,
   weight: undefined,
   weightUnit: 'kg',
   dimensions: undefined,

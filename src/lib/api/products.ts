@@ -272,6 +272,9 @@ function formDataToApiBody(formData: ProductFormData): Record<string, unknown> {
     netContentUnit: formData.netContentUnit,
     // null = desmarcar la exención; sin esto el backend nunca llegaba a saber que el producto es agua.
     nutritionalExemption: formData.nutritionalExemption ?? null,
+    cosmeticCpnp: formData.cosmeticCpnp?.trim() || undefined,
+    cosmeticResponsible: formData.cosmeticResponsible?.trim() || undefined,
+    cosmeticSafetyReportConfirmed: formData.cosmeticSafetyReportConfirmed ?? false,
     weight:     formData.weight,
     weightUnit: formData.weightUnit,
     dimensions: formData.dimensions,
@@ -383,7 +386,7 @@ function partialProductToApiBody(product: Partial<Product>): Record<string, unkn
     'name', 'fullDescription', 'originRegion', 'originLocality', 'isSeasonal', 'seasonMonths', 'categoryId', 'subcategoryId',
     'basePrice', 'comparePrice', 'saleMode', 'measureKind', 'pricePerKgCents', 'minWeightGrams', 'weightIncrementGrams', 'hasVariants', 'sku', 'barcode', 'stock',
     'lowStockThreshold', 'trackInventory', 'allowBackorders',
-    'netContent', 'netContentUnit', 'nutritionalExemption', 'weight', 'weightUnit', 'dimensions', 'shippingClass',
+    'netContent', 'netContentUnit', 'nutritionalExemption', 'cosmeticCpnp', 'cosmeticResponsible', 'cosmeticSafetyReportConfirmed', 'weight', 'weightUnit', 'dimensions', 'shippingClass',
   ];
 
   for (const key of scalar) {
@@ -800,6 +803,9 @@ export async function duplicateProduct(id: string): Promise<ApiResponse<Product>
       netContent:        original.netContent,
       netContentUnit:    original.netContentUnit,
       nutritionalExemption: original.nutritionalExemption,
+      cosmeticCpnp: original.cosmeticCpnp ?? undefined,
+      cosmeticResponsible: original.cosmeticResponsible ?? undefined,
+      cosmeticSafetyReportConfirmed: original.cosmeticSafetyReportConfirmed,
       weight:            original.weight,
       weightUnit:        original.weightUnit,
       dimensions:        original.dimensions,

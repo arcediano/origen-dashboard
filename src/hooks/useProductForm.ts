@@ -47,6 +47,7 @@ import { getVisibleFormSteps } from '@/app/dashboard/products/components/form-st
 import { MIN_PRODUCT_PRICE_EUROS } from '@/lib/constants/pricing';
 import { isSingleIngredientSubcategory } from '@/lib/products/single-ingredient';
 import { inferNutritionalExemption, isNonFoodCategory, isNutritionTableExempt } from '@/lib/products/nutritional-exemption';
+import { cosmeticDataMissing } from '@/lib/products/cosmetic-compliance';
 import {
   saveProductDraft,
   suggestSku,
@@ -175,6 +176,9 @@ export const productToFormData = (product: Product): ProductFormData => {
   netContent: product.netContent,
   netContentUnit: product.netContentUnit || 'g',
   nutritionalExemption: product.nutritionalExemption ?? null,
+  cosmeticCpnp: product.cosmeticCpnp ?? '',
+  cosmeticResponsible: product.cosmeticResponsible ?? '',
+  cosmeticSafetyReportConfirmed: product.cosmeticSafetyReportConfirmed ?? false,
   rejectionReason: product.rejectionReason ?? null,
   rejectedAt: product.rejectedAt ?? null,
   sku: product.sku,
@@ -653,7 +657,7 @@ export function useProductForm(productId?: string) {
       basic: !!(formData.name && formData.categoryId),
       images: !!(formData.gallery && formData.gallery.length > 0),
       pricing: pricingComplete,
-      nutritional: !foodInfoApplies || (formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug))
+      nutritional: formData.categorySlug === 'cosmetica' ? cosmeticDataMissing(formData).length === 0 : !foodInfoApplies || (formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug))
         ? true
         : (hasNutritionalData || tableExempt)
           && (!ingredientsNeeded || hasText(formData.nutritionalInfo?.ingredients)),
@@ -746,6 +750,7 @@ export function useProductForm(productId?: string) {
         // Información nutricional pasó a obligatoria para publicar (petición
         // del humano, 2026-10-26) -- el backend exige solo que exista el
         // objeto (getModerationCriteriaErrors: !!p.nutritionalInfo).
+        if (formData.categorySlug === 'cosmetica') errors.push(...cosmeticDataMissing(formData));
         const exempt = !foodInfoApplies || !!(formData.nutritionalExemption ?? inferNutritionalExemption(formData.subcategorySlug));
         if (!formData.nutritionalInfo && !exempt && !tableExempt) {
           errors.push('Información nutricional');
