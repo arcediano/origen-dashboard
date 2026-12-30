@@ -48,7 +48,7 @@ describe('Tu actividad (formulario)', () => {
     await userEvent.click(screen.getByLabelText(/Carne, lácteos o huevos envasados o transformados/));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
     await waitFor(() =>
-      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['GANADERIA'], premises: null, livestockProducts: 'PROCESSED' }),
+      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['GANADERIA'], premises: null, livestockProducts: 'PROCESSED', beekeepingPackaging: null, usesAnimalOrigin: null }),
     );
   });
 
@@ -59,11 +59,40 @@ describe('Tu actividad (formulario)', () => {
     render(<ActivitySection activity={emptyActivity()} status="IDENTITY_PENDING" onSaved={onSaved} />);
     await userEvent.click(screen.getByLabelText(/Elaboro o transformo alimentos/));
     await userEvent.click(screen.getByLabelText(/En mi vivienda/));
+    await userEvent.click(screen.getByLabelText(/No, solo ingredientes vegetales/));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
     await waitFor(() =>
-      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['ELABORACION'], premises: 'HOME', livestockProducts: null }),
+      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['ELABORACION'], premises: 'HOME', livestockProducts: null, beekeepingPackaging: null, usesAnimalOrigin: false }),
     );
     expect(onSaved).toHaveBeenCalledWith(next);
+  });
+
+  it('apicultura sin elaboración: pide dónde envasa y envía la elección', async () => {
+    api.saveActivity.mockReset().mockResolvedValue({ status: 'IDENTITY_PENDING' } as SellerVerificationView);
+    render(<ActivitySection activity={emptyActivity()} status="IDENTITY_PENDING" onSaved={vi.fn()} />);
+    await userEvent.click(screen.getByLabelText(/Tengo colmenas/));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('dónde envasas la miel');
+    expect(api.saveActivity).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByLabelText(/En mi explotación/));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
+    await waitFor(() =>
+      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['APICULTURA'], premises: null, livestockProducts: null, beekeepingPackaging: 'OWN_FARM', usesAnimalOrigin: null }),
+    );
+  });
+
+  it('elaboración: pide si usa origen animal y envía la elección', async () => {
+    api.saveActivity.mockReset().mockResolvedValue({ status: 'IDENTITY_PENDING' } as SellerVerificationView);
+    render(<ActivitySection activity={emptyActivity()} status="IDENTITY_PENDING" onSaved={vi.fn()} />);
+    await userEvent.click(screen.getByLabelText(/Elaboro o transformo alimentos/));
+    await userEvent.click(screen.getByLabelText(/En mi obrador/));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('carne, lácteos o huevos');
+    await userEvent.click(screen.getByLabelText(/Sí, uso carne, lácteos o huevos/));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
+    await waitFor(() =>
+      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['ELABORACION'], premises: 'OWN', livestockProducts: null, beekeepingPackaging: null, usesAnimalOrigin: true }),
+    );
   });
 
   it('con actividad declarada muestra el resumen y los avisos, y avisa al cambiarla', async () => {
@@ -87,9 +116,10 @@ describe('Tu actividad (formulario)', () => {
     expect(screen.queryByLabelText(/otra empresa para mí/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByLabelText(/Elaboro cosmética natural/));
     await userEvent.click(screen.getByLabelText(/En mi obrador/));
+    await userEvent.click(screen.getByLabelText(/No, solo ingredientes vegetales/));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }));
     await waitFor(() =>
-      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['ELABORACION', 'COSMETICA'], premises: 'OWN', livestockProducts: null }),
+      expect(api.saveActivity).toHaveBeenCalledWith({ activities: ['ELABORACION', 'COSMETICA'], premises: 'OWN', livestockProducts: null, beekeepingPackaging: null, usesAnimalOrigin: false }),
     );
   });
 
@@ -160,7 +190,7 @@ describe('utilidades y pasos', () => {
     expect(validateActivity({ activities: ['ELABORACION'], premises: null })).toMatch(/dónde/);
     expect(validateActivity({ activities: ['CULTIVO'], premises: null })).toBeNull();
     expect(validateActivity({ activities: ['GANADERIA'], premises: null })).toMatch(/qué vendes/);
-    expect(validateActivity({ activities: ['GANADERIA'], premises: null, livestockProducts: 'PROCESSED' })).toBeNull();
+    expect(validateActivity({ activities: ['GANADERIA'], premises: null, livestockProducts: 'PROCESSED', beekeepingPackaging: null, usesAnimalOrigin: null })).toBeNull();
     const req = { ...regaReq, acceptedTypes: ['MINORISTA_AUTONOMICO', 'REGISTRO_AUTONOMICO'] } as RegistrationRequirementView;
     expect(selectableTypes(req, [])).toEqual(['MINORISTA_AUTONOMICO']);
     expect(selectableTypes(req, [{ type: 'REGISTRO_AUTONOMICO' } as never])).toEqual(['MINORISTA_AUTONOMICO', 'REGISTRO_AUTONOMICO']);

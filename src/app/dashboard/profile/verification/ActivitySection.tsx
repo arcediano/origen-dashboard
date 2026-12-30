@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { Compass, Pencil, Info } from 'lucide-react';
 import { Badge, Button } from '@arcediano/ux-library';
-import { saveActivity, type ActivityKind, type ActivityPremises, type LivestockProducts, type ActivityView, type SellerVerificationStatus, type SellerVerificationView } from '@/lib/api/onboarding';
+import { saveActivity, type ActivityKind, type ActivityPremises, type LivestockProducts, type BeekeepingPackaging, type ActivityView, type SellerVerificationStatus, type SellerVerificationView } from '@/lib/api/onboarding';
 import { GatewayError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { DocList, DocRow } from './DocRow';
-import { ACTIVITY_OPTIONS, LIVESTOCK_OPTIONS, PREMISES_OPTIONS, describeActivity, validateActivity } from './activity-utils';
+import { ACTIVITY_OPTIONS, ANIMAL_ORIGIN_OPTIONS, BEEKEEPING_OPTIONS, LIVESTOCK_OPTIONS, PREMISES_OPTIONS, describeActivity, validateActivity } from './activity-utils';
 
 interface Props {
   activity: ActivityView;
@@ -29,13 +29,16 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
   const [activities, setActivities] = useState<ActivityKind[]>(profile?.activities ?? []);
   const [premises, setPremises] = useState<ActivityPremises | null>(profile?.premises ?? null);
   const [livestock, setLivestock] = useState<LivestockProducts | null>(profile?.livestockProducts ?? null);
+  const [packaging, setPackaging] = useState<BeekeepingPackaging | null>(profile?.beekeepingPackaging ?? null);
+  const [animalOrigin, setAnimalOrigin] = useState<boolean | null>(profile?.usesAnimalOrigin ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
   const elaborates = activities.includes('ELABORACION');
   const breeds = activities.includes('GANADERIA');
-  const validation = validateActivity({ activities, premises: elaborates ? premises : null, livestockProducts: breeds ? livestock : null });
+  const bees = activities.includes('APICULTURA') && !elaborates;
+  const validation = validateActivity({ activities, premises: elaborates ? premises : null, livestockProducts: breeds ? livestock : null, beekeepingPackaging: bees ? packaging : null, usesAnimalOrigin: elaborates ? animalOrigin : null });
   const wasVerified = status === 'VERIFIED';
 
   function toggle(a: ActivityKind) {
@@ -49,7 +52,7 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
     setSaving(true);
     setError(null);
     try {
-      onSaved(await saveActivity({ activities, premises: elaborates ? premises : null, livestockProducts: breeds ? livestock : null }));
+      onSaved(await saveActivity({ activities, premises: elaborates ? premises : null, livestockProducts: breeds ? livestock : null, beekeepingPackaging: bees ? packaging : null, usesAnimalOrigin: elaborates ? animalOrigin : null }));
       setEditing(false);
     } catch (err) {
       setError(err instanceof GatewayError ? err.message : 'No se pudo guardar tu actividad. Inténtalo de nuevo.');
@@ -157,6 +160,46 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
                   return (
                     <label key={o.value} className={cn(OPTION_BASE, checked ? 'border-origen-pradera bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt hover:bg-surface')}>
                       <input type="radio" name="livestock" checked={checked} onChange={() => setLivestock(o.value)} className="mt-1 h-4 w-4 shrink-0 accent-origen-bosque" />
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-origen-bosque">{o.label}</span>
+                        <span className="block text-xs text-text-subtle">{o.help}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          {bees && (
+            <fieldset disabled={saving} className="space-y-2">
+              <legend className="mb-2 text-sm font-semibold text-origen-bosque">¿Dónde envasas la miel?</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {BEEKEEPING_OPTIONS.map((o) => {
+                  const checked = packaging === o.value;
+                  return (
+                    <label key={o.value} className={cn(OPTION_BASE, checked ? 'border-origen-pradera bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt hover:bg-surface')}>
+                      <input type="radio" name="packaging" checked={checked} onChange={() => setPackaging(o.value)} className="mt-1 h-4 w-4 shrink-0 accent-origen-bosque" />
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-origen-bosque">{o.label}</span>
+                        <span className="block text-xs text-text-subtle">{o.help}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          {elaborates && (
+            <fieldset disabled={saving} className="space-y-2">
+              <legend className="mb-2 text-sm font-semibold text-origen-bosque">¿Elaboras con carne, lácteos o huevos?</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {ANIMAL_ORIGIN_OPTIONS.map((o) => {
+                  const checked = animalOrigin === o.value;
+                  return (
+                    <label key={String(o.value)} className={cn(OPTION_BASE, checked ? 'border-origen-pradera bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt hover:bg-surface')}>
+                      <input type="radio" name="animal-origin" checked={checked} onChange={() => setAnimalOrigin(o.value)} className="mt-1 h-4 w-4 shrink-0 accent-origen-bosque" />
                       <span className="min-w-0">
                         <span className="block font-semibold text-origen-bosque">{o.label}</span>
                         <span className="block text-xs text-text-subtle">{o.help}</span>
