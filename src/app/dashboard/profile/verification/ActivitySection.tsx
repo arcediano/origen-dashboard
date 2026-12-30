@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { Compass, Pencil, Info } from 'lucide-react';
 import { Badge, Button } from '@arcediano/ux-library';
-import { saveActivity, type ActivityKind, type ActivityPremises, type ActivityView, type SellerVerificationStatus, type SellerVerificationView } from '@/lib/api/onboarding';
+import { saveActivity, type ActivityKind, type ActivityPremises, type LivestockProducts, type ActivityView, type SellerVerificationStatus, type SellerVerificationView } from '@/lib/api/onboarding';
 import { GatewayError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { DocList, DocRow } from './DocRow';
-import { ACTIVITY_OPTIONS, PREMISES_OPTIONS, describeActivity, validateActivity } from './activity-utils';
+import { ACTIVITY_OPTIONS, LIVESTOCK_OPTIONS, PREMISES_OPTIONS, describeActivity, validateActivity } from './activity-utils';
 
 interface Props {
   activity: ActivityView;
@@ -28,12 +28,14 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
   const [editing, setEditing] = useState(!profile);
   const [activities, setActivities] = useState<ActivityKind[]>(profile?.activities ?? []);
   const [premises, setPremises] = useState<ActivityPremises | null>(profile?.premises ?? null);
+  const [livestock, setLivestock] = useState<LivestockProducts | null>(profile?.livestockProducts ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
   const elaborates = activities.includes('ELABORACION');
-  const validation = validateActivity({ activities, premises: elaborates ? premises : null });
+  const breeds = activities.includes('GANADERIA');
+  const validation = validateActivity({ activities, premises: elaborates ? premises : null, livestockProducts: breeds ? livestock : null });
   const wasVerified = status === 'VERIFIED';
 
   function toggle(a: ActivityKind) {
@@ -47,7 +49,7 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
     setSaving(true);
     setError(null);
     try {
-      onSaved(await saveActivity({ activities, premises: elaborates ? premises : null }));
+      onSaved(await saveActivity({ activities, premises: elaborates ? premises : null, livestockProducts: breeds ? livestock : null }));
       setEditing(false);
     } catch (err) {
       setError(err instanceof GatewayError ? err.message : 'No se pudo guardar tu actividad. Inténtalo de nuevo.');
@@ -145,6 +147,26 @@ export function ActivitySection({ activity, status, onSaved }: Props) {
               })}
             </div>
           </fieldset>
+
+          {breeds && (
+            <fieldset disabled={saving} className="space-y-2">
+              <legend className="mb-2 text-sm font-semibold text-origen-bosque">¿Qué vendes de tu ganadería?</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {LIVESTOCK_OPTIONS.map((o) => {
+                  const checked = livestock === o.value;
+                  return (
+                    <label key={o.value} className={cn(OPTION_BASE, checked ? 'border-origen-pradera bg-origen-pastel/40' : 'border-border-subtle bg-surface-alt hover:bg-surface')}>
+                      <input type="radio" name="livestock" checked={checked} onChange={() => setLivestock(o.value)} className="mt-1 h-4 w-4 shrink-0 accent-origen-bosque" />
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-origen-bosque">{o.label}</span>
+                        <span className="block text-xs text-text-subtle">{o.help}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
 
           {elaborates && (
             <fieldset disabled={saving} className="space-y-2">
