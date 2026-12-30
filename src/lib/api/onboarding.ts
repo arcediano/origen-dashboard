@@ -478,6 +478,8 @@ export type FoodRegistryStatus = 'NOT_PROVIDED' | 'PENDING' | 'VERIFIED' | 'REJE
 
 export type ActivityKind = 'CULTIVO' | 'GANADERIA' | 'APICULTURA' | 'ELABORACION' | 'COSMETICA';
 export type ActivityPremises = 'OWN' | 'HOME';
+/** Qué vende un ganadero: producto primario o carne, lácteos o huevos envasados o transformados. */
+export type LivestockProducts = 'PRIMARY' | 'PROCESSED';
 export type RequirementState = 'MISSING' | 'PENDING' | 'VERIFIED' | 'REJECTED' | 'EXPIRED';
 
 export interface RequirementLink {
@@ -518,7 +520,7 @@ export interface RegistrationView {
 }
 
 export interface ActivityView {
-  profile: { activities: ActivityKind[]; premises: ActivityPremises | null; declaredAt: string } | null;
+  profile: { activities: ActivityKind[]; premises: ActivityPremises | null; livestockProducts?: LivestockProducts | null; declaredAt: string } | null;
   requirements: RequirementView[];
   notices: string[];
   localDeliveryOnly: boolean;
@@ -583,6 +585,7 @@ export async function declareFoodRegistry(input: {
 export async function saveActivity(input: {
   activities: ActivityKind[];
   premises?: ActivityPremises | null;
+  livestockProducts?: LivestockProducts | null;
 }): Promise<SellerVerificationView> {
   return gatewayClient.put<SellerVerificationView>('/producers/me/activity', input);
 }

@@ -1,4 +1,4 @@
-import type { ActivityKind, ActivityPremises, ActivityView, FoodRegistryType, RegistrationRequirementView, RegistrationView } from '@/lib/api/onboarding';
+import type { ActivityKind, ActivityPremises, LivestockProducts, ActivityView, FoodRegistryType, RegistrationRequirementView, RegistrationView } from '@/lib/api/onboarding';
 
 export const ACTIVITY_OPTIONS: { value: ActivityKind; label: string; help: string }[] = [
   { value: 'CULTIVO', label: 'Cultivo frutas, verduras u otros productos agrícolas', help: 'Vendes lo que cosechas en tu explotación.' },
@@ -11,6 +11,11 @@ export const ACTIVITY_OPTIONS: { value: ActivityKind; label: string; help: strin
 export const PREMISES_OPTIONS: { value: ActivityPremises; label: string; help: string }[] = [
   { value: 'OWN', label: 'En mi obrador o instalación propia', help: 'Un local, nave o cocina independiente de tu vivienda.' },
   { value: 'HOME', label: 'En mi vivienda', help: 'Con las condiciones y límites que permite la normativa.' },
+];
+
+export const LIVESTOCK_OPTIONS: { value: LivestockProducts; label: string; help: string }[] = [
+  { value: 'PRIMARY', label: 'Animales vivos o producto primario', help: 'Sin transformar ni envasar: animales, huevos frescos u otros productos de la explotación.' },
+  { value: 'PROCESSED', label: 'Carne, lácteos o huevos envasados o transformados', help: 'Pasan por un matadero, sala de despiece, centro de embalaje o industria autorizados. Te pediremos ese registro para publicar carnes y lácteos.' },
 ];
 
 export const REGISTRATION_LABEL: Record<FoodRegistryType, string> = {
@@ -42,12 +47,14 @@ export function describeActivity(profile: NonNullable<ActivityView['profile']>):
 export interface ActivityFormState {
   activities: ActivityKind[];
   premises: ActivityPremises | null;
+  livestockProducts?: LivestockProducts | null;
 }
 
 /** Validación del formulario de actividad: devuelve el mensaje de error o null. */
 export function validateActivity(f: ActivityFormState): string | null {
   if (f.activities.length === 0) return 'Elige al menos una actividad.';
   if (f.activities.includes('ELABORACION') && !f.premises) return 'Indica dónde elaboras.';
+  if (f.activities.includes('GANADERIA') && !f.livestockProducts) return 'Indica qué vendes de tu ganadería.';
   return null;
 }
 

@@ -105,7 +105,7 @@ export function buildVerificationSteps(
     action: hasProfile ? undefined : { label: 'Indicar', href: '#activity' },
   });
 
-  const registrations = (activity?.requirements ?? []).filter((r) => r.kind === 'REGISTRATION');
+  const registrations = (activity?.requirements ?? []).filter((r) => r.kind === 'REGISTRATION' && r.mandatory);
   if (hasProfile && registrations.length > 0) {
     const statuses = registrations.map((r) => r.status);
     const state: StepState = statuses.some((st) => st === 'REJECTED' || st === 'EXPIRED')
