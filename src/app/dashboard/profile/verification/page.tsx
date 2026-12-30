@@ -139,11 +139,13 @@ export default function VerificationPage() {
   const hasProfile = !!data?.activity?.profile;
   // «Hecho» desde el punto de vista del productor: lo ha aportado (aunque aún lo esté revisando Origen o Stripe).
   const isSent = (st: { state: StepState }) => st.state === 'done' || st.state === 'waiting';
-  const doneCount = steps.filter(isSent).length;
-  const allSent = steps.filter((st) => st.key !== 'payments').every(isSent);
+  // Los pasos opcionales (establecimiento autorizado, dato nuevo de un productor ya habilitado) no cuentan para el progreso.
+  const required = steps.filter((st) => !st.optional);
+  const doneCount = required.filter(isSent).length;
+  const allSent = required.filter((st) => st.key !== 'payments').every(isSent);
   const summary = data ? getVerificationSummary(data.status, allSent) : null;
   const { next, rest, done } = splitVerificationSteps(steps);
-  const progressPct = steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : 0;
+  const progressPct = required.length > 0 ? Math.round((doneCount / required.length) * 100) : 0;
 
   return (
     <div className="w-full">
@@ -212,7 +214,7 @@ export default function VerificationPage() {
               <div className="mt-4" data-testid="verification-progress">
                 <div className="flex items-center justify-between text-xs font-semibold text-origen-bosque">
                   <span>
-                    {doneCount} de {steps.length} pasos completados
+                    {doneCount} de {required.length} pasos completados
                   </span>
                   <span className="text-text-subtle">{progressPct}%</span>
                 </div>

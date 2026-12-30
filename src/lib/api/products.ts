@@ -1122,6 +1122,8 @@ export interface PublicationRequirement {
 export interface PublicationStatus {
   canPublish: boolean;
   missing: PublicationRequirement[];
+  /** Motivo por el que el servidor rechazaría el envío a revisión pese a tener todos los campos (actividad declarada, establecimiento autorizado, datos de cosmética); se corrige en Verificación. */
+  restriction?: string | null;
   /** Si la lista de ingredientes es obligatoria para este producto (no en aguas ni productos de un solo ingrediente). */
   ingredientsRequired?: boolean;
   /** Si la tabla nutricional es opcional (aguas, anexo V del Reglamento 1169/2011, edulcorantes de mesa). */

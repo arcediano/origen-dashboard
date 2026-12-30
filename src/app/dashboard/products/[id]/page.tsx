@@ -560,16 +560,31 @@ function StatusCard({
         <Alert variant="warning">
           <AlertTitle>No se puede enviar a revisión</AlertTitle>
           <AlertDescription className="space-y-2">
-            <p>
-              Faltan datos obligatorios:{' '}
-              <span className="font-medium">{missingFields.join(', ')}</span>.
-            </p>
-            <Link
-              href={`/dashboard/products/${product.id}/edit`}
-              className="inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-2"
-            >
-              <Edit className="w-3 h-3" /> Completar producto
-            </Link>
+            {missingFields.length > 0 && (
+              <p>
+                Faltan datos obligatorios:{' '}
+                <span className="font-medium">{missingFields.join(', ')}</span>.
+              </p>
+            )}
+            {publicationStatus?.restriction && <p>{publicationStatus.restriction}</p>}
+            <div className="flex flex-wrap gap-x-4">
+              {missingFields.length > 0 && (
+                <Link
+                  href={`/dashboard/products/${product.id}/edit`}
+                  className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold underline underline-offset-2"
+                >
+                  <Edit className="w-3 h-3" /> Completar producto
+                </Link>
+              )}
+              {publicationStatus?.restriction && (
+                <Link
+                  href="/dashboard/profile/verification"
+                  className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold underline underline-offset-2"
+                >
+                  Ir a Verificación →
+                </Link>
+              )}
+            </div>
           </AlertDescription>
         </Alert>
       )}

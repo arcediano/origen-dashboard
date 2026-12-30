@@ -125,11 +125,12 @@ export function SellChecklistCard({
   ];
   const sent = (s: VerificationStep) =>
     s.state === "done" || s.state === "waiting";
-  const doneCount = steps.filter(sent).length;
-  const pct = Math.round((doneCount / steps.length) * 100);
-  const everythingSent = steps.every(sent);
+  const required = steps.filter((s) => !s.optional);
+  const doneCount = required.filter(sent).length;
+  const pct = Math.round((doneCount / required.length) * 100);
+  const everythingSent = required.every(sent);
   const reviewing =
-    steps.filter((s) => s.key !== "payments").every(sent) &&
+    required.filter((s) => s.key !== "payments").every(sent) &&
     !readiness?.canSubmitProducts;
 
   return (
@@ -141,7 +142,7 @@ export function SellChecklistCard({
           description={
             everythingSent
               ? "Todo enviado: en cuanto el equipo de Origen lo revise, tu tienda será visible."
-              : `${doneCount} de ${steps.length} pasos. Solo lo imprescindible: no hace falta subir tu DNI ni tu NIF.`
+              : `${doneCount} de ${required.length} pasos. Solo lo imprescindible: no hace falta subir tu DNI ni tu NIF.`
           }
         />
         <div
