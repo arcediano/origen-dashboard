@@ -1,3 +1,4 @@
+import { validateActivity } from './activity-utils';
 import type { ActivityView, PaymentReadinessStatus, SellerVerificationStatus, SellerVerificationView } from '@/lib/api/onboarding';
 
 export type StepState = 'done' | 'waiting' | 'error' | 'todo';
@@ -8,6 +9,8 @@ export interface VerificationStep {
   description: string;
   state: StepState;
   action?: { label: string; href: string };
+  /** No cuenta para habilitar la tienda ni en el progreso (p. ej. el establecimiento autorizado, que solo condiciona carnes y lácteos). */
+  optional?: boolean;
 }
 
 export interface VerificationSummary {
@@ -95,14 +98,29 @@ export function buildVerificationSteps(
   }
 
   const hasProfile = !!activity?.profile;
+  // Perfil declarado antes de que se pidieran ciertos datos (qué vende el ganadero, dónde envasa el apicultor, origen animal
+  // de la elaboración): no bloquea nada, pero hasta que lo responda el equipo de Origen tiene que revisar su caso a mano.
+  const profileIncomplete =
+    hasProfile &&
+    validateActivity({
+      activities: activity!.profile!.activities,
+      premises: activity!.profile!.premises,
+      livestockProducts: activity!.profile!.livestockProducts,
+      beekeepingPackaging: activity!.profile!.beekeepingPackaging,
+      usesAnimalOrigin: activity!.profile!.usesAnimalOrigin,
+    }) !== null;
   steps.push({
     key: 'activity',
     title: 'Cuéntanos qué vendes',
-    description: hasProfile
-      ? 'Ya sabemos qué haces: solo te pedimos lo que te corresponde.'
-      : 'Cultivo, ganadería, colmenas, elaboración o cosmética natural: de ello depende qué registro necesitas.',
-    state: hasProfile ? 'done' : 'todo',
-    action: hasProfile ? undefined : { label: 'Indicar', href: '#activity' },
+    description: !hasProfile
+      ? 'Cultivo, ganadería, colmenas, elaboración o cosmética natural: de ello depende qué registro necesitas.'
+      : profileIncomplete
+        ? 'Ahora te pedimos un dato más para saber qué documentación te corresponde. Tardas medio minuto.'
+        : 'Ya sabemos qué haces: solo te pedimos lo que te corresponde.',
+    state: hasProfile && !profileIncomplete ? 'done' : 'todo',
+    action: hasProfile && !profileIncomplete ? undefined : { label: profileIncomplete ? 'Completar' : 'Indicar', href: '#activity' },
+    // Un productor ya habilitado no tiene un paso «pendiente» obligatorio por esto.
+    optional: profileIncomplete && data.status === 'VERIFIED' ? true : undefined,
   });
 
   const registrations = (activity?.requirements ?? []).filter((r) => r.kind === 'REGISTRATION' && r.mandatory);
@@ -127,6 +145,35 @@ export function buildVerificationSteps(
               ? 'No se ha podido validar. Corrígelo y vuelve a enviarlo.'
               : 'Escribe tu número de registro. Si no lo tienes, te explicamos dónde conseguirlo.',
       state,
+      action: state === 'todo' || state === 'error' ? { label: state === 'error' ? 'Corregir' : 'Indicar', href: '#registros' } : undefined,
+    });
+  }
+
+  // Establecimiento autorizado (ganadería con transformados, elaboración con origen animal): no bloquea la habilitación,
+  // solo la publicación de carnes y lácteos; se muestra aparte y sin contar para el progreso.
+  const authorized = (activity?.requirements ?? []).filter((r) => r.kind === 'REGISTRATION' && !r.mandatory);
+  if (hasProfile && authorized.length > 0) {
+    const statuses = authorized.map((r) => r.status);
+    const state: StepState = statuses.every((st) => st === 'VERIFIED')
+      ? 'done'
+      : statuses.some((st) => st === 'REJECTED' || st === 'EXPIRED')
+        ? 'error'
+        : statuses.some((st) => st === 'MISSING')
+          ? 'todo'
+          : 'waiting';
+    steps.push({
+      key: 'registrations',
+      title: 'Para vender carnes y lácteos',
+      description:
+        state === 'done'
+          ? 'Establecimiento autorizado comprobado: ya puedes publicar carnes, embutidos, lácteos y huevos.'
+          : state === 'waiting'
+            ? 'Recibido: lo estamos contrastando con el registro oficial.'
+            : state === 'error'
+              ? 'No se ha podido validar. Corrígelo y vuelve a enviarlo.'
+              : 'Opcional para abrir tu tienda. Indica el establecimiento autorizado (RGSEAA o 853/2004) cuando quieras publicar carnes, embutidos, lácteos o huevos.',
+      state,
+      optional: true,
       action: state === 'todo' || state === 'error' ? { label: state === 'error' ? 'Corregir' : 'Indicar', href: '#registros' } : undefined,
     });
   }
@@ -202,7 +249,12 @@ export function splitVerificationSteps(steps: VerificationStep[]): {
   rest: VerificationStep[];
   done: VerificationStep[];
 } {
-  const next = steps.find((s) => s.state === 'error') ?? steps.find((s) => s.state === 'todo') ?? null;
+  const next =
+    steps.find((s) => s.state === 'error' && !s.optional) ??
+    steps.find((s) => s.state === 'todo' && !s.optional) ??
+    steps.find((s) => s.state === 'error') ??
+    steps.find((s) => s.state === 'todo') ??
+    null;
   return {
     next,
     rest: steps.filter((s) => s !== next && s.state !== 'done'),

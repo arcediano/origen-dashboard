@@ -52,6 +52,7 @@ vi.mock('@/hooks/useProductForm', () => ({
   useProductForm: () => ({
     formData: { name: '', certifications: [] },
     activeTab: 'basic',
+    formSteps: [{ id: 'basic', label: 'Básico' }, { id: 'nutritional', label: 'Alimentaria' }],
     setActiveTab: vi.fn(),
     completedTabs: [],
     error: null,

@@ -11,6 +11,7 @@
 
 'use client';
 
+import Link from 'next/link';
 import { Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { FormStepId } from '@/types/product';
@@ -44,12 +45,14 @@ export function PublicationRequirementsChecklist({
       }))
     : clientMissing.map((message) => ({ message, stepId: undefined }));
 
-  if (items.length === 0) return null;
+  const restriction = publicationStatus?.restriction ?? null;
+  const total = items.length + (restriction ? 1 : 0);
+  if (total === 0) return null;
 
   return (
     <div className={cn('rounded-2xl border border-origen-pradera/20 bg-origen-crema/30 p-4', className)}>
       <p className="text-xs font-semibold text-origen-bosque mb-2">
-        {title ?? `Requisitos para publicar (${items.length} pendiente${items.length === 1 ? '' : 's'})`}
+        {title ?? `Requisitos para publicar (${total} pendiente${total === 1 ? '' : 's'})`}
       </p>
       <ul className="space-y-1.5">
         {items.map((item, i) => {
@@ -80,6 +83,22 @@ export function PublicationRequirementsChecklist({
             </li>
           );
         })}
+        {restriction && (
+          <li>
+            <Link
+              href="/dashboard/profile/verification"
+              className="flex items-start gap-2 text-xs text-left w-full min-h-11 py-1.5 hover:underline"
+            >
+              <Circle className="w-3 h-3 mt-0.5 shrink-0 text-feedback-warning" aria-hidden="true" />
+              <span className="text-origen-oscuro">
+                {restriction}
+                <span className="block mt-0.5 font-semibold text-origen-bosque underline underline-offset-2">
+                  Ir a Verificación →
+                </span>
+              </span>
+            </Link>
+          </li>
+        )}
       </ul>
     </div>
   );

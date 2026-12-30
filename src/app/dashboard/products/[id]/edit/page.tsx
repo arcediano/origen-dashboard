@@ -148,6 +148,8 @@ export default function EditProductPage() {
   const nextStep     = !isLastStep  ? formSteps[currentIndex + 1].id as FormStepId : null;
   // Lo que aún exige el servidor (p. ej. ingredientes o conservación): manda sobre la comprobación del formulario.
   const serverMissing = publicationStatus?.missing ?? [];
+  // El servidor exige además algo que no está en el formulario (actividad, establecimiento autorizado…): se corrige en Verificación.
+  const serverBlocked = serverMissing.length > 0 || !!publicationStatus?.restriction;
   const canPublish   = allStepsCompleted && (!hasCertifications || certificationsApproved);
 
   // Estado para el panel de errores del ActionBar móvil
@@ -319,7 +321,7 @@ export default function EditProductPage() {
             </Alert>
           );
         })()}
-        {formData.status === 'draft' && !isPendingApproval && allStepsCompleted && serverMissing.length === 0 && (
+        {formData.status === 'draft' && !isPendingApproval && allStepsCompleted && !serverBlocked && (
           <Alert variant="success" className="mt-4">
             <AlertTitle>¡Todo completado!</AlertTitle>
             <AlertDescription className="space-y-3">
@@ -349,9 +351,9 @@ export default function EditProductPage() {
           <div id="publish-error" role="alert" tabIndex={-1} className="mt-4 space-y-2 rounded-2xl border border-feedback-danger/30 bg-feedback-danger-subtle p-4 text-sm text-feedback-danger-text focus:outline-none">
             <p>
               <span className="font-medium">No se ha podido enviar a revisión.</span>{' '}
-              {serverMissing.length === 0 ? (publishError ?? 'Revisa los datos e inténtalo de nuevo.') : 'Te falta:'}
+              {!serverBlocked ? (publishError ?? 'Revisa los datos e inténtalo de nuevo.') : 'Te falta:'}
             </p>
-            {serverMissing.length > 0 && (
+            {serverBlocked && (
               <PublicationRequirementsChecklist
                 publicationStatus={publicationStatus}
                 clientMissing={[]}
@@ -363,7 +365,7 @@ export default function EditProductPage() {
             )}
           </div>
         )}
-        {formData.status === 'draft' && !isPendingApproval && publishStatus !== 'error' && allStepsCompleted && serverMissing.length > 0 && (
+        {formData.status === 'draft' && !isPendingApproval && publishStatus !== 'error' && allStepsCompleted && serverBlocked && (
           <Alert variant="warning" className="mt-4">
             <AlertTitle>Falta información para publicar</AlertTitle>
             <AlertDescription className="space-y-2">
