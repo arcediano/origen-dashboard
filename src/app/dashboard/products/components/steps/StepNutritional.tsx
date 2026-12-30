@@ -63,6 +63,8 @@ interface StepNutritionalProps {
   tableOptional?: boolean;
   /** El producto no es alimento (cosmética): no lleva información nutricional, ingredientes ni conservación alimentaria. */
   notApplicable?: boolean;
+  /** Contenido extra bajo el aviso de «no aplica» (datos legales de cosmética). */
+  notApplicableExtra?: React.ReactNode;
   /** Lo que falta para completar este paso (mensajes concretos). */
   missingItems?: string[];
   /** Nombre del producto: se usa como único ingrediente cuando el productor marca «un solo ingrediente». */
@@ -144,6 +146,7 @@ export function StepNutritional({
   exemptionDetected = false,
   tableOptional = false,
   notApplicable = false,
+  notApplicableExtra,
   missingItems = [],
   productName = '',
   completed,
@@ -248,13 +251,16 @@ export function StepNutritional({
         )}
 
         {notApplicable ? (
+          <>
           <Alert variant="info">
             <AlertTitle>Este paso no aplica a tu producto</AlertTitle>
             <AlertDescription>
               Los productos de cosmética no son alimentos: no necesitas información nutricional, ingredientes
-              alimentarios ni condiciones de conservación. Puedes continuar con el siguiente paso.
+              alimentarios ni condiciones de conservación.{notApplicableExtra ? ' Solo necesitamos los datos legales de abajo.' : ' Puedes continuar con el siguiente paso.'}
             </AlertDescription>
           </Alert>
+          {notApplicableExtra}
+          </>
         ) : (
         <>
         {isExempt ? (
