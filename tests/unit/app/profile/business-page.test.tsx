@@ -1,20 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const api = vi.hoisted(() => ({
   getProducerProfile: vi.fn(),
   updateProducerProfile: vi.fn(),
   getMyReadiness: vi.fn(),
+  push: vi.fn(),
 }));
 vi.mock('@/lib/api/producers', () => ({ getProducerProfile: api.getProducerProfile, updateProducerProfile: api.updateProducerProfile }));
 vi.mock('@/lib/api/onboarding', () => ({ getMyReadiness: api.getMyReadiness }));
 vi.mock('@/lib/api/media', () => ({ uploadFile: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/dashboard/profile/business' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: api.push }), usePathname: () => '/dashboard/profile/business' }));
 vi.mock('next/link', () => ({ default: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a> }));
 vi.mock('@/app/dashboard/components/PageHeader', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 vi.mock('@/app/dashboard/profile/components/ProfileAiReviewButton', () => ({ ProfileAiReviewButton: () => null }));
 vi.mock('@/app/dashboard/profile/components/ProfileImageManager', () => ({ ProfileImageManager: () => null }));
 vi.mock('@/components/shared/mobile/HideBottomTabBar', () => ({ HideBottomTabBar: () => null }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { firstName: 'Ana', lastName: 'López', phone: '600' } }) }));
+vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: null, isLoading: false }) }));
 
 import BusinessInfoPage from '@/app/dashboard/profile/business/page';
 
@@ -37,101 +40,102 @@ const profile = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, '', '/dashboard/profile/business');
   api.getProducerProfile.mockResolvedValue({ success: true, data: profile });
   api.getMyReadiness.mockResolvedValue(readiness());
 });
 
-async function open() {
+async function open(tab?: string) {
+  if (tab) window.history.replaceState(null, '', `/dashboard/profile/business?tab=${tab}`);
   render(<BusinessInfoPage />);
   await screen.findByText('Identidad del negocio');
 }
 
-describe('Mi negocio', () => {
-  it('«Editar» está en la cabecera de la tienda y, al pulsarlo, aparece la barra de guardado', async () => {
+describe('Perfil · pasos de «Tu negocio»', () => {
+  it('muestra un solo paso con su cabecera y «Guardar y continuar», sin modo edición', async () => {
     await open();
-    const edit = screen.getByRole('button', { name: /Editar información del negocio/ });
-    fireEvent.click(edit);
+    expect(screen.getByTestId('profile-step-header')).toHaveTextContent(/Paso 2 de 5/);
+    expect(screen.getByTestId('profile-step-header')).toHaveTextContent('Tu negocio');
     expect(screen.queryByRole('button', { name: /Editar información del negocio/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /Guardar cambios/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Cancelar/ })).toBeInTheDocument();
-  });
-
-  it('las secciones son pestañas accesibles y cambiar de pestaña muestra su contenido', async () => {
-    await open();
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Datos y contacto', 'Direcciones', 'Tienda y galería']);
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Guardar y continuar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Atrás' })).toBeInTheDocument();
     expect(screen.getByText('Identidad del negocio').closest('.hidden')).toBeNull();
     expect(screen.getByText('Dirección productiva').closest('.hidden')).not.toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
+  });
 
-    fireEvent.click(tabs[1]);
-    expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+  it('el parámetro «tab» abre el paso correspondiente (enlaces de avisos antiguos)', async () => {
+    await open('direcciones');
+    expect(screen.getByTestId('profile-step-header')).toHaveTextContent('Dónde estás');
     expect(screen.getByText('Dirección productiva').closest('.hidden')).toBeNull();
     expect(screen.getByText('Identidad del negocio').closest('.hidden')).not.toBeNull();
   });
 
-  it('las categorías se muestran con su nombre, no con su identificador', async () => {
+  it('«Atrás» desde el primer paso de negocio lleva a «Tú»', async () => {
     await open();
-    expect(screen.getByText('Productor Ganadero')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }));
+    expect(api.push).toHaveBeenCalledWith('/dashboard/profile/personal');
+  });
+
+  it('las categorías (paso «Tu tienda») se muestran con su nombre, no con su identificador', async () => {
+    await open('tienda');
+    expect(screen.getAllByText('Productor Ganadero').length).toBeGreaterThan(0);
     expect(screen.queryByText('ganadero')).toBeNull();
   });
 
-  it('el progreso es una barra con valor accesible', async () => {
+  it('los campos van en una columna en móvil y se reparten desde «sm»', async () => {
     await open();
-    const bar = screen.getByRole('progressbar', { name: /Completitud/ });
-    expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
-  });
-
-  it('al editar, los campos van en una columna en móvil y se reparten desde «sm»; en lectura se compactan en dos columnas', async () => {
-    await open();
-    const readGrid = screen.getByLabelText('Razón social').closest('.grid');
-    expect(readGrid?.className).toContain('grid-cols-2');
-    fireEvent.click(screen.getByRole('button', { name: /Editar información del negocio/ }));
     const grid = screen.getByLabelText('Razón social').closest('.grid');
     expect(grid?.className).toContain('grid-cols-1');
     expect(grid?.className).toContain('sm:grid-cols-2');
   });
 
-  it('el asistente de IA va plegado cuando el perfil ya tiene contenido y se puede abrir', async () => {
+  it('el asistente de IA solo aparece en «Tu tienda» y va plegado si el perfil ya tiene contenido', async () => {
     await open();
+    expect(screen.queryByTestId('ai-assistant-details')).toBeNull();
+    window.history.replaceState(null, '', '/dashboard/profile/business?tab=tienda');
+    document.body.innerHTML = '';
+    await open('tienda');
     const details = screen.getByTestId('ai-assistant-details') as HTMLDetailsElement;
-    expect(details.tagName).toBe('DETAILS');
     expect(details.open).toBe(false);
   });
 
-  it('con errores no guarda y avisa; sin ellos guarda y vuelve a modo lectura', async () => {
+  it('con errores del paso no guarda y avisa; sin ellos guarda y pasa al siguiente paso', async () => {
     api.updateProducerProfile.mockResolvedValue({ success: true, data: profile });
     await open();
-    fireEvent.click(screen.getByRole('button', { name: /Editar información del negocio/ }));
 
     fireEvent.change(screen.getByLabelText(/Nombre comercial/), { target: { value: 'ab' } });
-    fireEvent.click(screen.getByRole('button', { name: /Guardar cambios/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }));
     expect(await screen.findByText(/Hay campos con errores/)).toBeInTheDocument();
     expect(api.updateProducerProfile).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/Nombre comercial/), { target: { value: 'Quesos del Valle' } });
-    fireEvent.click(screen.getByRole('button', { name: /Guardar cambios/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }));
     await waitFor(() => expect(api.updateProducerProfile).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText(/Cambios guardados correctamente/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Editar información del negocio/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('profile-step-header')).toHaveTextContent('Dónde estás'));
+    expect(screen.getByText('Dirección productiva').closest('.hidden')).toBeNull();
   });
 
-  it('muestra el aviso de perfil no listo con lo que falta, y el error de carga si el perfil no llega', async () => {
-    api.getMyReadiness.mockResolvedValue(readiness(['MISSING_LOGO']));
+  it('un dato pendiente de otro paso (el eslogan) no impide continuar desde «Tu negocio»', async () => {
+    api.updateProducerProfile.mockResolvedValue({ success: true, data: profile });
+    api.getProducerProfile.mockResolvedValue({ success: true, data: { ...profile, story: { ...profile.story, tagline: '' } } });
     await open();
-    expect(screen.getByText(/aún no es público/)).toBeInTheDocument();
-    expect(screen.getByText('Sube el logo de tu negocio')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Nombre comercial/), { target: { value: 'Quesos del Valle 2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }));
+    await waitFor(() => expect(api.updateProducerProfile).toHaveBeenCalledTimes(1));
   });
 
-  it('cada motivo del aviso lleva su acción: cambia de pestaña si es de esta pantalla y enlaza si es de otra', async () => {
-    api.getMyReadiness.mockResolvedValue(readiness(['MISSING_TAGLINE', 'MISSING_DELIVERY_OPTION', 'STRIPE_PAYOUTS_DISABLED']));
-    await open();
-    const alert = screen.getByTestId('profile-readiness-alert');
-    expect(within(alert).getByText(/Te faltan 3 cosas/)).toBeInTheDocument();
-    expect(within(alert).getByRole('link', { name: /Configurar envíos/ })).toHaveAttribute('href', '/dashboard/settings/shipping');
-    expect(within(alert).getByRole('link', { name: /Ir a pagos/ })).toHaveAttribute('href', '/dashboard/settings/payout-account');
-    fireEvent.click(within(alert).getByRole('button', { name: /Completar/ }));
-    expect(screen.getByRole('tab', { name: 'Tienda y galería', selected: true })).toBeInTheDocument();
+  it('en «Tu tienda» el eslogan sí es obligatorio, y al guardar se pasa a Documentación', async () => {
+    api.updateProducerProfile.mockResolvedValue({ success: true, data: profile });
+    api.getProducerProfile.mockResolvedValue({ success: true, data: { ...profile, story: { ...profile.story, tagline: '' } } });
+    await open('tienda');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }));
+    expect(await screen.findByText(/Hay campos con errores/)).toBeInTheDocument();
+    expect(api.updateProducerProfile).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Eslogan/), { target: { value: 'Queso artesano de Cantabria' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }));
+    await waitFor(() => expect(api.push).toHaveBeenCalledWith('/dashboard/profile/verification'));
   });
 
   it('si el perfil no carga, lo dice', async () => {

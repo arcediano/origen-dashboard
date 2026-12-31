@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { User, Camera, CheckCircle, Clock, ShieldAlert, ArrowRight, Edit } from 'lucide-react';
+import { User, Camera, CheckCircle, Clock } from 'lucide-react';
 import { motion, type Variants } from 'framer-motion';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
+import { ProfileStepper, ProfileStepBar, neighbourSteps } from '@/app/dashboard/profile/components/ProfileStepper';
 import { HideBottomTabBar } from '@/components/shared/mobile/HideBottomTabBar';
 import { Avatar, Card, CardContent, CardHeader, CardTitle, PageLoader } from '@arcediano/ux-library';
 import { Button, Input, Label, Badge, DateInput } from '@arcediano/ux-library';
@@ -14,7 +13,6 @@ import { Alert, AlertDescription } from '@arcediano/ux-library';
 import { appShellPaddingClass, appShellBottomOffsetClass, NAV_HEIGHT_MOBILE_DASHBOARD } from '@arcediano/ux-library';
 import { getCurrentUser, updateCurrentUser, type AuthUser } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
-import { TINTED_BUTTON } from '@/lib/ui/tinted-button';
 import { loadOnboardingData, saveStep1, getMyVerification, type OnboardingData, type SellerVerificationStatus } from '@/lib/api/onboarding';
 import type { EntityType, LocationData } from '@/lib/onboarding/types';
 import { getProducerProfile, updateProducerProfile } from '@/lib/api/producers';
@@ -72,7 +70,6 @@ function splitName(fullName: string): { firstName: string; lastName: string } {
 
 export default function PersonalInfoPage() {
   const router = useRouter();
-  const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   // Estado real de la verificación del vendedor (antes la insignia «Verificado» era fija).
@@ -207,14 +204,6 @@ export default function PersonalInfoPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleCancel = () => {
-    setForm(initialForm);
-    setErrors({});
-    setSaveError(null);
-    setSaveSuccess(null);
-    setIsEditing(false);
-  };
-
   const retryPartialLoad = async (section: string) => {
     try {
       const errors = { ...partialLoadErrors };
@@ -345,8 +334,7 @@ export default function PersonalInfoPage() {
       await Promise.all(updates);
 
       setInitialForm(form);
-      setIsEditing(false);
-      setSaveSuccess('Cambios guardados en API real.');
+      router.push(neighbourSteps('personal').next?.href ?? '/dashboard/profile/business');
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'No se pudieron guardar los cambios.');
     } finally {
@@ -365,18 +353,16 @@ export default function PersonalInfoPage() {
       <div className="fixed bottom-0 left-0 w-48 h-48 bg-origen-hoja/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none" />
 
       <PageHeader
-        title="Datos personales"
-        description="Actualiza tu nombre, datos de contacto y foto de perfil de tu cuenta de productor"
+        title="Perfil del productor"
+        description="Cinco pasos para tener tu negocio listo para vender"
         badgeIcon={User}
-        badgeText="Datos personales"
-        tooltip="Datos personales"
-        tooltipDetailed="Actualiza tus datos de contacto y foto de perfil personal, distintos de la información comercial de tu negocio."
-        showBackButton={true}
-        onBack={() => router.push('/dashboard/profile')}
+        badgeText="Perfil"
+        tooltip="Perfil del productor"
+        tooltipDetailed="Completa tu perfil paso a paso: tus datos, tu negocio, dónde estás, tu tienda y tu documentación."
       />
 
-      <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, isEditing ? 64 : 0)} sm:pb-8 ${isEditing ? 'lg:pb-28' : ''}`}>
-        <ProfileSectionNav className="mt-3" />
+      <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 64)} sm:pb-8 lg:pb-28`}>
+        <ProfileStepper current="personal" />
 
         <div className="mt-6">
           <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6">
@@ -426,8 +412,6 @@ export default function PersonalInfoPage() {
                         fallback={<span className="text-white text-3xl font-semibold">{initials}</span>}
                       />
 
-                      {isEditing && (
-                        <>
                           <div
                             className="absolute inset-0 bg-black/40 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer"
                             onClick={() => avatarInputRef.current?.click()}
@@ -440,8 +424,6 @@ export default function PersonalInfoPage() {
                               <Camera className="w-4 h-4 text-origen-bosque" />
                             </div>
                           </div>
-                        </>
-                      )}
                       <input
                         ref={avatarInputRef}
                         type="file"
@@ -474,17 +456,6 @@ export default function PersonalInfoPage() {
                             <Badge variant="leaf" size="xs">Productor</Badge>
                           </div>
                         </div>
-
-                        {!isEditing && (
-                          <div className="flex gap-2 shrink-0">
-                            <Button onClick={() => setIsEditing(true)} size="sm" variant="secondary" className={TINTED_BUTTON} disabled={isLoading}>
-                              <span className="flex items-center gap-1">
-                                <Edit className="w-3.5 h-3.5" />
-                                Editar
-                              </span>
-                            </Button>
-                          </div>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -504,8 +475,6 @@ export default function PersonalInfoPage() {
                   <CardContent
                     className={cn(
                       'grid grid-cols-1 gap-x-6 gap-y-4 pt-4 sm:grid-cols-2',
-                      !isEditing &&
-                        'grid-cols-2 gap-y-3 [&_input]:h-auto [&_input]:border-transparent [&_input]:bg-transparent [&_input]:px-0 [&_input]:py-0.5 [&_input]:font-medium [&_input]:text-origen-bosque [&_input]:shadow-none [&_input]:disabled:cursor-default [&_input]:disabled:opacity-100',
                     )}
                   >
                     <div className="space-y-1">
@@ -516,7 +485,6 @@ export default function PersonalInfoPage() {
                         id="name"
                         value={form.name}
                         onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        disabled={!isEditing}
                         className="h-10"
                         placeholder="Tu nombre completo"
                       />
@@ -547,7 +515,6 @@ export default function PersonalInfoPage() {
                         id="phone"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        disabled={!isEditing}
                         className="h-10"
                         placeholder="+34 612 345 678"
                       />
@@ -560,7 +527,6 @@ export default function PersonalInfoPage() {
                         label="Fecha de nacimiento"
                         value={form.birthDate}
                         onChange={(e) => setForm({ ...form, birthDate: e.target.value })}
-                        disabled={!isEditing}
                         inputSize="md"
                       />
                     </div>
@@ -569,57 +535,16 @@ export default function PersonalInfoPage() {
               </motion.div>
             </div>
 
-            <motion.div variants={itemVariants}>
-              <Link
-                href="/dashboard/profile/verification"
-                data-testid="personal-verification-link"
-                className="flex min-h-14 items-center gap-3 rounded-2xl border border-border-subtle bg-surface-alt p-4 shadow-subtle transition-colors hover:border-origen-pradera/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-origen-pastel text-hoja-tinta">
-                  {verificationStatus === 'REJECTED' || verificationStatus === 'SUSPENDED' ? (
-                    <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-                  ) : verificationStatus === 'VERIFIED' ? (
-                    <CheckCircle className="h-5 w-5" aria-hidden="true" />
-                  ) : (
-                    <Clock className="h-5 w-5" aria-hidden="true" />
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-origen-bosque">Documentación y verificación</span>
-                  <span className="block text-xs text-text-subtle">
-                    {verificationStatus === 'VERIFIED'
-                      ? 'Tu identidad está verificada. Para actualizar un documento, entra aquí.'
-                      : verificationStatus === 'REJECTED' || verificationStatus === 'SUSPENDED'
-                        ? 'Hay un problema con tu verificación: revísalo aquí.'
-                        : verificationStatus
-                          ? 'Tu verificación está en curso. Consulta qué falta y sube o cambia tus documentos.'
-                          : 'Consulta el estado de tu verificación y gestiona tus documentos.'}
-                  </span>
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-hoja-tinta" aria-hidden="true" />
-              </Link>
-            </motion.div>
           </motion.div>
         </div>
       </div>
 
       {/* Barra de guardado sticky – todos los breakpoints, para no obligar a volver
           arriba al editar campos por debajo de la primera pantalla */}
-      {isEditing && (
-        <>
-          <HideBottomTabBar />
-          <div className={`fixed left-0 right-0 ${appShellBottomOffsetClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} lg:bottom-6 z-30 px-4 sm:px-6`}>
-          <div className="mx-auto max-w-[680px] rounded-2xl border border-border-subtle bg-surface-alt/95 backdrop-blur-md p-3 shadow-lg">
-            <div className="flex gap-2">
-              <Button variant="ghost" className={cn(TINTED_BUTTON, 'flex-1')} onClick={handleCancel}>Cancelar</Button>
-              <Button className="flex-1" onClick={handleSave} disabled={isSaving}>
-                {isSaving ? 'Guardando...' : 'Guardar cambios'}
-              </Button>
-            </div>
-          </div>
-        </div>
-        </>
-      )}
+      <HideBottomTabBar />
+      <div className={`fixed left-0 right-0 ${appShellBottomOffsetClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} lg:bottom-6 z-30 px-4 sm:px-6`}>
+        <ProfileStepBar onNext={handleSave} nextLabel="Guardar y continuar" isSaving={isSaving} />
+      </div>
     </div>
   );
 }
