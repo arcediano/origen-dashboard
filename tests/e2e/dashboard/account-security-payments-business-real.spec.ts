@@ -109,7 +109,7 @@ async function testPaymentStatusDisplay(page: Page): Promise<void> {
 
 async function testBusinessDataLoaded(page: Page): Promise<void> {
   // La página se identifica por el PageHeader con título "Información del negocio"
-  await expect(page.getByRole('heading', { name: /Información del negocio/i }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('profile-step-header')).toBeVisible({ timeout: 15_000 });
 
   // Detectar si el API devuelve error al cargar los datos (el Alert no tiene role="alert", buscar por texto)
   const apiErrorText = page.getByText(/Internal server error/i).first();
@@ -144,26 +144,18 @@ async function testBusinessDataLoaded(page: Page): Promise<void> {
 }
 
 async function testBusinessFieldsEditable(page: Page): Promise<void> {
-  // Primero hay que hacer click en "Editar informacion del negocio"
-  const editButton = page.getByRole('button', { name: /Editar informacion del negocio/i }).first();
-  await expect(editButton).toBeVisible({ timeout: 10_000 });
-  await editButton.click();
-
-  // Ahora el campo businessName debe estar habilitado
+  // El perfil es un asistente por pasos: no hay modo edición, los campos del paso están siempre habilitados.
   const businessNameInput = page.locator('#businessName');
-  await expect(businessNameInput).toBeEnabled({ timeout: 5_000 });
+  await expect(businessNameInput).toBeEnabled({ timeout: 10_000 });
 
   const currentValue = await businessNameInput.inputValue();
 
-  // Guardar con "Guardar cambios"
-  const saveButton = page.getByRole('button', { name: /Guardar cambios/i }).first();
+  // «Guardar y continuar» guarda el paso (sin cambios, no envía nada) y pasa a «Dónde estás».
+  const saveButton = page.getByRole('button', { name: /^Guardar y continuar$/i }).first();
   await expect(saveButton).toBeVisible({ timeout: 5_000 });
   await saveButton.click();
 
-  // Esperar confirmación de guardado
-  await expect(
-    page.getByText(/Perfil comercial sincronizado|guardado|actualizado/i)
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('profile-step-header')).toContainText('Dónde estás', { timeout: 15_000 });
 
   console.log('[business-edit] Save confirmed, businessName:', currentValue?.substring(0, 50));
 }
@@ -176,7 +168,7 @@ async function testBusinessDataPersistence(page: Page, originalBusinessName: str
   await page.goto('/dashboard/profile/business', { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('networkidle');
 
-  await expect(page.getByRole('heading', { name: /Información del negocio/i }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('profile-step-header')).toBeVisible({ timeout: 15_000 });
 
   // Validar que los datos persisten
   const businessNameInput = page.locator('#businessName');
@@ -255,7 +247,7 @@ test.describe.serial('Dashboard - Seguridad, Cobros y Mi Negocio (Real)', () => 
     await page.goto('/dashboard/profile/business', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('heading', { name: /Información del negocio/i }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('profile-step-header')).toBeVisible({ timeout: 15_000 });
 
     await testBusinessFieldsEditable(page);
   });
@@ -266,7 +258,7 @@ test.describe.serial('Dashboard - Seguridad, Cobros y Mi Negocio (Real)', () => 
     await page.goto('/dashboard/profile/business', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('heading', { name: /Información del negocio/i }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('profile-step-header')).toBeVisible({ timeout: 15_000 });
 
     // Capturar nombre original antes de navegar
     const businessNameInput = page.locator('#businessName');
