@@ -377,12 +377,3 @@ export function calculateSectionCompleteness(form: BusinessFormState): Record<Se
     visual: section(visual, visual.every(Boolean)),
   };
 }
-
-export function summarizeCompleteness(sections: Record<SectionKey, SectionStatus>) {
-  const list = Object.values(sections);
-  return {
-    totalPercent: list.length > 0 ? Math.round(list.reduce((sum, s) => sum + s.percent, 0) / list.length) : 0,
-    completedSections: list.filter((s) => s.isComplete).length,
-    totalSections: list.length,
-  };
-}

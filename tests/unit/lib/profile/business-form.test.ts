@@ -9,7 +9,6 @@ import {
   mapProfileToForm,
   mapTeamSizeFromApi,
   resolveVisualUrl,
-  summarizeCompleteness,
   hasReturnAddress,
   validateBusinessForm,
   type BusinessFormState,
@@ -144,26 +143,12 @@ describe('buildProfilePayload', () => {
 });
 
 describe('completitud', () => {
-  it('un formulario vacío: 0 % y ninguna sección completa', () => {
-    const s = calculateSectionCompleteness(EMPTY_FORM);
-    expect(summarizeCompleteness(s)).toEqual({ totalPercent: 0, completedSections: 0, totalSections: 6 });
-  });
-
   it('calcula el porcentaje de cada sección y marca completas las que lo están', () => {
     const s = calculateSectionCompleteness(form({ businessName: 'A', legalName: 'B', taxId: 'C', entityType: 'sl', phone: '600', categories: ['x'] }));
     expect(s.identity).toMatchObject({ isComplete: true, percent: 100 });
     expect(s.contact).toMatchObject({ isComplete: true, filledFields: 1, percent: 33 });
     expect(s.categories.isComplete).toBe(true);
     expect(s.location).toMatchObject({ isComplete: false, percent: 0 });
-  });
-
-  it('el resumen promedia los porcentajes sin tocar los datos de entrada', () => {
-    const s = calculateSectionCompleteness(form({ logo: 'l', banner: 'b', categories: ['x'] }));
-    const before = JSON.stringify(s);
-    const r = summarizeCompleteness(s);
-    expect(JSON.stringify(s)).toBe(before);
-    expect(r.completedSections).toBe(2);
-    expect(r.totalPercent).toBe(Math.round((100 + 100) / 6));
   });
 });
 

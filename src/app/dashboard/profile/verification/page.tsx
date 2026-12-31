@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
 import { Alert, AlertDescription, AlertTitle, PageLoader, Stepper, appShellPaddingClass, NAV_HEIGHT_MOBILE_DASHBOARD, type Step } from '@arcediano/ux-library';
-import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
+import { ProfileStepper } from '@/app/dashboard/profile/components/ProfileStepper';
 import { useReadiness } from '@/contexts/ReadinessContext';
 import { getMyVerification, type SellerVerificationView } from '@/lib/api/onboarding';
 import { ActivitySection } from './ActivitySection';
@@ -186,14 +186,14 @@ export default function VerificationPage() {
       <div className={`container mx-auto space-y-4 px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} sm:pb-8`}>
         <div>
           <PageHeader
-            title="Documentación y verificación"
+            title="Perfil del productor"
             description="Lo mínimo que necesitas para vender, y los sellos de confianza opcionales."
-            badgeText="Perfil del productor"
+            badgeText="Documentación"
             badgeIcon={ShieldCheck}
-            tooltip="Documentación y verificación"
+            tooltip="Documentación"
             tooltipDetailed="Para vender solo necesitas: indicar tu actividad, el registro que ella requiera, el certificado de situación censal, aceptar la declaración responsable y conectar tu cuenta de cobro. No hace falta subir tu DNI ni tu NIF. Hasta que el equipo de Origen apruebe cada requisito, tu perfil y tus productos no son visibles en el marketplace; al aprobarse todos, te habilitamos automáticamente. El seguro, la formación y los certificados de calidad son opcionales."
           />
-          <ProfileSectionNav className="mt-3" />
+          <ProfileStepper current="documentacion" compact />
         </div>
 
         {error && (

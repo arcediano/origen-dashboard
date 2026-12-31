@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/api/onboarding', () => ({ getMyVerification: api.get }));
 vi.mock('@/contexts/ReadinessContext', () => ({ useReadiness: () => ({ readiness: null }) }));
 vi.mock('@/app/dashboard/components/PageHeader', () => ({ PageHeader: () => <div /> }));
-vi.mock('@/app/dashboard/profile/components/ProfileSectionNav', () => ({ ProfileSectionNav: () => <div /> }));
+vi.mock('@/app/dashboard/profile/components/ProfileStepper', () => ({ ProfileStepper: () => <div /> }));
 vi.mock('@/app/dashboard/profile/verification/ActivitySection', () => ({ ActivitySection: () => <div data-testid="sec-activity" /> }));
 vi.mock('@/app/dashboard/profile/verification/DeclarationSection', () => ({ DeclarationSection: () => <div data-testid="sec-declaration" /> }));
 vi.mock('@/app/dashboard/profile/verification/RegistrationsPanel', () => ({ RegistrationsPanel: () => <div data-testid="sec-registros" /> }));

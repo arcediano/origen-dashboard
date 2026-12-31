@@ -5,12 +5,10 @@ import { useRouter } from 'next/navigation';
 import {
   Store,
   FileText,
-  Save,
   MapPin,
   Phone,
   Loader2,
   X,
-  Edit,
   Camera,
   Image as ImageIcon,
   Building2,
@@ -18,7 +16,7 @@ import {
   Images,
   Undo2, Sparkles, } from 'lucide-react';
 import { PageHeader } from '@/app/dashboard/components/PageHeader';
-import { ProfileSectionNav } from '@/app/dashboard/profile/components/ProfileSectionNav';
+import { ProfileStepper, ProfileStepBar, neighbourSteps, type ProfileStepKey } from '@/app/dashboard/profile/components/ProfileStepper';
 import { ProfileImageManager } from '@/app/dashboard/profile/components/ProfileImageManager';
 import { ProfileAiReviewButton } from '@/app/dashboard/profile/components/ProfileAiReviewButton';
 import { HideBottomTabBar } from '@/components/shared/mobile/HideBottomTabBar';
@@ -79,7 +77,6 @@ import {
   getMyReadiness,
   type ProducerReadinessReport,
 } from '@/lib/api/onboarding';
-import { ProfileReadinessAlert } from '@/app/dashboard/profile/components/ProfileReadinessAlert';
 import { SectionHeader } from '@/app/dashboard/profile/components/BusinessSectionCard';
 import {
   CORE_VALUES,
@@ -91,7 +88,6 @@ import {
   calculateSectionCompleteness,
   isFormDirty,
   mapProfileToForm,
-  summarizeCompleteness,
   hasReturnAddress,
   validateBusinessForm,
   type BusinessFormState,
@@ -117,11 +113,18 @@ function RequiredFieldIndicator({ isRequired }: { isRequired: boolean }) {
 }
 
 type BusinessTab = 'datos' | 'direcciones' | 'tienda';
-const BUSINESS_TABS: ReadonlyArray<{ id: BusinessTab; label: string }> = [
-  { id: 'datos', label: 'Datos y contacto' },
-  { id: 'direcciones', label: 'Direcciones' },
-  { id: 'tienda', label: 'Tienda y galería' },
-];
+const STEP_OF_TAB: Record<BusinessTab, ProfileStepKey> = {
+  datos: 'negocio',
+  direcciones: 'direcciones',
+  tienda: 'tienda',
+};
+
+/** Campos del formulario que valida cada paso: un fallo en otro paso no debe impedir continuar. */
+const STEP_FIELDS: Record<BusinessTab, ReadonlyArray<string>> = {
+  datos: ['businessName', 'website'],
+  direcciones: ['returnContactName', 'returnStreet', 'returnStreetNumber', 'returnCity', 'returnProvince', 'returnPostalCode'],
+  tienda: ['tagline', 'description', 'introVideoUrl'],
+};
 
 /** Nombre legible de una categoría (el formulario guarda el id; las antiguas de texto libre se muestran tal cual). */
 function categoryName(id: string): string {
@@ -145,9 +148,8 @@ export default function BusinessInfoPage() {
       window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 300);
     }
   }, []);
-  const [isEditing, setIsEditing] = useState(false);
   // Lectura: más columnas y menos aire; edición: formulario cómodo a una columna en móvil.
-  const fieldGrid = isEditing ? 'grid grid-cols-1 gap-4 sm:grid-cols-2' : 'grid grid-cols-2 gap-x-4 gap-y-3';
+  const fieldGrid = 'grid grid-cols-1 gap-4 sm:grid-cols-2';
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [form, setForm] = useState<BusinessFormState>(EMPTY_FORM);
@@ -194,16 +196,15 @@ export default function BusinessInfoPage() {
 
   // Avisa antes de abandonar la página con cambios sin guardar.
   useEffect(() => {
-    if (!isEditing || !isDirty) return undefined;
+    if (!isDirty) return undefined;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [isEditing, isDirty]);
+  }, [isDirty]);
 
   const sectionCompleteness = useMemo(() => calculateSectionCompleteness(form), [form]);
-  const overallCompleteness = useMemo(() => summarizeCompleteness(sectionCompleteness), [sectionCompleteness]);
 
   useEffect(() => {
     let mounted = true;
@@ -250,8 +251,10 @@ export default function BusinessInfoPage() {
     return () => clearTimeout(t);
   }, [saveSuccess]);
 
+  /** Valida solo los campos del paso actual: un dato pendiente de otro paso no impide continuar. */
   const validateForm = () => {
-    const nextErrors = validateBusinessForm(form, initialForm);
+    const all = validateBusinessForm(form, initialForm);
+    const nextErrors = Object.fromEntries(Object.entries(all).filter(([field]) => STEP_FIELDS[activeTab].includes(field)));
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -330,16 +333,25 @@ export default function BusinessInfoPage() {
     );
   };
 
-  const handleCancel = () => {
-    // Las fotos nuevas aún no existen en el servidor: se liberan sus previsualizaciones.
-    IMAGE_COLLECTIONS.forEach((field) => releasePendingUrls(form[field]));
-    setImageErrors({});
-    setUploadingImageIds(new Set());
-    setForm(initialForm);
-    setErrors({});
-    setSaveError(null);
-    setSaveSuccess(null);
-    setIsEditing(false);
+  const stepKey = STEP_OF_TAB[activeTab];
+  const { prev: previous, next } = neighbourSteps(stepKey);
+
+  /** Cambia de paso dentro de esta pantalla (sin recargar) o va a otra pantalla del perfil. */
+  const goToStep = (href: string) => {
+    const tab = new URL(href, window.location.origin).searchParams.get('tab') as BusinessTab | null;
+    if (href.startsWith('/dashboard/profile/business') && tab) {
+      setActiveTab(tab);
+      setSaveError(null);
+      setSaveSuccess(null);
+      window.history.replaceState(null, '', `${window.location.pathname}?tab=${tab}`);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    router.push(href);
+  };
+
+  const handleBack = () => {
+    if (previous) goToStep(previous.href);
   };
 
   const handleSave = async () => {
@@ -408,8 +420,7 @@ export default function BusinessInfoPage() {
       if (response?.data) setRegistration(response.data.registration ?? null);
       setForm(updated);
       setInitialForm(updated);
-      setIsEditing(false);
-      setSaveSuccess('Cambios guardados correctamente.');
+      if (next) goToStep(next.href);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'No se pudo guardar el perfil comercial.');
     } finally {
@@ -422,18 +433,16 @@ export default function BusinessInfoPage() {
   return (
     <div className="w-full">
       <PageHeader
-        title="Mi negocio"
-        description="Identidad legal, contacto, direcciones, historia y fotos de tu negocio"
+        title="Perfil del productor"
+        description="Cinco pasos para tener tu negocio listo para vender"
         badgeIcon={Store}
-        badgeText="Negocio"
-        tooltip="Negocio"
-        tooltipDetailed="Edita la identidad legal, comercial y de marca de tu negocio, visible en tu tienda y documentos."
-        showBackButton={true}
-        onBack={() => router.push('/dashboard/profile')}
+        badgeText="Perfil"
+        tooltip="Perfil del productor"
+        tooltipDetailed="Completa tu perfil paso a paso: tus datos, tu negocio, dónde estás, tu tienda y tu documentación."
       />
 
-      <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, isEditing ? 64 : 0)} sm:pb-8 ${isEditing ? 'lg:pb-28' : ''}`}>
-        <ProfileSectionNav className="mt-3" />
+      <div className={`container mx-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 ${appShellPaddingClass(NAV_HEIGHT_MOBILE_DASHBOARD, 64)} sm:pb-8 lg:pb-28`}>
+        <ProfileStepper current={STEP_OF_TAB[activeTab]} />
 
         <div className="mt-6">
           {loadError && (
@@ -454,45 +463,23 @@ export default function BusinessInfoPage() {
             </Alert>
           )}
 
-          {readinessReport && !readinessReport.canSubmitProducts && (
-            <ProfileReadinessAlert
-              className="mb-4"
-              blockers={readinessReport.blockers}
-              paymentStatus={readinessReport.payment?.status}
-              onSelectTab={(tab) => {
-                setActiveTab(tab);
-                document.getElementById('business-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-            />
-          )}
 
-          {!loadError &&
-                !form.businessName &&
-                !form.taxId &&
-                !form.description &&
-                form.categories.length === 0 && (
-                  <Alert variant="organic" className="mb-6">
-                    <AlertDescription>
-                      Aún no hay datos de tu negocio. Empieza por el nombre y la ubicación; la historia de tu marca es opcional.
-                    </AlertDescription>
-                  </Alert>
-                )}
 
+          {activeTab === 'tienda' && (
           <div className="mb-6">
             <Card variant="elevated" className="overflow-hidden">
               {/* Aviso de edición: sin él no se sabe que el banner y el logo se cambian con su icono de cámara. */}
-              {isEditing && (
-                <div
-                  role="note"
-                  className="flex items-center gap-2.5 border-b border-border-subtle bg-origen-pastel/40 px-4 py-2.5 text-sm text-origen-oscuro sm:px-6"
-                >
-                  <Camera className="h-4 w-4 shrink-0 text-origen-bosque" aria-hidden="true" />
-                  <p>
-                    Para cambiar el <strong>banner</strong> o el <strong>logo</strong>, pulsa el botón con el icono de
-                    cámara sobre cada imagen. Se publican al guardar.
-                  </p>
-                </div>
-              )}
+                            <div
+                role="note"
+                className="flex items-center gap-2.5 border-b border-border-subtle bg-origen-pastel/40 px-4 py-2.5 text-sm text-origen-oscuro sm:px-6"
+              >
+                <Camera className="h-4 w-4 shrink-0 text-origen-bosque" aria-hidden="true" />
+                <p>
+                  Para cambiar el <strong>banner</strong> o el <strong>logo</strong>, pulsa el botón con el icono de
+                  cámara sobre cada imagen. Se publican al guardar.
+                </p>
+              </div>
+            
               {bannerIssue && (
                 <div className="border-b border-border-subtle px-4 py-4 sm:px-6">
                   <BannerFormatAssist
@@ -513,7 +500,7 @@ export default function BusinessInfoPage() {
                 ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-white/70">
                     <ImageIcon className="w-12 h-12 sm:w-16 sm:h-16 text-white/40" aria-hidden="true" />
-                    {isEditing && <span className="hidden text-sm font-medium sm:inline">Aún no tienes banner</span>}
+                    <span className="hidden text-sm font-medium sm:inline">Aún no tienes banner</span>
                   </div>
                 )}
                 {isUploadingBanner && (
@@ -522,18 +509,17 @@ export default function BusinessInfoPage() {
                     <span className="sr-only">Subiendo imagen…</span>
                   </div>
                 )}
-                {isEditing && (
-                  <button
-                    type="button"
-                    disabled={isUploadingBanner}
-                    onClick={() => bannerInputRef.current?.click()}
-                    className="absolute bottom-3 right-3 inline-flex h-11 items-center gap-2 rounded-full bg-surface-alt px-4 text-sm font-semibold text-origen-bosque shadow-lg ring-1 ring-black/5 transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50"
-                    aria-label="Cambiar banner"
-                  >
-                    <Camera className="h-5 w-5" aria-hidden="true" />
-                    <span>{form.banner ? 'Cambiar banner' : 'Añadir banner'}</span>
-                  </button>
-                )}
+                                <button
+                  type="button"
+                  disabled={isUploadingBanner}
+                  onClick={() => bannerInputRef.current?.click()}
+                  className="absolute bottom-3 right-3 inline-flex h-11 items-center gap-2 rounded-full bg-surface-alt px-4 text-sm font-semibold text-origen-bosque shadow-lg ring-1 ring-black/5 transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera disabled:opacity-50"
+                  aria-label="Cambiar banner"
+                >
+                  <Camera className="h-5 w-5" aria-hidden="true" />
+                  <span>{form.banner ? 'Cambiar banner' : 'Añadir banner'}</span>
+                </button>
+              
                 <input
                   ref={bannerInputRef}
                   type="file"
@@ -568,7 +554,7 @@ export default function BusinessInfoPage() {
                             fallback={<span className="text-2xl sm:text-3xl font-bold text-hoja-tinta">{producerInitial}</span>}
                           />
                         );
-                        return isEditing ? (
+                        return (
                           // Todo el logo es el botón (objetivo táctil grande); la cámara de la esquina indica que se puede cambiar.
                           <button
                             type="button"
@@ -591,8 +577,6 @@ export default function BusinessInfoPage() {
                               <Camera className="h-4 w-4" />
                             </span>
                           </button>
-                        ) : (
-                          avatar
                         );
                       })()}
                       {isUploadingLogo && (
@@ -625,23 +609,16 @@ export default function BusinessInfoPage() {
                       {form.tagline || 'Añade un eslogan que cuente qué hace único a tu negocio'}
                     </CardDescription>
                   </div>
-
-                  {!isEditing && (
-                    <Button onClick={() => setIsEditing(true)} size="md" className="w-full sm:mt-3 sm:w-auto sm:shrink-0">
-                      <span className="flex items-center justify-center gap-2">
-                        <Edit className="h-4 w-4" aria-hidden="true" />
-                        Editar información del negocio
-                      </span>
-                    </Button>
-                  )}
                 </div>
               </CardContent>
             </Card>
           </div>
+          )}
 
           {/* Asistente de IA del perfil: siempre visible en la página principal, no solo al pulsar Editar.
               «Crear el perfil completo» y «Generar solo la cabecera» guardan sin pasar por el modo edición.
               (La opción «Mejorar lo que ya tienes» se retiró por petición del humano, 2026-12-08.) */}
+          {activeTab === 'tienda' && (
           <details
             data-testid="ai-assistant-details"
             open={!form.tagline && !form.description}
@@ -668,71 +645,14 @@ export default function BusinessInfoPage() {
               />
             </div>
           </details>
+          )}
 
           <motion.div
-              className={cn(
-                'space-y-4',
-                // Lectura: los campos deshabilitados se ven como datos (sin caja de formulario), no como inputs vacíos.
-                !isEditing &&
-                  '[&_input]:h-auto [&_input]:border-transparent [&_input]:bg-transparent [&_input]:px-0 [&_input]:py-0.5 [&_input]:font-medium [&_input]:text-origen-bosque [&_input]:shadow-none [&_input]:disabled:cursor-default [&_input]:disabled:opacity-100 [&_textarea]:min-h-0 [&_textarea]:[field-sizing:content] [&_textarea]:border-transparent [&_textarea]:bg-transparent [&_textarea]:px-0 [&_textarea]:shadow-none [&_textarea]:disabled:cursor-default [&_textarea]:disabled:opacity-100 [&_button[id]]:h-auto [&_button[id]]:border-transparent [&_button[id]]:bg-transparent [&_button[id]]:px-0 [&_button[id]]:py-0.5 [&_button[id]]:shadow-none [&_button[id]_svg]:hidden',
-              )}
+              className="space-y-4"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              {/* Progreso y secciones en una sola tarjeta: qué falta y dónde. */}
-              <Card>
-                <CardContent className="space-y-4 pt-5">
-                  <div className="space-y-2">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-sm font-medium text-origen-bosque">Completitud del perfil comercial</span>
-                      <span className="text-lg font-bold text-hoja-tinta">{overallCompleteness.totalPercent}%</span>
-                    </div>
-                    <div
-                      role="progressbar"
-                      aria-label="Completitud del perfil comercial"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={overallCompleteness.totalPercent}
-                      className="h-2 w-full overflow-hidden rounded-full bg-border"
-                    >
-                      <motion.div
-                        className="h-full rounded-full bg-origen-hoja"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${overallCompleteness.totalPercent}%` }}
-                        transition={{ duration: 0.5, ease: 'easeOut' }}
-                      />
-                    </div>
-                    <p className="text-xs text-text-subtle">
-                      {overallCompleteness.completedSections} de {overallCompleteness.totalSections} secciones completadas
-                    </p>
-                  </div>
-
-                  <div id="business-tabs" role="tablist" aria-label="Secciones de Mi negocio" className="grid grid-cols-3 border-b border-border-subtle">
-                    {BUSINESS_TABS.map((tab) => {
-                      const selected = activeTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={selected}
-                          onClick={() => setActiveTab(tab.id)}
-                          className={cn(
-                            '-mb-px min-h-11 border-b-2 px-1 text-center text-[13px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-origen-pradera sm:text-sm',
-                            selected
-                              ? 'border-origen-bosque text-origen-bosque'
-                              : 'border-transparent text-text-subtle hover:text-origen-bosque',
-                          )}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
               <Card className={tabCls('datos')}>
                 <SectionHeader icon={Building2} title="Identidad del negocio" status={sectionCompleteness.identity} />
@@ -743,26 +663,26 @@ export default function BusinessInfoPage() {
                         Nombre comercial
                         <RequiredFieldIndicator isRequired={isFieldBlocker('businessName', readinessReport)} />
                       </Label>
-                      <Input id="businessName" value={form.businessName} onChange={(e) => setForm((prev) => ({ ...prev, businessName: e.target.value }))} disabled={!isEditing} />
+                      <Input id="businessName" value={form.businessName} onChange={(e) => setForm((prev) => ({ ...prev, businessName: e.target.value }))} />
                       {errors.businessName && <p className="text-xs text-feedback-danger">{errors.businessName}</p>}
                     </div>
-                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
+                    <div className="space-y-2">
                       <Label htmlFor="legalName">Razón social</Label>
-                      <Input id="legalName" value={form.legalName} onChange={(e) => setForm((prev) => ({ ...prev, legalName: e.target.value }))} disabled={!isEditing} />
+                      <Input id="legalName" value={form.legalName} onChange={(e) => setForm((prev) => ({ ...prev, legalName: e.target.value }))} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="taxId" className="flex items-center">
                         CIF / NIF
                         <RequiredFieldIndicator isRequired={isFieldBlocker('taxId', readinessReport)} />
                       </Label>
-                      <Input id="taxId" value={form.taxId} onChange={(e) => setForm((prev) => ({ ...prev, taxId: e.target.value.toUpperCase() }))} disabled={!isEditing} />
+                      <Input id="taxId" value={form.taxId} onChange={(e) => setForm((prev) => ({ ...prev, taxId: e.target.value.toUpperCase() }))} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="entityType" className="flex items-center">
                         Tipo de entidad
                         <RequiredFieldIndicator isRequired={isFieldBlocker('entityType', readinessReport)} />
                       </Label>
-                      <Select value={form.entityType} onValueChange={(v) => setForm((prev) => ({ ...prev, entityType: v }))} disabled={!isEditing}>
+                      <Select value={form.entityType} onValueChange={(v) => setForm((prev) => ({ ...prev, entityType: v }))}>
                         <SelectTrigger id="entityType" className="w-full">
                           <SelectValue placeholder="Selecciona una opcion" />
                         </SelectTrigger>
@@ -773,17 +693,17 @@ export default function BusinessInfoPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
+                    <div className="space-y-2">
                       <Label htmlFor="legalRepresentativeName">Representante legal</Label>
-                      <Input id="legalRepresentativeName" value={form.legalRepresentativeName} onChange={(e) => setForm((prev) => ({ ...prev, legalRepresentativeName: e.target.value }))} disabled={!isEditing} />
+                      <Input id="legalRepresentativeName" value={form.legalRepresentativeName} onChange={(e) => setForm((prev) => ({ ...prev, legalRepresentativeName: e.target.value }))} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="foundedYear">Año de fundación</Label>
-                      <Input id="foundedYear" value={form.foundedYear} onChange={(e) => setForm((prev) => ({ ...prev, foundedYear: e.target.value.replace(/\D/g, '').slice(0, 4) }))} disabled={!isEditing} />
+                      <Input id="foundedYear" value={form.foundedYear} onChange={(e) => setForm((prev) => ({ ...prev, foundedYear: e.target.value.replace(/\D/g, '').slice(0, 4) }))} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="teamSize">Tamaño del equipo</Label>
-                      <Select value={form.teamSize} onValueChange={(v) => setForm((prev) => ({ ...prev, teamSize: v }))} disabled={!isEditing}>
+                      <Select value={form.teamSize} onValueChange={(v) => setForm((prev) => ({ ...prev, teamSize: v }))}>
                         <SelectTrigger id="teamSize" className="w-full">
                           <SelectValue placeholder="Selecciona una opcion" />
                         </SelectTrigger>
@@ -804,16 +724,16 @@ export default function BusinessInfoPage() {
                   <div className={fieldGrid}>
                     <div className="space-y-2">
                       <Label htmlFor="businessPhone">Teléfono</Label>
-                      <Input id="businessPhone" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} disabled={!isEditing} />
+                      <Input id="businessPhone" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} />
                     </div>
-                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
+                    <div className="space-y-2">
                       <Label htmlFor="website">Sitio web</Label>
-                      <Input id="website" maxLength={300} value={form.website} onChange={(e) => setForm((prev) => ({ ...prev, website: e.target.value }))} disabled={!isEditing} placeholder="https://..." />
+                      <Input id="website" maxLength={300} value={form.website} onChange={(e) => setForm((prev) => ({ ...prev, website: e.target.value }))} placeholder="https://..." />
                       {errors.website && <p className="text-xs text-feedback-danger">{errors.website}</p>}
                     </div>
-                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
+                    <div className="space-y-2">
                       <Label htmlFor="instagram">Instagram</Label>
-                      <Input id="instagram" maxLength={100} value={form.instagram} onChange={(e) => setForm((prev) => ({ ...prev, instagram: e.target.value.replace(/^@/, '') }))} disabled={!isEditing} placeholder="@usuario" />
+                      <Input id="instagram" maxLength={100} value={form.instagram} onChange={(e) => setForm((prev) => ({ ...prev, instagram: e.target.value.replace(/^@/, '') }))} placeholder="@usuario" />
                     </div>
                   </div>
                   {registeredSocials.length > 0 && (
@@ -840,31 +760,31 @@ export default function BusinessInfoPage() {
                 <SectionHeader icon={MapPin} title="Dirección productiva" status={sectionCompleteness.location} />
                 <CardContent>
                   <div className={fieldGrid}>
-                    <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
+                    <div className="space-y-2">
                       <Label htmlFor="street">Calle</Label>
-                      <Input id="street" value={form.street} onChange={(e) => setForm((prev) => ({ ...prev, street: e.target.value }))} disabled={!isEditing} />
+                      <Input id="street" value={form.street} onChange={(e) => setForm((prev) => ({ ...prev, street: e.target.value }))} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="streetNumber">Número</Label>
-                      <Input id="streetNumber" value={form.streetNumber} onChange={(e) => setForm((prev) => ({ ...prev, streetNumber: e.target.value }))} disabled={!isEditing} />
+                      <Input id="streetNumber" value={form.streetNumber} onChange={(e) => setForm((prev) => ({ ...prev, streetNumber: e.target.value }))} />
                     </div>
                     <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="streetComplement">Complemento</Label>
-                      <Input id="streetComplement" value={form.streetComplement} onChange={(e) => setForm((prev) => ({ ...prev, streetComplement: e.target.value }))} disabled={!isEditing} />
+                      <Input id="streetComplement" value={form.streetComplement} onChange={(e) => setForm((prev) => ({ ...prev, streetComplement: e.target.value }))} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="city" className="flex items-center">
                         Ciudad
                         <RequiredFieldIndicator isRequired={isFieldBlocker('location', readinessReport)} />
                       </Label>
-                      <Input id="city" value={form.city} onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))} disabled={!isEditing} />
+                      <Input id="city" value={form.city} onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="province" className="flex items-center">
                         Provincia
                         <RequiredFieldIndicator isRequired={isFieldBlocker('location', readinessReport)} />
                       </Label>
-                      <Select value={form.province} onValueChange={(v) => setForm((prev) => ({ ...prev, province: v }))} disabled={!isEditing}>
+                      <Select value={form.province} onValueChange={(v) => setForm((prev) => ({ ...prev, province: v }))}>
                         <SelectTrigger id="province" className="w-full">
                           <SelectValue placeholder="Selecciona una provincia" />
                         </SelectTrigger>
@@ -890,7 +810,7 @@ export default function BusinessInfoPage() {
                           }
                         }}
                         onChange={(e) => setForm((prev) => ({ ...prev, postalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))}
-                        disabled={!isEditing}
+                       
                       />
                     </div>
                   </div>
@@ -901,41 +821,35 @@ export default function BusinessInfoPage() {
                 <SectionHeader icon={MapPin} title="Dirección de facturación" trailing={<Badge variant="outline" size="xs" className="w-fit">Opcional</Badge>} />
                 <CardContent>
                   <div className="space-y-4">
-                    {isEditing ? (
-                      <CheckboxWithLabel
+                    <CheckboxWithLabel
                         id="billingAddressSameAsProduction"
                         label="Usar la misma dirección que la productiva"
                         checked={form.billingAddressSameAsProduction}
                         onCheckedChange={(checked) => setForm((prev) => ({ ...prev, billingAddressSameAsProduction: checked === true }))}
-                        disabled={!isEditing}
+                       
                     />
-                    ) : (
-                      form.billingAddressSameAsProduction && (
-                        <p className="text-sm font-medium text-origen-bosque">Usa la misma dirección que la productiva.</p>
-                      )
-                    )}
 
                     {!form.billingAddressSameAsProduction && (
                       <div className={fieldGrid}>
-                        <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
+                        <div className="space-y-2">
                           <Label htmlFor="billingStreet">Calle</Label>
-                          <Input id="billingStreet" value={form.billingStreet} onChange={(e) => setForm((prev) => ({ ...prev, billingStreet: e.target.value }))} disabled={!isEditing} />
+                          <Input id="billingStreet" value={form.billingStreet} onChange={(e) => setForm((prev) => ({ ...prev, billingStreet: e.target.value }))} />
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="billingStreetNumber">Número</Label>
-                          <Input id="billingStreetNumber" value={form.billingStreetNumber} onChange={(e) => setForm((prev) => ({ ...prev, billingStreetNumber: e.target.value }))} disabled={!isEditing} />
+                          <Input id="billingStreetNumber" value={form.billingStreetNumber} onChange={(e) => setForm((prev) => ({ ...prev, billingStreetNumber: e.target.value }))} />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
                           <Label htmlFor="billingStreetComplement">Complemento</Label>
-                          <Input id="billingStreetComplement" value={form.billingStreetComplement} onChange={(e) => setForm((prev) => ({ ...prev, billingStreetComplement: e.target.value }))} disabled={!isEditing} />
+                          <Input id="billingStreetComplement" value={form.billingStreetComplement} onChange={(e) => setForm((prev) => ({ ...prev, billingStreetComplement: e.target.value }))} />
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="billingCity">Ciudad</Label>
-                          <Input id="billingCity" value={form.billingCity} onChange={(e) => setForm((prev) => ({ ...prev, billingCity: e.target.value }))} disabled={!isEditing} />
+                          <Input id="billingCity" value={form.billingCity} onChange={(e) => setForm((prev) => ({ ...prev, billingCity: e.target.value }))} />
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="billingProvince">Provincia</Label>
-                          <Select value={form.billingProvince} onValueChange={(v) => setForm((prev) => ({ ...prev, billingProvince: v }))} disabled={!isEditing}>
+                          <Select value={form.billingProvince} onValueChange={(v) => setForm((prev) => ({ ...prev, billingProvince: v }))}>
                             <SelectTrigger id="billingProvince" className="w-full">
                               <SelectValue placeholder="Selecciona una provincia" />
                             </SelectTrigger>
@@ -948,7 +862,7 @@ export default function BusinessInfoPage() {
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="billingPostalCode">Código postal</Label>
-                          <Input id="billingPostalCode" value={form.billingPostalCode} onChange={(e) => setForm((prev) => ({ ...prev, billingPostalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))} disabled={!isEditing} />
+                          <Input id="billingPostalCode" value={form.billingPostalCode} onChange={(e) => setForm((prev) => ({ ...prev, billingPostalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))} />
                         </div>
                       </div>
                     )}
@@ -967,60 +881,59 @@ export default function BusinessInfoPage() {
 
                     {(
                       <div className="space-y-4">
-                        {isEditing && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className={TINTED_BUTTON}
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                returnContactName: prev.returnContactName || prev.legalRepresentativeName || prev.businessName,
-                                returnStreet: prev.street,
-                                returnStreetNumber: prev.streetNumber,
-                                returnStreetComplement: prev.streetComplement,
-                                returnCity: prev.city,
-                                returnProvince: prev.province,
-                                returnPostalCode: prev.postalCode,
-                              }))
-                            }
-                          >
-                            Usar la dirección de mi negocio
-                          </Button>
-                        )}
+                                                <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className={TINTED_BUTTON}
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              returnContactName: prev.returnContactName || prev.legalRepresentativeName || prev.businessName,
+                              returnStreet: prev.street,
+                              returnStreetNumber: prev.streetNumber,
+                              returnStreetComplement: prev.streetComplement,
+                              returnCity: prev.city,
+                              returnProvince: prev.province,
+                              returnPostalCode: prev.postalCode,
+                            }))
+                          }
+                        >
+                          Usar la dirección de mi negocio
+                        </Button>
+                      
                         <div className={fieldGrid}>
                           <div className="space-y-2">
                             <Label htmlFor="returnContactName">Persona o nombre en el paquete</Label>
-                            <Input id="returnContactName" value={form.returnContactName} onChange={(e) => setForm((prev) => ({ ...prev, returnContactName: e.target.value }))} disabled={!isEditing} />
+                            <Input id="returnContactName" value={form.returnContactName} onChange={(e) => setForm((prev) => ({ ...prev, returnContactName: e.target.value }))} />
                             {errors.returnContactName && <p className="text-xs text-feedback-danger">{errors.returnContactName}</p>}
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="returnPhone">Teléfono (opcional)</Label>
-                            <Input id="returnPhone" type="tel" value={form.returnPhone} onChange={(e) => setForm((prev) => ({ ...prev, returnPhone: e.target.value }))} disabled={!isEditing} />
+                            <Input id="returnPhone" type="tel" value={form.returnPhone} onChange={(e) => setForm((prev) => ({ ...prev, returnPhone: e.target.value }))} />
                           </div>
-                          <div className={cn('space-y-2', !isEditing && 'col-span-2')}>
+                          <div className="space-y-2">
                             <Label htmlFor="returnStreet">Calle</Label>
-                            <Input id="returnStreet" value={form.returnStreet} onChange={(e) => setForm((prev) => ({ ...prev, returnStreet: e.target.value }))} disabled={!isEditing} />
+                            <Input id="returnStreet" value={form.returnStreet} onChange={(e) => setForm((prev) => ({ ...prev, returnStreet: e.target.value }))} />
                             {errors.returnStreet && <p className="text-xs text-feedback-danger">{errors.returnStreet}</p>}
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="returnStreetNumber">Número</Label>
-                            <Input id="returnStreetNumber" value={form.returnStreetNumber} onChange={(e) => setForm((prev) => ({ ...prev, returnStreetNumber: e.target.value }))} disabled={!isEditing} />
+                            <Input id="returnStreetNumber" value={form.returnStreetNumber} onChange={(e) => setForm((prev) => ({ ...prev, returnStreetNumber: e.target.value }))} />
                             {errors.returnStreetNumber && <p className="text-xs text-feedback-danger">{errors.returnStreetNumber}</p>}
                           </div>
                           <div className="space-y-2 sm:col-span-2">
                             <Label htmlFor="returnStreetComplement">Complemento (nave, piso…)</Label>
-                            <Input id="returnStreetComplement" value={form.returnStreetComplement} onChange={(e) => setForm((prev) => ({ ...prev, returnStreetComplement: e.target.value }))} disabled={!isEditing} />
+                            <Input id="returnStreetComplement" value={form.returnStreetComplement} onChange={(e) => setForm((prev) => ({ ...prev, returnStreetComplement: e.target.value }))} />
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="returnCity">Ciudad</Label>
-                            <Input id="returnCity" value={form.returnCity} onChange={(e) => setForm((prev) => ({ ...prev, returnCity: e.target.value }))} disabled={!isEditing} />
+                            <Input id="returnCity" value={form.returnCity} onChange={(e) => setForm((prev) => ({ ...prev, returnCity: e.target.value }))} />
                             {errors.returnCity && <p className="text-xs text-feedback-danger">{errors.returnCity}</p>}
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="returnProvince">Provincia</Label>
-                            <Select value={form.returnProvince} onValueChange={(v) => setForm((prev) => ({ ...prev, returnProvince: v }))} disabled={!isEditing}>
+                            <Select value={form.returnProvince} onValueChange={(v) => setForm((prev) => ({ ...prev, returnProvince: v }))}>
                               <SelectTrigger id="returnProvince" className="w-full">
                                 <SelectValue placeholder="Selecciona una provincia" />
                               </SelectTrigger>
@@ -1034,12 +947,12 @@ export default function BusinessInfoPage() {
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="returnPostalCode">Código postal</Label>
-                            <Input id="returnPostalCode" value={form.returnPostalCode} onChange={(e) => setForm((prev) => ({ ...prev, returnPostalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))} disabled={!isEditing} />
+                            <Input id="returnPostalCode" value={form.returnPostalCode} onChange={(e) => setForm((prev) => ({ ...prev, returnPostalCode: e.target.value.replace(/\D/g, '').slice(0, 5) }))} />
                             {errors.returnPostalCode && <p className="text-xs text-feedback-danger">{errors.returnPostalCode}</p>}
                           </div>
                           <div className="space-y-2 sm:col-span-2">
                             <Label htmlFor="returnNotes">Horario e indicaciones de entrega (opcional)</Label>
-                            <Textarea id="returnNotes" rows={2} maxLength={300} placeholder="Ej.: lunes a viernes de 9 a 14 h, llamar al timbre de la nave" value={form.returnNotes} onChange={(e) => setForm((prev) => ({ ...prev, returnNotes: e.target.value }))} disabled={!isEditing} />
+                            <Textarea id="returnNotes" rows={2} maxLength={300} placeholder="Ej.: lunes a viernes de 9 a 14 h, llamar al timbre de la nave" value={form.returnNotes} onChange={(e) => setForm((prev) => ({ ...prev, returnNotes: e.target.value }))} />
                           </div>
                         </div>
                       </div>
@@ -1056,31 +969,31 @@ export default function BusinessInfoPage() {
                       Eslogan <Badge variant="warning" size="xs">Obligatorio</Badge>
                     </Label>
                     <p className="text-xs text-text-subtle" id="tagline-help">Una frase corta que te defina; sale bajo tu nombre en el listado de productores.</p>
-                    <Input id="tagline" aria-describedby="tagline-help" aria-invalid={errors.tagline ? true : undefined} required maxLength={150} value={form.tagline} onChange={(e) => setForm((prev) => ({ ...prev, tagline: e.target.value }))} disabled={!isEditing} />
+                    <Input id="tagline" aria-describedby="tagline-help" aria-invalid={errors.tagline ? true : undefined} required maxLength={150} value={form.tagline} onChange={(e) => setForm((prev) => ({ ...prev, tagline: e.target.value }))} />
                     {errors.tagline && <p className="text-xs text-feedback-danger">{errors.tagline}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="businessDescription" className="flex items-center">
                       Descripción
                     </Label>
-                    <Textarea id="businessDescription" maxLength={2000} value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} disabled={!isEditing} rows={5} />
+                    <Textarea id="businessDescription" maxLength={2000} value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} rows={5} />
                     {errors.description && <p className="text-xs text-feedback-danger">{errors.description}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="introVideoUrl">Vídeo de presentación</Label>
-                    <Input id="introVideoUrl" maxLength={500} value={form.introVideoUrl} onChange={(e) => setForm((prev) => ({ ...prev, introVideoUrl: e.target.value }))} disabled={!isEditing} placeholder="https://youtube.com/watch?v=..." />
+                    <Input id="introVideoUrl" maxLength={500} value={form.introVideoUrl} onChange={(e) => setForm((prev) => ({ ...prev, introVideoUrl: e.target.value }))} placeholder="https://youtube.com/watch?v=..." />
                     {errors.introVideoUrl && <p className="text-xs text-feedback-danger">{errors.introVideoUrl}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="productionPhilosophy">Filosofía de producción</Label>
-                    <Textarea id="productionPhilosophy" maxLength={1000} value={form.productionPhilosophy} onChange={(e) => setForm((prev) => ({ ...prev, productionPhilosophy: e.target.value }))} disabled={!isEditing} rows={4} />
+                    <Textarea id="productionPhilosophy" maxLength={1000} value={form.productionPhilosophy} onChange={(e) => setForm((prev) => ({ ...prev, productionPhilosophy: e.target.value }))} rows={4} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="animalWelfare" className="flex items-center gap-2">
                       Bienestar animal
                       <Badge variant="neutral" size="xs">Si aplica</Badge>
                     </Label>
-                    <Textarea id="animalWelfare" maxLength={1000} value={form.animalWelfare} onChange={(e) => setForm((prev) => ({ ...prev, animalWelfare: e.target.value }))} disabled={!isEditing} rows={3} placeholder="Cría en libertad, alimentación natural, sin antibióticos…" />
+                    <Textarea id="animalWelfare" maxLength={1000} value={form.animalWelfare} onChange={(e) => setForm((prev) => ({ ...prev, animalWelfare: e.target.value }))} rows={3} placeholder="Cría en libertad, alimentación natural, sin antibióticos…" />
                     <p className="text-xs text-muted-foreground">Solo si tu negocio trabaja con animales: condiciones de cría y cuidados.</p>
                   </div>
                   <div className="space-y-2">
@@ -1094,7 +1007,7 @@ export default function BusinessInfoPage() {
                       className="gap-2"
                     >
                       {CORE_VALUES.map((value) => (
-                        <ToggleGroupItem key={value.id} value={value.id} disabled={!isEditing}>
+                        <ToggleGroupItem key={value.id} value={value.id}>
                           {value.label}
                         </ToggleGroupItem>
                       ))}
@@ -1109,7 +1022,7 @@ export default function BusinessInfoPage() {
                     Se muestran en tu página pública. Ordénalas como quieras que las vea el cliente. Los cambios se publican al guardar.
                   </CardDescription>
                 </SectionHeader>
-                <CardContent className={cn(isEditing ? 'space-y-8' : 'grid grid-cols-1 gap-6 lg:grid-cols-3')}>
+                <CardContent className="space-y-8">
                   <section aria-labelledby="galeria-proceso-titulo" className="space-y-3">
                     <div>
                       <h3 id="galeria-proceso-titulo" className="text-sm font-semibold text-origen-bosque">Proceso de elaboración</h3>
@@ -1120,7 +1033,7 @@ export default function BusinessInfoPage() {
                       items={form.galleryImages}
                       onChange={(items) => setForm((prev) => ({ ...prev, galleryImages: items }))}
                       max={PROFILE_IMAGE_COLLECTIONS.galleryImages.max}
-                      editable={isEditing}
+                      editable
                       altPrefix={`Proceso de elaboración de ${form.businessName || 'tu negocio'}, foto`}
                       emptyLabel="Aún no has añadido fotos del proceso."
                       qualityRequirement={IMAGE_QUALITY_PRESETS.productionGallery}
@@ -1139,7 +1052,7 @@ export default function BusinessInfoPage() {
                       items={form.locationImages}
                       onChange={(items) => setForm((prev) => ({ ...prev, locationImages: items }))}
                       max={PROFILE_IMAGE_COLLECTIONS.locationImages.max}
-                      editable={isEditing}
+                      editable
                       altPrefix={`Entorno de ${form.businessName || 'tu negocio'}, foto`}
                       emptyLabel="Aún no has añadido fotos del entorno."
                       qualityRequirement={IMAGE_QUALITY_PRESETS.profileGallery}
@@ -1158,7 +1071,7 @@ export default function BusinessInfoPage() {
                       items={form.teamPhotos}
                       onChange={(items) => setForm((prev) => ({ ...prev, teamPhotos: items }))}
                       max={PROFILE_IMAGE_COLLECTIONS.teamPhotos.max}
-                      editable={isEditing}
+                      editable
                       altPrefix={`Equipo de ${form.businessName || 'tu negocio'}, foto`}
                       emptyLabel="Aún no has añadido fotos del equipo."
                       qualityRequirement={IMAGE_QUALITY_PRESETS.profileGallery}
@@ -1176,46 +1089,44 @@ export default function BusinessInfoPage() {
                     {form.categories.map((cat) => (
                       <Badge key={cat} variant="leaf" size="md" className="px-3 py-1.5">
                         {categoryName(cat)}
-                        {isEditing && (
-                          <button
-                            type="button"
-                            className="ml-2 p-0.5 rounded-full hover:text-feedback-danger"
-                            onClick={() => handleRemoveCategory(cat)}
-                            aria-label={`Eliminar categoría ${categoryName(cat)}`}
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        )}
+                                                <button
+                          type="button"
+                          className="ml-2 p-0.5 rounded-full hover:text-feedback-danger"
+                          onClick={() => handleRemoveCategory(cat)}
+                          aria-label={`Eliminar categoría ${categoryName(cat)}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      
                       </Badge>
                     ))}
                   </div>
 
-                  {isEditing && (
-                    <>
-                      <ToggleGroup
-                        type="multiple"
-                        variant="pill"
-                        size="sm"
-                        value={form.categories.filter((cat) => PRODUCER_CATEGORIES.some((c) => c.id === cat))}
-                        onValueChange={(next) => {
-                          const selected = Array.isArray(next) ? next : [next];
-                          // Preservar categorías de texto libre legadas (ya no se pueden añadir nuevas desde UI,
-                          // pero mantener las existentes hasta que exista una decisión de migración)
-                          const legacyFreeTextCategories = form.categories.filter(
-                            (cat) => !PRODUCER_CATEGORIES.some((c) => c.id === cat)
-                          );
-                          setForm((prev) => ({ ...prev, categories: [...legacyFreeTextCategories, ...selected] }));
-                        }}
-                        className="gap-2 mb-3"
-                      >
-                        {PRODUCER_CATEGORIES.map((category) => (
-                          <ToggleGroupItem key={category.id} value={category.id}>
-                            {category.name}
-                          </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
-                    </>
-                  )}
+                                    <>
+                    <ToggleGroup
+                      type="multiple"
+                      variant="pill"
+                      size="sm"
+                      value={form.categories.filter((cat) => PRODUCER_CATEGORIES.some((c) => c.id === cat))}
+                      onValueChange={(next) => {
+                        const selected = Array.isArray(next) ? next : [next];
+                        // Preservar categorías de texto libre legadas (ya no se pueden añadir nuevas desde UI,
+                        // pero mantener las existentes hasta que exista una decisión de migración)
+                        const legacyFreeTextCategories = form.categories.filter(
+                          (cat) => !PRODUCER_CATEGORIES.some((c) => c.id === cat)
+                        );
+                        setForm((prev) => ({ ...prev, categories: [...legacyFreeTextCategories, ...selected] }));
+                      }}
+                      className="gap-2 mb-3"
+                    >
+                      {PRODUCER_CATEGORIES.map((category) => (
+                        <ToggleGroupItem key={category.id} value={category.id}>
+                          {category.name}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </>
+                
                 </CardContent>
               </Card>
               </div>
@@ -1225,34 +1136,17 @@ export default function BusinessInfoPage() {
 
       {/* Barra de guardado sticky – todos los breakpoints, para no obligar a volver
           arriba al editar secciones bajas de la pantalla (Categorías, Historia, etc.) */}
-      {isEditing && (
-        <>
-          <HideBottomTabBar />
-          <div className={`fixed left-0 right-0 ${appShellBottomOffsetClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} lg:bottom-6 z-30 px-4 sm:px-6`}>
-          <div className="mx-auto max-w-[680px] rounded-2xl border border-border-subtle bg-surface-alt/95 backdrop-blur-md p-3 shadow-lg">
-            {(isDirty || isUploadingImages) && (
-              <p role="status" className="px-1 pb-2 text-xs font-medium text-origen-bosque">
-                {isUploadingImages ? 'Subiendo fotos… no cierres la página.' : 'Tienes cambios sin guardar.'}
-              </p>
-            )}
-            <div className="flex gap-2">
-              <Button variant="ghost" size="md" className={cn(TINTED_BUTTON, 'flex-1')} onClick={handleCancel}>
-                <span className="flex items-center gap-2 whitespace-nowrap flex-nowrap">
-                  <X className="w-4 h-4" />
-                  Cancelar
-                </span>
-              </Button>
-              <Button size="md" className="flex-1" onClick={handleSave} disabled={isSaving || isUploadingBanner || isUploadingLogo}>
-                <span className="flex items-center gap-2 whitespace-nowrap flex-nowrap">
-                  {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  {isUploadingImages ? 'Subiendo fotos…' : 'Guardar cambios'}
-                </span>
-              </Button>
-            </div>
-          </div>
-        </div>
-        </>
-      )}
+      <HideBottomTabBar />
+      <div className={`fixed left-0 right-0 ${appShellBottomOffsetClass(NAV_HEIGHT_MOBILE_DASHBOARD, 0)} lg:bottom-6 z-30 px-4 sm:px-6`}>
+        <ProfileStepBar
+          onBack={previous ? handleBack : undefined}
+          onNext={handleSave}
+          nextLabel={next ? 'Guardar y continuar' : 'Guardar'}
+          isSaving={isSaving}
+          disabled={isUploadingBanner || isUploadingLogo || isUploadingImages}
+          status={isUploadingImages ? 'Subiendo fotos… no cierres la página.' : isDirty ? 'Tienes cambios sin guardar.' : null}
+        />
+      </div>
     </div>
   );
 }
