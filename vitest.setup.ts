@@ -217,6 +217,14 @@ vi.mock('@arcediano/ux-library', () => {
 	const PageError = passthrough('div');
 	const PageHeader = passthrough('div');
 	const PageLoader = passthrough('div');
+	const Stepper = ({ steps = [], currentStep = 0 }: any) =>
+		React.createElement(
+			'ol',
+			{ 'data-testid': 'stepper-mock' },
+			steps.map((st: any, i: number) =>
+				React.createElement('li', { key: st.id, 'aria-current': i === currentStep ? 'step' : undefined, 'data-status': st.status }, `${st.title}${st.description ? ` · ${st.description}` : ''}`),
+			),
+		);
 	const PasswordStrengthIndicator = passthrough('div');
 	const PercentageInput = passthrough('input');
 	const QuantitySelector = passthrough('div');
@@ -415,6 +423,7 @@ vi.mock('@arcediano/ux-library', () => {
 		PageError,
 		PageHeader,
 		PageLoader,
+		Stepper,
 		PasswordStrengthIndicator,
 		PercentageInput,
 		QuantitySelector,

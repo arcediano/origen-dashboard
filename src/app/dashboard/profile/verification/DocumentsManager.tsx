@@ -196,6 +196,8 @@ interface DocumentsManagerProps {
   requiredBefore?: React.ReactNode;
   /** Pasos obligatorios que van DESPUÉS del certificado censal (declaración responsable). */
   requiredAfter?: React.ReactNode;
+  /** Muestra el certificado censal (por defecto sí). La guía paso a paso solo lo enseña cuando es el paso actual. */
+  showCensal?: boolean;
 }
 
 /**
@@ -203,7 +205,7 @@ interface DocumentsManagerProps {
  * certificado de situación censal) y, plegado aparte, los sellos de confianza opcionales (seguro, formación y certificados de
  * calidad). El NIF/CIF no se pide a nadie.
  */
-export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsManagerProps) {
+export function DocumentsManager({ requiredBefore, requiredAfter, showCensal = true }: DocumentsManagerProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -944,9 +946,11 @@ export function DocumentsManager({ requiredBefore, requiredAfter }: DocumentsMan
                 </p>
               </div>
               {requiredBefore}
-              <div id="censal" className="scroll-mt-24">
-                {renderLegalDocs(legalDocs.filter((d) => d.type === 'CENSAL_AEAT'))}
-              </div>
+              {showCensal && (
+                <div id="censal" className="scroll-mt-24">
+                  {renderLegalDocs(legalDocs.filter((d) => d.type === 'CENSAL_AEAT'))}
+                </div>
+              )}
               {requiredAfter}
             </section>
           )}
