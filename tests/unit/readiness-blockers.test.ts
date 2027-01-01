@@ -86,6 +86,7 @@ describe('getBlockerAction — dónde se resuelve cada motivo', () => {
 
   it('envíos, pagos y documentación tienen su ruta', () => {
     expect(getBlockerAction('MISSING_DELIVERY_OPTION')?.href).toBe('/dashboard/settings/shipping');
+    expect(getBlockerAction('MISSING_RETURN_ADDRESS')?.href).toBe('/dashboard/profile/business?tab=addresses');
     expect(getBlockerAction('STRIPE_PAYOUTS_DISABLED')?.href).toBe('/dashboard/settings/payout-account');
     expect(getBlockerAction('DOCUMENT_MISSING:CIF')?.href).toContain('/dashboard/profile/verification');
     expect(getBlockerAction('VERIFICATION_NOT_COMPLETE:FOOD_PENDING')?.href).toBe('/dashboard/profile/verification');
