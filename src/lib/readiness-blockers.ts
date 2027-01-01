@@ -28,6 +28,7 @@ const BLOCKER_TEXT_MAP: Record<string, string> = {
   MISSING_ENTITY_TYPE: 'Tipo de entidad requerido',
   MISSING_CATEGORIES: 'Selecciona al menos una categoría de productos',
   MISSING_LOCATION: 'Completa ciudad, provincia y código postal',
+  MISSING_RETURN_ADDRESS: 'Añade tu dirección de devolución: sin ella no podrás marcar pedidos como enviados',
   MISSING_LOGO: 'Sube el logo de tu negocio',
   MISSING_TAGLINE: 'Añade el eslogan de tu negocio: una frase que te defina (mínimo 5 caracteres)',
   MISSING_DELIVERY_OPTION: 'Añade al menos un método de envío activo',
@@ -91,6 +92,8 @@ export function getBlockerAction(blocker: string): BlockerAction | null {
     case 'MISSING_ENTITY_TYPE':
     case 'MISSING_LOGO':
       return { label: 'Completar', href: `${BUSINESS}?tab=details`, tab: 'datos' };
+    case 'MISSING_RETURN_ADDRESS':
+      return { label: 'Añadir dirección', href: `${BUSINESS}?tab=addresses`, tab: 'direcciones' };
     case 'MISSING_LOCATION':
       return { label: 'Completar', href: `${BUSINESS}?tab=addresses`, tab: 'direcciones' };
     case 'MISSING_CATEGORIES':

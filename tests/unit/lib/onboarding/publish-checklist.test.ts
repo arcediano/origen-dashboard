@@ -9,6 +9,11 @@ describe('qué falta para publicar', () => {
     ]);
     expect(list[2].text).toMatch(/nombre del negocio/i);
   });
+  it('la dirección de devolución lleva a la pestaña de direcciones', () => {
+    const [item] = buildPublishChecklist(['MISSING_RETURN_ADDRESS']);
+    expect(item.href).toBe('/dashboard/profile/business?tab=addresses');
+    expect(item.text).toMatch(/devoluci/i);
+  });
   it('ya no hay bloqueos de descripción/nombre de marca', () => {
     expect(buildPublishChecklist([]).length).toBe(0);
     expect(isPendingReview(['STATUS_NOT_ACTIVE:PENDING_VERIFICATION'])).toBe(true);

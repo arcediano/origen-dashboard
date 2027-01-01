@@ -24,6 +24,7 @@ const ROUTES = {
 
 function actionFor(code: string): Pick<ChecklistItem, 'href' | 'cta'> {
   if (code === 'MISSING_DELIVERY_OPTION') return { href: ROUTES.shipping, cta: 'Configurar envíos' };
+  if (code === 'MISSING_RETURN_ADDRESS') return { href: `${ROUTES.business}?tab=addresses`, cta: 'Añadir dirección de devolución' };
   if (code === 'STRIPE_NOT_CONNECTED') return { href: ROUTES.payments, cta: 'Conectar Stripe' };
   if (code === 'VERIFICATION_NOT_COMPLETE:FOOD_PENDING') return { href: ROUTES.foodRegistry, cta: 'Indicar registro sanitario' };
   if (code.startsWith('VERIFICATION_NOT_COMPLETE')) return { href: ROUTES.verification, cta: 'Ver mi verificación' };

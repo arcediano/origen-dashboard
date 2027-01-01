@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Alert, AlertDescription, Badge, Button, Card, CardContent, MobilePullRefresh,
+  Alert, AlertDescription, Badge, Button, Card, CardContent, CheckboxWithLabel, MobilePullRefresh,
   NAV_HEIGHT_MOBILE_DASHBOARD, PageError, PageLoader, appShellPaddingClass,
 } from '@arcediano/ux-library';
 import { ArrowUpRight, CreditCard, Loader2, RefreshCw } from 'lucide-react';
@@ -71,6 +71,8 @@ interface PaymentState {
   accountId: string | null;
   onboardingContext: { businessName?: string; website?: string };
   stripe: StripePayoutStatus | null;
+  /** Ya hay una aceptación de los términos del productor registrada en el servidor. */
+  termsAccepted: boolean;
 }
 
 export default function PaymentsPage() {
@@ -85,6 +87,7 @@ export default function PaymentsPage() {
   const [isRefreshing, setIsRefreshing] = useState(true);
   const [isOpeningStripe, setIsOpeningStripe] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [termsChecked, setTermsChecked] = useState(false);
 
   const refresh = useCallback(() => {
     if (refreshInFlight.current) return refreshInFlight.current;
@@ -115,7 +118,7 @@ export default function PaymentsPage() {
             console.warn('No se pudo consultar el estado de liquidaciones:', error);
           }
         }
-        setPayment({ accountId, onboardingContext, stripe });
+        setPayment({ accountId, onboardingContext, stripe, termsAccepted: Boolean(data?.payment?.acceptedTermsAt) });
         void refetchReadiness();
       } catch (error) {
         console.warn('No se pudo cargar el perfil de cobros:', error);
@@ -253,12 +256,26 @@ export default function PaymentsPage() {
               )}
               {showOnboarding && (
                 <div ref={embeddedPanel} className="border-t border-border-subtle pt-5">
-                  <StripeConnectOnboarding
-                    stripeAccountId={accountId}
-                    source="account_payments"
-                    onboardingContext={payment.onboardingContext}
-                    onVerified={closeOnboarding}
-                  />
+                  {payment.termsAccepted || termsChecked ? (
+                    <StripeConnectOnboarding
+                      stripeAccountId={accountId}
+                      source="account_payments"
+                      onboardingContext={payment.onboardingContext}
+                      onVerified={closeOnboarding}
+                    />
+                  ) : (
+                    <div className="space-y-3">
+                      <CheckboxWithLabel
+                        checked={termsChecked}
+                        onCheckedChange={(v) => setTermsChecked(v === true)}
+                        label="He leído y acepto los términos y condiciones del productor"
+                      />
+                      <a className="inline-flex min-h-[44px] items-center text-sm font-medium text-hoja-tinta underline underline-offset-4" href="/terms" target="_blank" rel="noopener noreferrer">
+                        Leer los términos y condiciones
+                      </a>
+                      <p className="text-sm text-text-subtle">Los necesitamos para activar tus cobros en Origen. Después podrás conectar tu cuenta de Stripe.</p>
+                    </div>
+                  )}
                 </div>
               )}
               {accountId && !showOnboarding && (
